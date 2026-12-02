@@ -5,7 +5,7 @@
    rounded), so tabs pinned under it read as one bar with it. Its height
    is --cv-header-h (styles/crickverse.css).
 
-   The seam runs below the text, and the scene sits faintly behind it. */
+   The scene sits behind the text. */
 
 .cv-page-header {
   position: fixed;
@@ -19,21 +19,9 @@
   height: calc(var(--cv-header-h) + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
   background: var(--bar-bg);
-  border-bottom: 0;
+  border-bottom: 1px solid rgba(var(--bar-ink-rgb), 0.12);
   box-shadow: var(--bar-shadow);
   color: var(--bar-ink);
-}
-
-/* A ball's seam along the bottom edge, in the strip below the text. */
-.cv-page-header::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 1px;
-  height: 5px;
-  background: repeating-linear-gradient(115deg, rgba(var(--bar-ink-rgb), 0.12) 0 2px, transparent 2px 9px);
-  pointer-events: none;
 }
 
 .cv-page-header-title {
@@ -44,9 +32,9 @@
   flex-direction: column;
   line-height: 1.2;
 }
-/* The cricket scene, faint behind the title. It spans the title's space, up
-   to the actions, and shrinks to fit so all of it shows. Drawn in the
-   bar's ink through a mask, faint over the bar. */
+/* The cricket scene behind the title. It spans the title's space, up
+   to the actions, and shrinks to fit so all of it shows. Drawn in
+   the brand red (--bar-art) through a mask. */
 .cv-page-header-title::after {
   content: "";
   position: absolute;
@@ -56,7 +44,7 @@
   right: 0;
   height: var(--cv-header-h);
   transform: translateY(-50%);
-  background: var(--bar-ink);
+  background: var(--bar-art);
   opacity: var(--bar-art-opacity);
   /* Quieter on the left, where the text is. */
   -webkit-mask:

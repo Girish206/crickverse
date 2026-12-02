@@ -740,7 +740,8 @@
    — with the signature tucked under them. Collapsed, they stay stacked. */
 .sidebar.sidebar-open .sidebar-footer {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* "Share RunMitra" needs more than half of the desktop sidebar's width. */
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 8px;
   padding: 10px 12px !important;
 }
@@ -754,7 +755,7 @@
   gap: 7px;
   min-height: 38px;
   margin: 0 !important;
-  padding: 7px 8px !important;
+  padding: 7px 6px !important;
   border-radius: var(--radius-md);
   font-size: var(--fs-sm);
 }
@@ -845,4 +846,63 @@
   height: auto;
   background: none;
   font-size: var(--fs-md);
+}
+
+/* ---------- Illustrations ----------
+   The brand red through a mask, like the top bar's stadium (Navbar.css).
+   A cricket ground fills the room left under the menu: its top fades away
+   when there's less than its height, and it goes when there's none, so it
+   never makes the menu scroll. Not when collapsed. */
+.sidebar.sidebar-open .scrollable-content {
+  display: flex;
+  flex-direction: column;
+  padding-right: 8px;
+  padding-bottom: 0;
+}
+.sidebar.sidebar-open .scrollable-content > .nav {
+  flex: none;
+  margin-bottom: 0 !important;
+}
+.sidebar.sidebar-open .scrollable-content::after {
+  content: "";
+  flex: 0 1 auto;
+  min-height: 0;
+  /* Out to the sidebar's edges, over the padding above (6px and 8px). */
+  width: calc(100% + 14px);
+  margin: auto -8px 0 -6px;
+  aspect-ratio: 240 / 140;
+  background: var(--bar-art);
+  opacity: var(--bar-art-opacity);
+  -webkit-mask:
+    linear-gradient(transparent, #000 14px),
+    url("../layout/sidebar-ground.svg") center bottom / 100% auto no-repeat;
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(transparent, #000 14px),
+    url("../layout/sidebar-ground.svg") center bottom / 100% auto no-repeat;
+  mask-composite: intersect;
+  pointer-events: none;
+}
+/* The phone drawer's header: the top bar's stadium, behind the logo. */
+@media (max-width: 769px) {
+  .sidebar .sidebar-mobile-head {
+    position: relative;
+    z-index: 0;
+    background: var(--bar-bg);
+  }
+  .sidebar .sidebar-mobile-head::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    height: 64px;
+    background: var(--bar-art);
+    opacity: var(--bar-art-opacity);
+    -webkit-mask: url("../layout/navbar-stadium.svg") 18px bottom / 400px 64px repeat-x;
+    mask: url("../layout/navbar-stadium.svg") 18px bottom / 400px 64px repeat-x;
+    pointer-events: none;
+  }
+  .sidebar .sidebar-mobile-divider {
+    margin: 0;
+  }
 }

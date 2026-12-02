@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="64" viewBox="0 0 400 64" fill="none">
+  <!-- The main navbar's scene (Navbar.css), used as a mask: only the opacity
+       counts, the colour comes from the theme. Repeats across wide screens,
+       so both ends meet; the floodlight and flags stand in the gap a phone has between
+       the logo and the buttons. -->
+  <!-- The stand, and the crowd in it -->
+  <path d="M0 64V53Q200 39 400 53V64Z" fill="#000" fill-opacity=".26"/>
+  <path d="M0 53Q200 39 400 53" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>
+  <path d="M5 57.2h.1M15 56.7h.1M25 56.1h.1M35 55.6h.1M45 55.1h.1M55 54.6h.1M65 54.1h.1M75 53.6h.1M85 53.2h.1M95 52.7h.1M105 52.4h.1M115 52.0h.1M125 51.7h.1M135 51.4h.1M145 51.1h.1M155 50.9h.1M165 50.8h.1M175 50.6h.1M185 50.5h.1M195 50.5h.1M205 50.5h.1M215 50.5h.1M225 50.6h.1M235 50.8h.1M245 50.9h.1M255 51.1h.1M265 51.4h.1M275 51.7h.1M285 52.0h.1M295 52.4h.1M305 52.7h.1M315 53.2h.1M325 53.6h.1M335 54.1h.1M345 54.6h.1M355 55.1h.1M365 55.6h.1M375 56.1h.1M385 56.7h.1M395 57.2h.1M10 61.5h.1M20 60.9h.1M30 60.4h.1M40 59.8h.1M50 59.3h.1M60 58.8h.1M70 58.3h.1M80 57.9h.1M90 57.5h.1M100 57.1h.1M110 56.7h.1M120 56.3h.1M130 56.0h.1M140 55.8h.1M150 55.5h.1M160 55.3h.1M170 55.2h.1M180 55.1h.1M190 55.0h.1M200 55.0h.1M210 55.0h.1M220 55.1h.1M230 55.2h.1M240 55.3h.1M250 55.5h.1M260 55.8h.1M270 56.0h.1M280 56.3h.1M290 56.7h.1M300 57.1h.1M310 57.5h.1M320 57.9h.1M330 58.3h.1M340 58.8h.1M350 59.3h.1M360 59.8h.1M370 60.4h.1M380 60.9h.1M390 61.5h.1" stroke="#000" stroke-opacity=".5" stroke-width="2.600" stroke-linecap="round"/>
+  <!-- Flags along the top -->
+  <g stroke="#000" stroke-opacity=".6" stroke-width="1.200" stroke-linecap="round">
+    <path d="M166 46.500V34M211 46.500V34"/>
+  </g>
+  <g fill="#000" fill-opacity=".6">
+    <path d="M166 34l8 2.500-8 3zM211 34l8 2.500-8 3z"/>
+  </g>
+  <!-- The floodlight and its beam -->
+  <path d="M180 24L158 47H222L200 24Z" fill="#000" fill-opacity=".1"/>
+  <path d="M187.500 64L189 24h2L192.500 64M188.500 36l3.500 6M191.500 36l-3.500 6" stroke="#000" stroke-opacity=".6" stroke-width="1.300" stroke-linejoin="round"/>
+  <rect x="177" y="11" width="26" height="13" rx="2.500" fill="#000" fill-opacity=".35"/>
+  <path d="M182 15h.1M187.300 15h.1M192.600 15h.1M198 15h.1M182 20h.1M187.300 20h.1M192.600 20h.1M198 20h.1" stroke="#000" stroke-width="3.200" stroke-linecap="round"/>
+</svg>

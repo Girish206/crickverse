@@ -68,7 +68,8 @@
   /* Around the raised active tab: the blush at the tab bar's top edge */
   --bar-ring: #fbe4e2;
   --bar-gold: linear-gradient(180deg, #d9443f 0%, #b02222 100%); /* "Mitra" */
-  --bar-art-opacity: 0.1; /* the page header's cricket scene */
+  --bar-art: var(--brand-accent-fill); /* the page header's cricket scene */
+  --bar-art-opacity: 0.6;
   /* Feature cards (profile, hero, score panels): graphite with an amber
      glow, white text on top. */
   --brand-hero: radial-gradient(120% 150% at 100% 0%, rgba(198, 40, 40, 0.3) 0%, transparent 55%),

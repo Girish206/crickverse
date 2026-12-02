@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140" fill="none">
+  <!-- The ground at the end of the sidebar's menu (Sidebar.css), used as a
+       mask: only the opacity counts, the colour comes from the theme. -->
+  <path d="M25 30L10 72H62L47 30Z" fill="#000" fill-opacity=".09"/>
+  <path d="M33.5 84L35 30h2L38.5 84M34.5 44l3 7M37.5 44l-3 7M34 58l4 8M38 58l-4 8" stroke="#000" stroke-opacity=".5" stroke-width="1.300" stroke-linejoin="round"/>
+  <rect x="23" y="16" width="26" height="14" rx="2.500" fill="#000" fill-opacity=".3"/>
+  <path d="M27.8 20.5h.1M33.3 20.5h.1M38.8 20.5h.1M44.3 20.5h.1M27.8 25.5h.1M33.3 25.5h.1M38.8 25.5h.1M44.3 25.5h.1" stroke="#000" stroke-opacity=".85" stroke-width="3.200" stroke-linecap="round"/>
+  <path d="M193 30L178 72H230L215 30Z" fill="#000" fill-opacity=".09"/>
+  <path d="M201.5 84L203 30h2L206.5 84M202.5 44l3 7M205.5 44l-3 7M202 58l4 8M206 58l-4 8" stroke="#000" stroke-opacity=".5" stroke-width="1.300" stroke-linejoin="round"/>
+  <rect x="191" y="16" width="26" height="14" rx="2.500" fill="#000" fill-opacity=".3"/>
+  <path d="M195.8 20.5h.1M201.3 20.5h.1M206.8 20.5h.1M212.3 20.5h.1M195.8 25.5h.1M201.3 25.5h.1M206.8 25.5h.1M212.3 25.5h.1" stroke="#000" stroke-opacity=".85" stroke-width="3.200" stroke-linecap="round"/>
+  <!-- The stand and its crowd -->
+  <path d="M0 100V78Q120 50 240 78V100Z" fill="#000" fill-opacity=".2"/>
+  <path d="M0 78Q120 50 240 78" stroke="#000" stroke-opacity=".5" stroke-width="1.500"/>
+  <path d="M4 83.3h.1M13 81.6h.1M22 80.0h.1M31 78.5h.1M40 77.0h.1M49 75.6h.1M58 74.4h.1M67 73.2h.1M76 72.3h.1M85 71.4h.1M94 70.8h.1M103 70.3h.1M112 70.1h.1M121 70.0h.1M130 70.1h.1M139 70.4h.1M148 70.9h.1M157 71.6h.1M166 72.5h.1M175 73.5h.1M184 74.6h.1M193 75.9h.1M202 77.3h.1M211 78.8h.1M220 80.4h.1M229 82.0h.1M238 83.6h.1M8.5 87.9h.1M17.5 86.3h.1M26.5 84.7h.1M35.5 83.2h.1M44.5 81.8h.1M53.5 80.5h.1M62.5 79.3h.1M71.5 78.2h.1M80.5 77.3h.1M89.5 76.6h.1M98.5 76.1h.1M107.5 75.7h.1M116.5 75.5h.1M125.5 75.5h.1M134.5 75.8h.1M143.5 76.2h.1M152.5 76.7h.1M161.5 77.5h.1M170.5 78.4h.1M179.5 79.5h.1M188.5 80.8h.1M197.5 82.1h.1M206.5 83.6h.1M215.5 85.1h.1M224.5 86.7h.1M233.5 88.3h.1M4 94.3h.1M13 92.6h.1M22 91.0h.1M31 89.5h.1M40 88.0h.1M49 86.6h.1M58 85.4h.1M67 84.2h.1M76 83.3h.1M85 82.4h.1M94 81.8h.1M103 81.3h.1M112 81.1h.1M121 81.0h.1M130 81.1h.1M139 81.4h.1M148 81.9h.1M157 82.6h.1M166 83.5h.1M175 84.5h.1M184 85.6h.1M193 86.9h.1M202 88.3h.1M211 89.8h.1M220 91.4h.1M229 93.0h.1M238 94.6h.1" stroke="#000" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/>
+  <!-- The field and the pitch -->
+  <path d="M0 98Q120 88 240 98V140H0Z" fill="#000" fill-opacity=".14"/>
+  <path d="M92 140L104 95H136L148 140Z" fill="#000" fill-opacity=".14"/>
+  <path d="M84 126H156" stroke="#000" stroke-opacity=".45" stroke-width="1.500" stroke-linecap="round"/>
+  <!-- Stumps and bails -->
+  <path d="M110 126V79M120 126V79M130 126V79" stroke="#000" stroke-opacity=".9" stroke-width="4.500" stroke-linecap="round"/>
+  <path d="M109 74h10M121.500 74h10" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+  <!-- A bat leaning on them -->
+  <g transform="translate(141 103) rotate(-17)" fill="#000">
+    <path fill-opacity=".62" d="M-5-11q0-4 3-5h4q3 1 3 5v35q0 4-5 4t-5-4z"/>
+    <rect x="-2" y="-37" width="4" height="22" rx="2"/>
+  </g>
+  <!-- The ball, and how it got there -->
+  <path d="M8 112Q44 84 74 121" stroke="#000" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" stroke-dasharray=".1 6"/>
+  <circle cx="82" cy="126" r="7" fill="#000" fill-opacity=".75"/>
+  <path d="M80 119.500q3.500 6.500 0 13M84 119.500q3.500 6.500 0 13" stroke="#000" stroke-width="1"/>
+</svg>

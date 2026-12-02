@@ -21,6 +21,35 @@
   align-items: center;
 }
 
+/* A stadium along the bottom edge, behind the logo and buttons. Drawn like
+   the page header's scene (PageHeader.css): the brand red through a mask. */
+.navbar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 64px;
+  border-radius: inherit;
+  background: var(--bar-art);
+  opacity: var(--bar-art-opacity);
+  -webkit-mask: url("../layout/navbar-stadium.svg") left bottom / 400px 64px repeat-x;
+  mask: url("../layout/navbar-stadium.svg") left bottom / 400px 64px repeat-x;
+  pointer-events: none;
+}
+/* Wide screens: fainter behind the search and account buttons. */
+@media (min-width: 768px) {
+  .navbar::before {
+    -webkit-mask:
+      linear-gradient(90deg, #000 calc(100% - 460px), rgba(0, 0, 0, 0.3) calc(100% - 360px)),
+      url("../layout/navbar-stadium.svg") left bottom / 400px 64px repeat-x;
+    -webkit-mask-composite: source-in;
+    mask:
+      linear-gradient(90deg, #000 calc(100% - 460px), rgba(0, 0, 0, 0.3) calc(100% - 360px)),
+      url("../layout/navbar-stadium.svg") left bottom / 400px 64px repeat-x;
+    mask-composite: intersect;
+  }
+}
+
 /* Sidebar Sync logic - Navbar stays full width now */
 .sidebar-open .navbar,
 .sidebar-closed .navbar {
@@ -873,39 +902,60 @@
 :root[data-bs-theme="dark"] .navbar .navbar-notif-btn {
   color: var(--bar-ink) !important;
 }
+/* The buttons and the account chip stand off the stadium behind them: solid,
+   edged and lifted, with the icons in the brand red (white in the dark). */
 .navbar .navbar-search-btn,
 .navbar .navbar-theme-btn {
-  border-color: rgba(var(--bar-ink-rgb), 0.16);
-  background: rgba(var(--bar-ink-rgb), 0.04);
-  color: var(--bar-ink);
+  border-color: color-mix(in srgb, var(--brand-accent-fill) 40%, #fff);
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(166, 29, 29, 0.18);
+  color: var(--brand-accent);
 }
 :root[data-bs-theme="dark"] .navbar .navbar-search-btn,
 :root[data-bs-theme="dark"] .navbar .navbar-theme-btn {
-  border-color: rgba(var(--bar-ink-rgb), 0.3);
-  background: rgba(var(--bar-ink-rgb), 0.08);
+  border-color: color-mix(in srgb, var(--brand-accent-bright) 65%, transparent);
+  background: #35262a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  color: #fff;
 }
 .navbar .navbar-search-label {
   color: rgba(var(--bar-ink-rgb), 0.75);
 }
 .navbar .navbar-search-btn:hover,
-.navbar .navbar-theme-btn:hover,
+.navbar .navbar-theme-btn:hover {
+  background: #fdeeed;
+}
+:root[data-bs-theme="dark"] .navbar .navbar-search-btn:hover,
+:root[data-bs-theme="dark"] .navbar .navbar-theme-btn:hover {
+  background: #4a3035;
+}
 .navbar .navbar-notif-btn:hover {
   background: rgba(var(--bar-ink-rgb), 0.1);
 }
-.navbar .navbar-user-chip,
-:root[data-bs-theme="dark"] .navbar .navbar-user-chip {
-  background: rgba(var(--bar-ink-rgb), 0.07);
+.navbar .navbar-user-chip {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(166, 29, 29, 0.18);
   color: var(--bar-ink);
 }
 .navbar .navbar-user-chip:hover,
-.navbar .navbar-user-chip[aria-expanded="true"],
+.navbar .navbar-user-chip[aria-expanded="true"] {
+  background: #fdeeed;
+}
+:root[data-bs-theme="dark"] .navbar .navbar-user-chip {
+  background: #35262a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
 :root[data-bs-theme="dark"] .navbar .navbar-user-chip:hover,
 :root[data-bs-theme="dark"] .navbar .navbar-user-chip[aria-expanded="true"] {
-  background: rgba(var(--bar-ink-rgb), 0.13);
+  background: #4a3035;
 }
-/* The initials' circle, set off from the bar behind it */
+/* The photo (or initial) in a red ring, with a gap between them */
 .navbar .navbar-user-chip .user-avatar {
-  box-shadow: 0 0 0 2px rgba(var(--bar-ink-rgb), 0.2);
+  background: var(--brand-accent-fill);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-accent-fill);
+}
+:root[data-bs-theme="dark"] .navbar .navbar-user-chip .user-avatar {
+  box-shadow: 0 0 0 2px #1f2024, 0 0 0 4px var(--brand-accent-bright);
 }
 
 /* Account menu: the chosen language beside "Language". */
