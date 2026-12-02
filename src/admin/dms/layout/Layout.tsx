@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import BottomNav from "./BottomNav";
@@ -11,8 +11,16 @@ import { SectionBoundary } from "../../../app-shell/SectionBoundary";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
 import { useAdminBodyClass } from "../../useAdminBodyClass";
 import { useAdminTheme } from "../../useAdminTheme";
+import { isNativeApp } from "../../../app-shell/platform";
+import { showWhatsNew } from "../../../releaseNotes/releaseNotes";
+import { WhatsNew } from "../../../releaseNotes/WhatsNew";
 import "../global.css";
 import "../css/components/Layout.css";
+
+// Only the Android app asks for Play Store updates; the website never loads it.
+const StoreUpdatePrompt = lazy(() =>
+    import("../../../app-shell/StoreUpdatePrompt").then((m) => ({ default: m.StoreUpdatePrompt })),
+);
 
 const Layout = ({
     activeItem,
@@ -98,6 +106,11 @@ const Layout = ({
         setShowingQr(true);
     };
 
+    const openWhatsNew = () => {
+        if (window.innerWidth < 768) setSidebarOpen(false);
+        showWhatsNew();
+    };
+
     return (
         <div
             className={`layout-wrapper ${isSidebarOpen ? "sidebar-open" : "sidebar-closed"} ${
@@ -135,6 +148,7 @@ const Layout = ({
                             setSidebarOpen={setSidebarOpen}
                             onShareApp={shareApp}
                             onShowQr={showQr}
+                            onWhatsNew={openWhatsNew}
                             showSignature
                         />
                     </div>
@@ -151,6 +165,7 @@ const Layout = ({
                         setSidebarOpen={setSidebarOpen}
                         onShareApp={shareApp}
                         onShowQr={showQr}
+                        onWhatsNew={openWhatsNew}
                     />
                 </div>
             )}
@@ -163,6 +178,19 @@ const Layout = ({
             <SectionBoundary where="pinned score" silent>
                 <PinnedScore />
             </SectionBoundary>
+
+            {/* By itself when there's a new release note, and from the menu. */}
+            <SectionBoundary where="what's new" silent>
+                <WhatsNew />
+            </SectionBoundary>
+
+            {isNativeApp && (
+                <SectionBoundary where="store update" silent>
+                    <Suspense fallback={null}>
+                        <StoreUpdatePrompt />
+                    </Suspense>
+                </SectionBoundary>
+            )}
 
             <main
                 className={`scrollable-main ${

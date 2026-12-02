@@ -58,6 +58,19 @@
       ]
     },
     {
+      "source": "/app-release.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
       "source": "/app-update/latest.json",
       "headers": [
         {

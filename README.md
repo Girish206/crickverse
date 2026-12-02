@@ -80,6 +80,13 @@ the navigation buttons, so no screen needs its own safe-area CSS. The API
 allows the app's address (`https://localhost`) in `runmitra-api`'s
 `config/cors.ts`. Match notifications (Web Push) aren't in the app yet.
 
+**Play Store updates.** The app asks people to update when a newer release is
+out (`src/app-shell/StoreUpdatePrompt.tsx`): Google Play tells it, or, for
+installs up to 1.2 (3), `public/app-release.json` does. Once a release is live on
+the Play Store, put its `versionCode`, `versionName` and `notes` in that file
+and deploy the website; not before, or people are sent to an update they can't
+get yet.
+
 Icons and splash come from `assets/` (made from `public/icon-maskable.svg`):
 after changing them, run
 

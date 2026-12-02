@@ -179,6 +179,10 @@ export const router = createBrowserRouter([
                           (m) => m.DatabaseStatsPage,
                         ),
                       },
+                      {
+                        path: "release-notes",
+                        lazy: page(() => import("../releaseNotes/ReleaseNotesPage"), (m) => m.ReleaseNotesPage),
+                      },
                     ],
                   },
                   // Any other address: a "page not found" screen, in the layout.

@@ -16,6 +16,7 @@ const Sidebar = ({
     setSidebarOpen,
     onShareApp,
     onShowQr,
+    onWhatsNew,
     showSignature = false,
 }: {
     activeSubItem: string;
@@ -26,6 +27,7 @@ const Sidebar = ({
     onShareApp: () => void;
     // The player's own QR code (also under My Profile → settings).
     onShowQr: () => void;
+    onWhatsNew: () => void;
     // The phone menu drawer ends with the Girish Creations signature.
     showSignature?: boolean;
 }) => {
@@ -120,6 +122,13 @@ const Sidebar = ({
                               label: "Database",
                               icon: "database" as AppIconName,
                               link: "/database",
+                              submenu: [],
+                          },
+                          {
+                              id: "cricket-release-notes",
+                              label: "Release notes",
+                              icon: "megaphone" as AppIconName,
+                              link: "/release-notes",
                               submenu: [],
                           },
                       ],
@@ -281,6 +290,15 @@ const Sidebar = ({
             </div>
 
             <div className="sidebar-footer">
+                <button
+                    type="button"
+                    onClick={onWhatsNew}
+                    className={`share-app-btn whats-new-btn nav-link ${!isSidebarOpen ? "justify-content-center" : ""}`}
+                    title={!isSidebarOpen ? "What's new" : undefined}
+                >
+                    <AppIcon name="gift" className="icon" />
+                    {isSidebarOpen && <span>What's new</span>}
+                </button>
                 <button
                     type="button"
                     onClick={onShareApp}

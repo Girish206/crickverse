@@ -20,6 +20,10 @@ interface BottomSheetProps {
   fullScreen?: boolean;
   // Wider card on desktop, for full forms.
   wide?: boolean;
+  className?: string;
+  // Custom content in place of the handle and title row (it has no X, so the
+  // footer needs a way out). `title` is then only the dialog's accessible name.
+  hero?: ReactNode;
 }
 
 // A sheet that slides up from the bottom of the screen (a centred card on
@@ -35,6 +39,8 @@ export function BottomSheet({
   footer,
   fullScreen = false,
   wide = false,
+  className = "",
+  hero,
 }: BottomSheetProps) {
   const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null);
   const [closing, setClosing] = useState(false);
@@ -82,14 +88,15 @@ export function BottomSheet({
   return createPortal(
     <div className={`cricket-sheet-backdrop ${closing ? "is-closing" : ""}`.trim()} onClick={() => requestClose("back")}>
       <div
-        className={`cricket-sheet ${fullScreen ? "is-full" : ""} ${wide ? "is-wide" : ""} ${closing ? "is-closing" : ""}`.trim()}
+        className={`cricket-sheet ${fullScreen ? "is-full" : ""} ${wide ? "is-wide" : ""} ${closing ? "is-closing" : ""} ${className}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-label={shownTitle}
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="cricket-sheet-handle" aria-hidden="true"></span>
-        <header className="cricket-sheet-head">
+        {hero}
+        {!hero && <span className="cricket-sheet-handle" aria-hidden="true"></span>}
+        {!hero && <header className="cricket-sheet-head">
           {shownIcon && (
             <span className="cricket-sheet-icon">
               <i className={shownIcon} aria-hidden="true"></i>
@@ -109,7 +116,7 @@ export function BottomSheet({
           <button type="button" className="cricket-sheet-close" onClick={() => requestClose("close")} aria-label="Close">
             <i className="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
-        </header>
+        </header>}
         <ModalContext.Provider value={{ footer: footerSlot, close: () => requestClose("back"), guardClose, setHeading }}>
           <div className="cricket-sheet-body">{children}</div>
         </ModalContext.Provider>

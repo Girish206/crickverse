@@ -1,0 +1,454 @@
+/* The Release notes page (super admins) and its New / Edit release sheet. */
+
+.rn-page-hint {
+  margin: 0 0 14px;
+  color: var(--muted-color);
+  font-size: 0.8rem;
+}
+.rn-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+.rn-card {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--adm-surface);
+}
+.rn-card.is-draft {
+  border-style: dashed;
+}
+.rn-card-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.rn-card-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rn-card-actions button:hover {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.rn-card-actions button.is-danger {
+  margin-left: auto;
+  color: var(--danger);
+}
+.rn-card-actions button.is-danger:hover {
+  background: rgba(var(--danger-rgb), 0.1);
+}
+
+/* The sheet. */
+.rn-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rn-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.rn-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+}
+.rn-label {
+  color: var(--muted-color);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.rn-label b {
+  color: var(--danger);
+}
+.rn-publish {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--theme-text-dark);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.rn-publish i {
+  color: var(--primary);
+  font-size: 0.75rem;
+}
+.rn-publish span {
+  flex: 1;
+}
+.rn-switch {
+  flex-shrink: 0;
+  align-self: center;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--border-color);
+  appearance: none;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.2s ease;
+}
+.rn-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease;
+}
+.rn-switch:checked {
+  background: var(--primary);
+}
+.rn-switch:checked::after {
+  transform: translateX(14px);
+}
+.rn-switch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.rn-changes-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 2px;
+  color: var(--theme-text-dark);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.rn-changes-head small {
+  color: var(--muted-color);
+  font-weight: 600;
+}
+.rn-error {
+  color: var(--danger);
+  font-size: 0.75rem;
+}
+
+.rn-change {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--adm-surface);
+}
+.rn-change-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rn-kinds {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--background-color);
+}
+.rn-kinds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted-color);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rn-kinds button i {
+  font-size: 0.7rem;
+}
+.rn-kinds button.active {
+  background: var(--adm-surface);
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+.rn-change-tools {
+  display: flex;
+  gap: 2px;
+}
+.rn-change-tools button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-color);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.rn-change-tools button:hover:not(:disabled) {
+  background: var(--background-color);
+  color: var(--theme-text-dark);
+}
+.rn-change-tools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.rn-input {
+  width: 100%;
+  padding: 5px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--theme-text-dark);
+  font-size: 0.8rem;
+  outline: none;
+  resize: vertical;
+}
+.rn-input:focus {
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
+}
+.rn-input::placeholder {
+  color: var(--muted-color);
+  opacity: 0.75;
+}
+
+.rn-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px dashed color-mix(in srgb, var(--primary) 60%, transparent);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+  color: var(--primary);
+}
+.rn-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.rn-paste-btn {
+  border: 1px solid var(--border-color);
+  background: var(--adm-surface);
+  color: var(--theme-text-dark);
+}
+
+.rn-paste-hints {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted-color);
+  font-size: 0.7rem;
+}
+.rn-paste-hints code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--background-color);
+  color: var(--theme-text-dark);
+  font-size: 0.7rem;
+}
+
+/* Footer: Preview + Save. */
+.rn-footer {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.rn-preview,
+.rn-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rn-preview {
+  background: transparent;
+  color: var(--muted-color);
+}
+.rn-preview:hover {
+  background: var(--background-color);
+  color: var(--theme-text-dark);
+}
+.rn-save {
+  background: var(--primary-fill);
+  color: var(--on-primary);
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--primary) 60%, transparent);
+}
+.rn-save:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* The date input keeps the same height as the text one. */
+.rn-meta .rn-input {
+  min-height: 32px;
+}
+
+/* The changes added so far: one slim row each, tap to edit. */
+.rn-items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--adm-surface);
+  list-style: none;
+  overflow: hidden;
+}
+.rn-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 4px;
+}
+.rn-item + .rn-item {
+  border-top: 1px solid var(--border-color);
+}
+.rn-item.is-editing {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+.rn-item-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.rn-item-main:hover {
+  background: var(--background-color);
+}
+.rn-item-kind {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 0.62rem;
+}
+.rn-item-kind.is-new {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+.rn-item-kind.is-improved {
+  background: color-mix(in srgb, var(--ball-four) 12%, transparent);
+  color: var(--ball-four);
+}
+.rn-item-kind.is-fixed {
+  background: rgba(var(--success-rgb), 0.12);
+  color: var(--success);
+}
+.rn-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.rn-item-text strong,
+.rn-item-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rn-item-text strong {
+  color: var(--theme-text-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.rn-item-text small {
+  color: var(--muted-color);
+  font-size: 0.72rem;
+}
+
+/* The one entry box. */
+.rn-change.is-editing {
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.rn-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rn-mode:hover {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.rn-mode.is-label {
+  cursor: default;
+}
+.rn-mode.is-label:hover {
+  background: transparent;
+}
+.rn-entry-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.rn-entry-actions .rn-add {
+  padding: 5px 14px;
+  border-style: solid;
+}
+.rn-paste-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 2px;
+  color: var(--theme-text-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.rn-paste-title i {
+  color: var(--primary);
+}

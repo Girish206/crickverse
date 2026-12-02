@@ -103,6 +103,21 @@ const ICONS = {
       <path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6" />
     </>
   ),
+  // A megaphone: the release notes page.
+  megaphone: (
+    <>
+      <path className={f} d="M4 10v4h3l9.5 4.5v-13L7 10z" />
+      <path d="M4 10v4h3l9.5 4.5v-13L7 10zM19.5 10v4M7.5 14.2l1.3 5h2.7l-1.2-3.8" />
+    </>
+  ),
+  // What's new.
+  gift: (
+    <>
+      <path className={f} d="M5 11.5h14V20H5z" />
+      <path d="M5 11.5h14V20H5zM3.8 8h16.4v3.5H3.8zM12 8v12" />
+      <path d="M12 8C10.5 4.2 7.2 3.4 6.9 5.8 6.8 7.4 9 8 12 8c1.5-3.8 4.8-4.6 5.1-2.2C17.2 7.4 15 8 12 8z" />
+    </>
+  ),
   more: <path d="M4 7h16M4 12h16M4 17h11" />,
   share: (
     <>

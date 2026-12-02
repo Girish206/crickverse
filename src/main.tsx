@@ -13,6 +13,12 @@ import { reloadOnceForNewBuild } from "./app-shell/chunkReload";
 import { installKeyboardWatch } from "./app-shell/keyboard";
 import { isNativeApp } from "./app-shell/platform";
 import { reportUncaughtErrors } from "./app-shell/reportError";
+import { getAdminToken } from "./api/client";
+import { initReleaseNotes } from "./releaseNotes/releaseNotes";
+
+// Before anyone can sign in: a fresh install skips the release notes so far
+// (releaseNotes.ts).
+initReleaseNotes(getAdminToken() !== null);
 
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({

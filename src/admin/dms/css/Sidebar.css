@@ -769,6 +769,10 @@
 .sidebar.sidebar-open .sidebar-footer .nav-link:hover {
   transform: none;
 }
+/* What's new: a row of its own above the two. */
+.sidebar.sidebar-open .sidebar-footer .whats-new-btn {
+  grid-column: 1 / -1;
+}
 /* Share and Logout as a matched pair: the same outlined button, Logout in red. */
 .sidebar .sidebar-footer .share-app-btn {
   border: 1px solid var(--adm-line-strong);

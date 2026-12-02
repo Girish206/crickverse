@@ -611,6 +611,31 @@ export interface ApiEnvelope<T> {
   data: T;
 }
 
+// RunMitra's "What's new" notes (src/releaseNotes).
+export type ReleaseNoteKind = "new" | "improved" | "fixed";
+
+export interface ReleaseNoteItem {
+  kind: ReleaseNoteKind;
+  // Short and bold, e.g. "Pinned score".
+  title: string;
+  // One short line after it; may be "".
+  text: string;
+}
+
+export interface ReleaseNote {
+  id: number;
+  // "YYYY-MM-DD".
+  date: string;
+  // e.g. "1.3"; null for a live update.
+  version: string | null;
+  items: ReleaseNoteItem[];
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ReleaseNoteInput = Pick<ReleaseNote, "date" | "version" | "items" | "isPublished">;
+
 // GET /admin/cricket/db-stats (super admins): the shared MongoDB database.
 // Sizes are bytes. A part the database user may not read comes back null.
 export interface DbCollectionStats {
