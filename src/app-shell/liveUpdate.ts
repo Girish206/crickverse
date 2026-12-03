@@ -56,8 +56,9 @@ async function checkForUpdate() {
       });
     }
     const id = bundle.id;
-    // Used on the next start even if it isn't switched to now.
-    await CapacitorUpdater.next({ id });
+    // Not the plugin's next(): it switches as soon as the app goes to the
+    // background, so a call mid-over would reload the scoring screen. If the
+    // app is closed first, the next start finds this copy already downloaded.
     applying = true;
     whenFree(() => {
       void CapacitorUpdater.set({ id }).catch(() => {

@@ -14,7 +14,7 @@ import { MatchesBoard } from "../matches/CricketMatchesList";
 import { MatchCard, type MatchTag } from "../matches/matchUi";
 import { roleMarkOf, teamKeyOf, usePlayerNames } from "../matches/matchUtils";
 import { CricketPlayerProfile } from "../players/CricketPlayerProfile";
-import { battingCard, bowlingCard, oversText, playerOfMatch, playerStats } from "../stats";
+import { battingCard, bowlingCard, onSide, oversText, playerOfMatch, playerStats } from "../stats";
 import { TeamFootnote, TournamentCard, TournamentsBoard, tournamentLine, tournamentPhase } from "../tournaments/TournamentCard";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { roleOf } from "../playerRoles";
@@ -102,7 +102,7 @@ function useFollowedPlayerLines() {
   const followedIds = (mine?.follows ?? []).filter((f) => f.kind === "player").map((f) => f.targetId);
   const footnote = (match: CricketMatch) => {
     const lines = followedIds
-      .filter((id) => match.teams.some((team) => team.playerIds.includes(id)))
+      .filter((id) => match.teams.some((team) => onSide(team, id)))
       .map((id) => {
         const line = myLine(match, id);
         const name = nameOf(id) + roleMarkOf(match, id);
@@ -138,10 +138,10 @@ function startsText(m: CricketMatch) {
 // My last five completed matches' results, newest first, for my side.
 function formOf(matches: CricketMatch[], playerId: number): FormResult[] {
   return matches
-    .filter((m) => m.status === "completed" && m.teams.some((t) => t.playerIds.includes(playerId)))
+    .filter((m) => m.status === "completed" && m.teams.some((t) => onSide(t, playerId)))
     .sort((a, b) => playedAt(b) - playedAt(a))
     .slice(0, 5)
-    .map((m) => (m.winner === null ? "T" : m.teams[m.winner]?.playerIds.includes(playerId) ? "W" : "L"));
+    .map((m) => (m.winner === null ? "T" : onSide(m.teams[m.winner], playerId) ? "W" : "L"));
 }
 
 // Top of the home page: who I am, my career in four numbers and my form.
@@ -239,7 +239,7 @@ function HomeFeed({ me }: { me: CricketMe }) {
 
   // Why a match is on the page: the side I play for, what I do in it, his tournament, or a follow.
   const tagOf = (m: CricketMatch): MatchTag => {
-    const team = m.teams.find((t) => t.playerIds.includes(playerId));
+    const team = m.teams.find((t) => onSide(t, playerId));
     if (team) return { tone: "mine", icon: "fa-solid fa-user", label: `Playing · ${team.name}` };
     if (me.createdMatches.some((c) => c.id === m.id)) {
       return { tone: "organising", icon: "fa-solid fa-clipboard-list", label: "You're organising" };
@@ -281,7 +281,7 @@ function HomeFeed({ me }: { me: CricketMe }) {
   // organise or score, then followed ones, soonest first within each — so
   // the fixtures I organise don't push out the ones I'm playing.
   const rank = (m: CricketMatch) =>
-    m.teams.some((t) => t.playerIds.includes(playerId)) ? 0 : mineIds.has(m.id) ? 1 : 2;
+    m.teams.some((t) => onSide(t, playerId)) ? 0 : mineIds.has(m.id) ? 1 : 2;
   const next = [...mine, ...following]
     .filter((m) => m.status === "scheduled")
     .sort((a, b) => rank(a) - rank(b) || scheduledTime(a) - scheduledTime(b))
@@ -480,7 +480,7 @@ function MyMatchesFeed({ me }: { me: CricketMe }) {
   // Matches I am playing, played, or need to be played:
   const isPlayingOrNeedsToPlay = (m: CricketMatch) => {
     // 1. Direct lineup check
-    if (m.teams.some((team) => team.playerIds.includes(playerId))) return true;
+    if (m.teams.some((team) => onSide(team, playerId))) return true;
     // 2. Tournament match where player belongs to one of the competing teams
     if (m.tournamentId !== null) {
       const tour = tournamentsById.get(m.tournamentId);
@@ -506,7 +506,7 @@ function MyMatchesFeed({ me }: { me: CricketMe }) {
     ]),
   );
   const played = playingMatches.filter((m) => m.status === "completed");
-  const won = played.filter((m) => m.winner !== null && m.teams[m.winner]?.playerIds.includes(playerId)).length;
+  const won = played.filter((m) => m.winner !== null && onSide(m.teams[m.winner], playerId)).length;
   const potm = playingMatches.filter((m) => playerOfMatch(m) === playerId).length;
   return (
     <ListCard
@@ -528,12 +528,12 @@ function MyMatchesFeed({ me }: { me: CricketMe }) {
           <RecordHero
             played={played.length}
             won={won}
-            lost={played.filter((m) => m.winner !== null && !m.teams[m.winner]?.playerIds.includes(playerId)).length}
+            lost={played.filter((m) => m.winner !== null && !onSide(m.teams[m.winner], playerId)).length}
             potm={potm}
             form={[...played]
               .sort((a, b) => playedAt(b) - playedAt(a))
               .slice(0, 5)
-              .map((m): FormResult => (m.winner === null ? "T" : m.teams[m.winner]?.playerIds.includes(playerId) ? "W" : "L"))}
+              .map((m): FormResult => (m.winner === null ? "T" : onSide(m.teams[m.winner], playerId) ? "W" : "L"))}
           />
           <MatchesBoard
             key="mine"
@@ -707,7 +707,7 @@ function myTeams(me: CricketMe, playerId: number, tournamentsById: Map<number, C
   }
   const when = (m: CricketMatch) => m.scheduledAt ?? m.createdAt;
   for (const match of [...me.matches].sort((a, b) => when(b).localeCompare(when(a)))) {
-    const slot = match.teams.findIndex((team) => team.playerIds.includes(playerId));
+    const slot = match.teams.findIndex((team) => onSide(team, playerId));
     if (slot === -1) continue;
     const side = match.teams[slot];
     const key = teamKeyOf(match, slot);
@@ -741,7 +741,7 @@ function opponentTeams(me: CricketMe, playerId: number, tournamentsById: Map<num
   const teams = new Map<string, MyTeam>();
   const when = (m: CricketMatch) => m.scheduledAt ?? m.createdAt;
   for (const match of [...me.matches].sort((a, b) => when(b).localeCompare(when(a)))) {
-    const slot = match.teams.findIndex((team) => team.playerIds.includes(playerId));
+    const slot = match.teams.findIndex((team) => onSide(team, playerId));
     if (slot === -1) continue;
     const key = teamKeyOf(match, 1 - slot);
     if (mine.has(key)) continue;

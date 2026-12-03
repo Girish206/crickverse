@@ -13,11 +13,14 @@ export function RainSheet({
   match,
   busy,
   onRecord,
+  onUndo,
   onClose,
 }: {
   match: CricketMatch;
   busy: boolean;
   onRecord: (overs: number | null) => void;
+  // Takes back the last cut, entered by mistake or with the wrong overs.
+  onUndo: () => void;
   onClose: () => void;
 }) {
   const index = match.innings.length - 1;
@@ -36,6 +39,9 @@ export function RainSheet({
           : null;
   const noCut = minOvers >= match.overs;
   const ending = stop || noCut;
+  // Only a cut in this innings can go: one that's over was played to its overs.
+  const lastCut = match.interruptions?.at(-1);
+  const undoable = lastCut?.innings === index ? lastCut : null;
 
   // What recording it would do.
   const added: Interruption = {
@@ -89,6 +95,18 @@ export function RainSheet({
         <i className="fa-solid fa-cloud-rain" aria-hidden="true"></i> <strong>{team}</strong> {now.runs}/{now.wickets}{" "}
         after {Math.floor(now.legalBalls / 6)}.{now.legalBalls % 6} of {match.overs} overs
       </p>
+      {undoable && (
+        <div className="cricket-rain-preview mb-3">
+          <i className="fa-solid fa-rotate-left" aria-hidden="true"></i>
+          <span className="flex-grow-1">
+            Already cut from {(undoable.balls + undoable.ballsLeftBefore) / 6} to {match.overs} overs. Wrong? Undo it, then enter the
+            right overs.
+          </span>
+          <button type="button" className="btn btn-sm btn-outline-secondary align-self-center flex-shrink-0" disabled={busy} onClick={onUndo}>
+            Undo cut
+          </button>
+        </div>
+      )}
       {unsupported && !noCut ? (
         <div className="admin-banner admin-banner-error">{unsupported}</div>
       ) : (

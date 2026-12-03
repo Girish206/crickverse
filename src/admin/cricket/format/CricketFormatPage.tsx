@@ -9,6 +9,7 @@ import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { canManageTournament } from "../canManage";
 import { FINISHED_NOTE } from "../tournaments/tournamentLifecycle";
 import { ListCard } from "../../components/ListCard";
+import { LoadProblem } from "../LoadProblem";
 import { PageHeader } from "../../components/PageHeader";
 import { Button } from "../../components/Button";
 import { Loader } from "../../components/Loader";
@@ -102,7 +103,7 @@ function OptionRow<T extends number | boolean>({
 // come can change (see lockedChange), so only those choices are offered.
 export function CricketFormatPage() {
   const id = Number(useParams().id);
-  const { data: tournament, isLoading } = useCricketTournament(id);
+  const { data: tournament, isLoading, error, refetch } = useCricketTournament(id);
   const { data: matches, isLoading: loadingMatches } = useCricketMatches(id);
   const { admin } = useAdminAuth();
   const { data: me } = useCricketMe();
@@ -127,7 +128,7 @@ export function CricketFormatPage() {
           <Loader page />
         ) : (
           <ListCard title="Tournament Format">
-            <p>{problem}</p>
+            {tournament ? <p>{problem}</p> : <LoadProblem what="tournament" error={error} onRetry={() => void refetch()} />}
           </ListCard>
         )}
       </>

@@ -3,6 +3,8 @@ import { Clipboard } from "@capacitor/clipboard";
 import { registerPlugin, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import { router } from "../routes/router";
+import { siteOrigin } from "./platform";
 
 // What the Android app adds on top of the website. Loaded only in the app
 // (main.tsx), so the website never downloads it. The pages keep using the
@@ -50,6 +52,16 @@ function handleBackButton() {
     } else {
       void App.exitApp();
     }
+  });
+}
+
+// A shared RunMitra link tapped on the phone (AndroidManifest.xml says
+// which): opens its page here. The plugin keeps the link that started the app
+// until this is listening.
+function openLinks() {
+  void App.addListener("appUrlOpen", ({ url }) => {
+    if (!url.startsWith(`${siteOrigin()}/`)) return;
+    void router.navigate(url.slice(siteOrigin().length));
   });
 }
 
@@ -130,6 +142,7 @@ function fillInWakeLock() {
 export function installNativeShell() {
   followThemeColor();
   handleBackButton();
+  openLinks();
   fillInShare();
   fillInClipboard();
   fillInWakeLock();

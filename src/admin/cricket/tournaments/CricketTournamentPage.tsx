@@ -18,6 +18,7 @@ import { confirmAction } from "../../components/confirmDelete";
 import { countsForTable, pointsTable } from "../stats";
 import { AutoNextRounds } from "../format/AutoNextRounds";
 import { ListCard } from "../../components/ListCard";
+import { LoadProblem } from "../LoadProblem";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { PageHeader } from "../../components/PageHeader";
 import { Button } from "../../components/Button";
@@ -204,7 +205,7 @@ export function CricketTournamentPage() {
   const navigate = useNavigate();
   // A running auction is watched live (checked every few seconds).
   const [watchLive, setWatchLive] = useState(false);
-  const { data: tournament, isLoading, error } = useCricketTournament(id, true, watchLive);
+  const { data: tournament, isLoading, error, refetch } = useCricketTournament(id, true, watchLive);
   const setScorers = useSetCricketTournamentScorers();
   const updateTournament = useUpdateCricketTournament();
   const deleteTournament = useDeleteCricketTournament();
@@ -261,7 +262,7 @@ export function CricketTournamentPage() {
           <Loader page />
         ) : (
           <ListCard title="Tournament">
-            <p>Tournament not found.</p>
+            <LoadProblem what="tournament" error={error} onRetry={() => void refetch()} />
           </ListCard>
         )}
       </>

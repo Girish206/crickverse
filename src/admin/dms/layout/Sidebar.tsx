@@ -195,7 +195,15 @@ const Sidebar = ({
                 floating collapse button. */}
             <div className="sidebar-mobile-head">
                 <div className="sidebar-mobile-logo">
-                    <img src="/logo.svg" alt="RunMitra" />
+                    <img src="/logo.svg" alt="RunMitra" className="is-light" />
+                    {/* Its red name is too dark for the dark theme, which gets
+                        the navbar's white and gold one. */}
+                    <span className="is-dark">
+                        <img src="/logo-mark.svg" alt="" />
+                        <span className="navbar-brand-name">
+                            Run<span className="navbar-brand-name-gold">Mitra</span>
+                        </span>
+                    </span>
                 </div>
                 <button
                     type="button"

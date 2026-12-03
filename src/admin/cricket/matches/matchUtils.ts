@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
 import { ballsPerOverOf, type CricketMatch, type CricketMatchStage } from "../../../api/types";
 import { avatarColorFor } from "../avatarColor";
-import { chaseInfo, inningsSummary, rate } from "../stats";
+import { chaseInfo, inningsSummary, onSide, rate } from "../stats";
 
 // Every round a match can be played in, in tournament order. `note` and
 // `icon` describe it in the stage picker.
@@ -118,7 +118,7 @@ export function usePlayerNames() {
 // " (c)", " (wk)" or " (c & wk)" for a side's captain and keeper in this match.
 export function roleMarkOf(match: Pick<CricketMatch, "teams"> | undefined, playerId: number | null) {
   if (!match || playerId === null) return "";
-  const team = match.teams.find((side) => side.playerIds.includes(playerId)) ??
+  const team = match.teams.find((side) => onSide(side, playerId)) ??
     match.teams.find((side) => side.captainId === playerId || side.keeperId === playerId);
   if (!team) return "";
   const marks = [team.captainId === playerId && "c", team.keeperId === playerId && "wk"].filter(Boolean);

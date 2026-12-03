@@ -57,8 +57,12 @@ apiClient.interceptors.response.use(
     // AdminAuthContext signs out in place, and the routes take it from there
     // (a shared match or tournament opens its public page; anything else goes
     // to sign in and comes back afterwards).
+    // Only for the session in use now: a slow request sent with an older
+    // token (before a new password, say) can be turned down after it.
     const url: string = error.config?.url ?? "";
-    if (error.response?.status === 401 && getAdminToken() && !/\/auth\/(login|otp\/login|password\/reset)$/.test(url)) {
+    const token = getAdminToken();
+    const current = token !== null && error.config?.headers?.Authorization === `Bearer ${token}`;
+    if (error.response?.status === 401 && current && !/\/auth\/(login|otp\/login|password\/reset)$/.test(url)) {
       setAdminToken(null);
       window.dispatchEvent(new Event(SESSION_ENDED));
     }

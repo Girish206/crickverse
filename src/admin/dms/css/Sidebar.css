@@ -480,6 +480,21 @@
     height: 40px;
     max-width: 100%;
   }
+  .sidebar-mobile-logo .is-dark {
+    display: none;
+    align-items: center;
+  }
+  :root[data-bs-theme="dark"] .sidebar-mobile-logo .is-light {
+    display: none;
+  }
+  :root[data-bs-theme="dark"] .sidebar-mobile-logo .is-dark {
+    display: flex;
+  }
+  /* Shown at every width, unlike the navbar's */
+  .sidebar-mobile-logo .navbar-brand-name {
+    display: inline;
+    font-size: 1.6rem;
+  }
 
   /* Dotted rule between the drawer header and the menu. */
   .sidebar-mobile-divider {

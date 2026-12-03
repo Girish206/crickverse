@@ -454,6 +454,10 @@ const emptyStats = (playerId: number): PlayerStats => ({
 });
 
 // Per-player totals over every match that has started.
+// Playing for this side, or did until an Impact Player replaced them.
+export const onSide = (team: Pick<CricketMatch["teams"][number], "playerIds" | "impactOutId"> | undefined, playerId: number) =>
+  team !== undefined && (team.playerIds.includes(playerId) || team.impactOutId === playerId);
+
 export function playerStats(matches: CricketMatch[]): Map<number, PlayerStats> {
   const stats = new Map<number, PlayerStats>();
   const of = (playerId: number) => {
@@ -467,7 +471,11 @@ export function playerStats(matches: CricketMatch[]): Map<number, PlayerStats> {
   for (const match of matches) {
     if (!wasPlayed(match)) continue;
     const perOver = ballsPerOverOf(match);
-    match.teams.forEach((team) => team.playerIds.forEach((playerId) => (of(playerId).matches += 1)));
+    for (const team of match.teams) {
+      const played = new Set(team.playerIds);
+      if (team.impactOutId != null) played.add(team.impactOutId);
+      for (const playerId of played) of(playerId).matches += 1;
+    }
     const potm = playerOfMatch(match);
     if (potm !== null) of(potm).playerOfMatch += 1;
     for (const row of matchImpact(match)) {
@@ -1167,7 +1175,7 @@ function calculateMatchImpact(match: CricketMatch): ImpactRow[] {
     if (!row) {
       row = {
         playerId,
-        team: Math.max(0, match.teams.findIndex((team) => team.playerIds.includes(playerId))),
+        team: Math.max(0, match.teams.findIndex((team) => onSide(team, playerId))),
         batting: 0,
         bowling: 0,
         fielding: 0,

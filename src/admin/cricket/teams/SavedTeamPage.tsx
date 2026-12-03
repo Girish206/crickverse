@@ -18,6 +18,7 @@ import { formatMobile } from "../mobile";
 import { Button } from "../../components/Button";
 import { confirmAction } from "../../components/confirmDelete";
 import { ListCard } from "../../components/ListCard";
+import { LoadProblem } from "../LoadProblem";
 import { Loader } from "../../components/Loader";
 import { ModalForm } from "../../components/ModalForm";
 import { PageHeader, PageHeaderAction } from "../../components/PageHeader";
@@ -216,7 +217,7 @@ export function SavedTeamPage() {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const { admin } = useAdminAuth();
-  const { data: team, isLoading } = useCricketSavedTeam(id);
+  const { data: team, isLoading, error, refetch } = useCricketSavedTeam(id);
   const { data: me } = useCricketMe();
   const { data: players } = useCricketPlayers();
   // Its managers (creator, captain, super admins) see each player's number.
@@ -275,7 +276,7 @@ export function SavedTeamPage() {
           <Loader page />
         ) : (
           <ListCard title="Team">
-            <p>Team not found.</p>
+            <LoadProblem what="team" error={error} onRetry={() => void refetch()} />
           </ListCard>
         )}
       </>

@@ -3,7 +3,7 @@ import type { CricketMatch } from "../../../api/types";
 import { useSetCricketPlayerOfMatch } from "../../../api/hooks/cricket/useCricketMatches";
 import { BottomSheet } from "../BottomSheet";
 import { PlayerAvatar } from "../players/PlayerAvatar";
-import { autoPlayerOfMatch, matchImpact, points, type NameOf } from "../stats";
+import { autoPlayerOfMatch, matchImpact, onSide, points, type NameOf } from "../stats";
 import { usePlayerPhotos } from "./matchUtils";
 
 // Organiser's override of the player of the match: a one-line summary with
@@ -34,7 +34,7 @@ export function PotmPicker({ match, nameOf }: { match: CricketMatch; nameOf: Nam
   if (picked !== null && !players.some((p) => p.playerId === picked)) {
     const existing = rows.find((r) => r.playerId === picked) ?? {
       playerId: picked,
-      team: Math.max(0, match.teams.findIndex((t) => t.playerIds.includes(picked))),
+      team: Math.max(0, match.teams.findIndex((t) => onSide(t, picked))),
       total: null,
     };
     players = [existing as (typeof players)[number], ...players];

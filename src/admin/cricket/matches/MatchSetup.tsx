@@ -6,6 +6,7 @@ import { useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers"
 import { useCricketTournament } from "../../../api/hooks/cricket/useCricketTournaments";
 import type { CricketLastLeaders, CricketMatch, CricketTeamRoles } from "../../../api/types";
 import { ListCard } from "../../components/ListCard";
+import { LoadProblem } from "../LoadProblem";
 import { PageHeader } from "../../components/PageHeader";
 import { BottomSheet } from "../BottomSheet";
 import type { NameOf } from "../stats";
@@ -24,7 +25,7 @@ import { TeamMark } from "../teams/TeamMark";
 export function CricketMatchSetupPage() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
-  const { data: match, isLoading } = useCricketMatch(id);
+  const { data: match, isLoading, error, refetch } = useCricketMatch(id);
   // Waited for, so the squads open with last match's leaders already picked.
   const { data: lastLeaders, isLoading: loadingLeaders } = useLastLeaders(id);
   const nameOf = usePlayerNames();
@@ -34,7 +35,7 @@ export function CricketMatchSetupPage() {
       <>
         <PageHeader title="Start Match" back={`/matches/${id}`} />
         <ListCard title="Start Match">
-          {isLoading ? <Loader /> : <p>Match not found.</p>}
+          {isLoading || match ? <Loader /> : <LoadProblem what="match" error={error} onRetry={() => void refetch()} />}
         </ListCard>
       </>
     );

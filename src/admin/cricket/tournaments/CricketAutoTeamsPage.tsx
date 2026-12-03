@@ -13,6 +13,7 @@ import { canManageTournament } from "../canManage";
 import { FINISHED_NOTE, tournamentFinished, tournamentStarted } from "./tournamentLifecycle";
 import { roleOf } from "../playerRoles";
 import { ListCard } from "../../components/ListCard";
+import { LoadProblem } from "../LoadProblem";
 import { PageHeader } from "../../components/PageHeader";
 import { Button } from "../../components/Button";
 import { confirmAction } from "../../components/confirmDelete";
@@ -38,7 +39,7 @@ function PlayerLabel({ player }: { player: CricketPlayer | undefined }) {
 // every team gets one of each. Opened from the tournament's Teams tab.
 export function CricketAutoTeamsPage() {
   const id = Number(useParams().id);
-  const { data: tournament, isLoading } = useCricketTournament(id);
+  const { data: tournament, isLoading, error, refetch } = useCricketTournament(id);
   const { data: players } = useCricketPlayers();
   const { data: matches, isLoading: loadingMatches } = useCricketMatches(id);
   const setMatchSets = useSetCricketMatchSets();
@@ -63,15 +64,17 @@ export function CricketAutoTeamsPage() {
           <Loader page />
         ) : (
           <ListCard title="Create Teams">
-            <p>
-              {!tournament
-                ? "Tournament not found."
-                : !canManage
+            {!tournament ? (
+              <LoadProblem what="tournament" error={error} onRetry={() => void refetch()} />
+            ) : (
+              <p>
+                {!canManage
                   ? "Only the tournament's organiser can create its teams."
                   : finished
                     ? FINISHED_NOTE
                     : "The tournament's matches have started, so the teams can't be generated again. Open a team to move or swap its players."}
-            </p>
+              </p>
+            )}
           </ListCard>
         )}
       </>

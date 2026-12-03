@@ -18,6 +18,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Shared links open in the app (nativeShell.ts). Android only
+                 does so once the website names this app in
+                 /.well-known/assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="app.runmitra.in" />
+                <data android:pathPrefix="/matches/" />
+                <data android:pathPrefix="/tournaments/" />
+                <data android:pathPrefix="/teams/" />
+                <data android:pathPrefix="/series/" />
+                <data android:pathPrefix="/join/" />
+                <data android:pathPrefix="/p/" />
+            </intent-filter>
         </activity>
 
         <provider

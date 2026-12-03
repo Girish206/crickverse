@@ -1,9 +1,10 @@
-# Type-checks, lints and builds every push and pull request.
+# Lints, tests, type-checks and builds every push to main or dev, and every
+# pull request.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 jobs:
@@ -17,5 +18,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       # `build` type-checks (tsc -b) before bundling.
       - run: npm run build

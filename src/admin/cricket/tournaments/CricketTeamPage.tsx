@@ -19,6 +19,7 @@ import { canManageTournament } from "../canManage";
 import { FINISHED_NOTE, tournamentFinished } from "./tournamentLifecycle";
 import { Button } from "../../components/Button";
 import { ListCard } from "../../components/ListCard";
+import { LoadProblem } from "../LoadProblem";
 import { PageHeader, PageHeaderAction } from "../../components/PageHeader";
 import { useFollowMenuItem } from "../follow/FollowButton";
 import { TeamInviteSheet } from "../qr/ShowQrSheets";
@@ -85,7 +86,7 @@ export function CricketTeamPage() {
   const id = Number(useParams().id);
   const teamIndex = Number(useParams().team);
   const navigate = useNavigate();
-  const { data: tournament, isLoading } = useCricketTournament(id);
+  const { data: tournament, isLoading, error, refetch } = useCricketTournament(id);
   const { data: matches } = useCricketMatches(id);
   const { data: players } = useCricketPlayers();
   const removeTeam = useRemoveCricketTeam();
@@ -135,7 +136,7 @@ export function CricketTeamPage() {
           <Loader page />
         ) : (
           <ListCard title="Team">
-            <p>Team not found.</p>
+            <LoadProblem what="team" error={error} missing={Boolean(tournament)} onRetry={() => void refetch()} />
           </ListCard>
         )}
       </>

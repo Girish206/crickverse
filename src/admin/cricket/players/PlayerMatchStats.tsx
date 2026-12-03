@@ -11,6 +11,7 @@ import {
   dismissalText,
   isWicket,
   matchAwards,
+  onSide,
   oversText,
   points,
   rate,
@@ -24,7 +25,7 @@ export function PlayerMatchStats({ player, match }: { player: CricketPlayer; mat
   const nameOf = usePlayerNames();
   const perOver = ballsPerOverOf(match);
   const role = roleOf(player.role);
-  const slot = match.teams.findIndex((team) => team.playerIds.includes(player.id));
+  const slot = match.teams.findIndex((team) => onSide(team, player.id));
   const awards = matchAwards(match);
   const row = awards.rows.find((r) => r.playerId === player.id);
   const rank = row ? awards.rows.indexOf(row) + 1 : null;

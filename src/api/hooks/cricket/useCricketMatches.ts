@@ -3,6 +3,8 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { apiClient } from "../../client";
 import { isAxiosError } from "axios";
 import { followLive } from "./followLive";
+import { holdMatch, REFS, wholeMatches } from "./matchLists";
+import type { ListedMatch } from "./matchStore";
 import { toast } from "sonner";
 import { messageFor, UserFacingError } from "../../mutationErrors";
 import { clearQueue, dequeue, enqueue, isSaved, onNudge, previewBall, readQueue, useBallQueue, type QueuedItem } from "./ballQueue";
@@ -53,6 +55,13 @@ export interface CricketMatchInput {
 
 export type CricketBallInput = Omit<CricketBall, "batterId" | "nonStrikerId" | "bowlerId">;
 
+async function fetchMatches(tournamentId?: number | "none") {
+  const { data } = await apiClient.get<ApiEnvelope<ListedMatch[]>>("/admin/cricket/matches", {
+    params: { ...REFS, ...(tournamentId ? { tournamentId } : {}) },
+  });
+  return (await wholeMatches([data.data]))[0];
+}
+
 // All matches, or one tournament's.
 // "none" lists the standalone matches. Only super admins may list without a
 // tournament, so pass `enabled: false` for players.
@@ -62,12 +71,7 @@ export function useCricketMatches(tournamentId?: number | "none", { enabled = tr
     enabled,
     // Back in the app, catch up at once.
     refetchOnWindowFocus: true,
-    queryFn: async () => {
-      const { data } = await apiClient.get<ApiEnvelope<CricketMatch[]>>("/admin/cricket/matches", {
-        params: tournamentId ? { tournamentId } : undefined,
-      });
-      return data.data;
-    },
+    queryFn: () => fetchMatches(tournamentId),
   });
 }
 
@@ -78,19 +82,14 @@ export function useTournamentsMatches(tournamentIds: number[], { enabled = true 
       queryKey: ["cricket-matches", "list", id],
       enabled,
       refetchOnWindowFocus: true,
-      // Each refresh brings every match in full (every ball), so not too
-      // often: with several people on the feed it adds up. The live match's
-      // own page follows ball by ball (followLive).
+      // Each refresh brings every match that changed in full (every ball),
+      // so not too often: with several people on the feed it adds up. The
+      // live match's own page follows ball by ball (followLive).
       refetchInterval: (query: { state: { data?: CricketMatch[] } }) => {
         const hasLive = query.state.data?.some((m) => m.status === "live");
         return hasLive ? 30_000 : 120_000;
       },
-      queryFn: async () => {
-        const { data } = await apiClient.get<ApiEnvelope<CricketMatch[]>>("/admin/cricket/matches", {
-          params: { tournamentId: id },
-        });
-        return data.data;
-      },
+      queryFn: () => fetchMatches(id),
     })),
   });
 }
@@ -172,6 +171,7 @@ function useMatchMutation<TVars>(
       return (await request(vars)).data.data;
     },
     onSuccess: (match) => {
+      holdMatch(match);
       queryClient.setQueryData(["cricket-matches", match.id], match);
       queryClient.invalidateQueries({ queryKey: ["cricket-matches", "list"] });
       queryClient.invalidateQueries({ queryKey: ["cricket-me"] });
@@ -268,9 +268,10 @@ export const isStaleScore = (error: unknown) =>
 const BALL_TIMEOUT_MS = 7_000;
 
 // No answer at all (offline, timed out), or one worth asking again (the
-// server busy or failing): a waiting ball keeps waiting.
+// server busy or failing, or the session ended: the ball goes once they've
+// signed in again): a waiting ball keeps waiting.
 const isTransient = (error: unknown) =>
-  isAxiosError(error) && (!error.response || error.response.status >= 500 || error.response.status === 429);
+  isAxiosError(error) && (!error.response || error.response.status >= 500 || [401, 429].includes(error.response.status));
 
 // Sends a ball, online with nothing waiting (LiveScorer queues it
 // otherwise; see ballQueue). The innings and ball count it was scored at go
@@ -309,6 +310,7 @@ export function useAddCricketBall() {
           { ...send.ball, inningsIndex: send.inningsIndex, expectedBalls: send.expectedBalls },
           { timeout: BALL_TIMEOUT_MS },
         );
+        holdMatch(data.data);
         return data.data;
       } catch (error) {
         // Back to the API's copy (unless something newer arrived meanwhile).
@@ -396,6 +398,7 @@ export function useSendBallQueue(match: CricketMatch | undefined, enabled: boole
       // The saved match first, then off the queue, so the page never shows
       // the ball missing in between.
       queryClient.setQueryData(["cricket-matches", id], data.data);
+      holdMatch(data.data);
       dequeue(id, item);
       return data.data;
     },
@@ -463,6 +466,11 @@ export function useCricketInterruption() {
     apiClient.post(url(id, "/interruption"), { overs }),
     { scoring: true },
   );
+}
+
+// Takes back the last rain cut (see undoInterruption on the API).
+export function useUndoCricketInterruption() {
+  return useMatchMutation((id: number) => apiClient.delete(url(id, "/interruption")), { scoring: true });
 }
 
 export function useAbandonCricketMatch() {

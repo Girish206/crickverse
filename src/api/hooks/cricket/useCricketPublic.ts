@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { apiClient } from "../../client";
 import { followLive } from "./followLive";
+import { REFS, wholePublicMatches } from "./matchLists";
+import type { ListedMatch } from "./matchStore";
 import type { ApiEnvelope, CricketMatch, CricketPlayer, CricketTournament } from "../../types";
 
 // Shared links, signed out: a match or tournament its organiser made public.
@@ -87,8 +89,11 @@ export function usePublicTournament(id: number) {
     enabled: Number.isFinite(id) && id > 0,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const { data } = await apiClient.get<ApiEnvelope<PublicTournamentData>>(`/admin/cricket/public/tournaments/${id}`);
-      return data.data;
+      const { data } = await apiClient.get<ApiEnvelope<Omit<PublicTournamentData, "matches"> & { matches: ListedMatch[] }>>(
+        `/admin/cricket/public/tournaments/${id}`,
+        { params: REFS },
+      );
+      return { ...data.data, matches: await wholePublicMatches(id, data.data.matches) };
     },
   });
 }

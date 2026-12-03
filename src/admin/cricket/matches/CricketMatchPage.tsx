@@ -14,6 +14,7 @@ import { useQueuedMatch } from "../../../api/hooks/cricket/ballQueue";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
 import { useCricketTournament } from "../../../api/hooks/cricket/useCricketTournaments";
 import { ListCard } from "../../components/ListCard";
+import { LoadProblem } from "../LoadProblem";
 import { PageHeader, PageHeaderAction } from "../../components/PageHeader";
 import { stepsBackOutOf } from "../../../app-shell/screenTrail";
 import { MatchShareSheet } from "./MatchShareSheet";
@@ -98,7 +99,7 @@ export function CricketMatchPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
-  const { data: serverMatch, isLoading } = useCricketMatch(id);
+  const { data: serverMatch, isLoading, error, refetch } = useCricketMatch(id);
   // Balls scored offline show at once, as if saved (see ballQueue); they're
   // sent below.
   const { match, waiting, blocked } = useQueuedMatch(serverMatch);
@@ -214,7 +215,7 @@ export function CricketMatchPage() {
           <Loader page />
         ) : (
           <ListCard title="Match">
-            <p>Match not found.</p>
+            <LoadProblem what="match" error={error} onRetry={() => void refetch()} />
           </ListCard>
         )}
       </>

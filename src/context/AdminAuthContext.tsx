@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiClient, getAdminToken, SESSION_ENDED, setAdminToken } from "../api/client";
+import { forgetMatches } from "../api/hooks/cricket/matchLists";
+import { stopPushHere } from "../api/pushOff";
 import type { ApiEnvelope } from "../api/types";
 
 // RunMitra signs in with the shared Girish Creations account (same API,
@@ -97,12 +99,14 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   // session slides forward and picks up any change to the account (a new
   // name, organiser access). A token the API rejects signs out (client.ts).
   useEffect(() => {
-    if (!getAdminToken()) return;
+    const opened = getAdminToken();
+    if (!opened) return;
     apiClient
       .post<ApiEnvelope<{ token: string }>>("/admin/auth/refresh", { remember: true })
       .then(({ data }) => {
         const identity = decodeAdminFromToken(data.data.token);
-        if (!identity?.hasCricketAccess) return;
+        // Signed out, or a newer token, meanwhile: leave that.
+        if (!identity?.hasCricketAccess || getAdminToken() !== opened) return;
         setAdminToken(data.data.token);
         setAdmin(identity);
       })
@@ -113,7 +117,9 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   // a page load, so the routes can send them on from where they are.
   useEffect(() => {
     const ended = () => {
+      void stopPushHere(null);
       queryClient.clear();
+      forgetMatches();
       setAdmin(null);
     };
     window.addEventListener(SESSION_ENDED, ended);
@@ -128,7 +134,10 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       throw new NoCricketAccessError();
     }
     setAdminToken(token);
-    if (clearCache) queryClient.clear();
+    if (clearCache) {
+      queryClient.clear();
+      forgetMatches();
+    }
     setAdmin(identity);
   }
 
@@ -179,8 +188,10 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
   async function logout({ everywhere = false } = {}) {
     if (everywhere) await apiClient.post("/admin/auth/logout", { everywhere: true });
+    void stopPushHere(everywhere ? null : getAdminToken());
     setAdminToken(null);
     queryClient.clear();
+    forgetMatches();
     setAdmin(null);
   }
 

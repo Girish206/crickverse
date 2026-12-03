@@ -10,6 +10,7 @@ import {
   useSetCricketCurrentPlayers,
   useMarkCricketBowling,
   useUndoCricketBall,
+  useUndoCricketInterruption,
   type CricketBallInput,
 } from "../../../api/hooks/cricket/useCricketMatches";
 import { canQueueBowler, clearQueue, enqueue, nudgeBallQueue, popQueue, whyNotQueued } from "../../../api/hooks/cricket/ballQueue";
@@ -181,14 +182,16 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
   const endInnings = useEndCricketInnings();
   const abandon = useAbandonCricketMatch();
   const interruption = useCricketInterruption();
-  const busy = setPlayers.isPending || editBall.isPending || interruption.isPending || addBall.isPending || undoBall.isPending || endInnings.isPending || abandon.isPending;
+  const undoInterruption = useUndoCricketInterruption();
+  const raining = interruption.isPending || undoInterruption.isPending;
+  const busy = setPlayers.isPending || editBall.isPending || raining || addBall.isPending || undoBall.isPending || endInnings.isPending || abandon.isPending;
   // A ball already on the scoreboard (shown before the API answers, see
   // useAddCricketBall) leaves the pad as it is while it sends — no grey
   // flash on every tap. A tap in that moment is held and sent right after.
   const shownSendRef = useRef(false);
   const sendingShown = addBall.isPending && shownSendRef.current;
   const padBusy = sendingShown
-    ? setPlayers.isPending || editBall.isPending || interruption.isPending || undoBall.isPending || endInnings.isPending || abandon.isPending
+    ? setPlayers.isPending || editBall.isPending || raining || undoBall.isPending || endInnings.isPending || abandon.isPending
     : busy;
   const heldTaps = useRef<Parameters<typeof addBall.mutate>[0][]>([]);
 
@@ -1420,8 +1423,11 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
 
       {rainOpen && (
         <RainSheet
+          // A cut taken back: the overs to pick from start again.
+          key={match.interruptions?.length ?? 0}
           match={match}
           busy={busy}
+          onUndo={() => undoInterruption.mutate(match.id)}
           onClose={() => setRainOpen(false)}
           onRecord={(overs) =>
             interruption.mutate({ id: match.id, overs }, { onSuccess: () => setRainOpen(false) })
