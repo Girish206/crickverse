@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.runmitra.app",
+      "sha256_cert_fingerprints": [
+        "96:44:0D:E6:E8:E5:89:0E:A2:8C:BA:2B:6E:71:EA:66:1F:FF:EF:8D:8E:E6:3A:BB:94:86:34:C5:09:FF:3D:69",
+        "71:1C:58:26:74:67:A0:E5:91:E6:E8:2C:3E:78:09:8E:36:55:F9:C8:74:36:D7:9C:77:3D:AE:37:E3:A2:4E:BF",
+        "F9:41:19:7C:7F:23:F7:ED:49:15:3B:C9:BD:43:6B:F9:49:7F:DF:1B:9F:84:7B:C2:12:43:15:3A:13:CE:2F:AD"
+      ]
+    }
+  }
+]
