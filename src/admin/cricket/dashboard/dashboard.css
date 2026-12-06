@@ -148,50 +148,52 @@
   }
 }
 
-/* The sections */
+/* The sections: on a phone one column, in order of urgency (the two
+   columns step aside with display: contents and each section takes its
+   place by `order`); from a laptop width a main column and a side column,
+   each stacking on its own so neither leaves gaps. */
 .cdash-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "live" "attn" "next" "results" "players" "top";
+  display: flex;
+  flex-direction: column;
   gap: 16px;
-  align-items: start;
+}
+.cdash-col {
+  display: contents;
+}
+.cdash-live { order: 1; }
+.cdash-attn { order: 2; }
+.cdash-today { order: 3; }
+.cdash-next { order: 4; }
+.cdash-tours { order: 5; }
+.cdash-growth { order: 6; }
+.cdash-results { order: 7; }
+.cdash-players { order: 8; }
+.cdash-scorers { order: 9; }
+.cdash-top { order: 10; }
+.cdash-system { order: 11; }
+.cdash-grid > *,
+.cdash-col > * {
+  min-width: 0;
 }
 @media (min-width: 992px) {
   .cdash-grid {
+    display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    grid-template-areas:
-      "live attn"
-      "next attn"
-      "results players"
-      "top players";
-    column-gap: 20px;
+    gap: 18px 20px;
+    align-items: start;
   }
-}
-.cdash-live {
-  grid-area: live;
-}
-.cdash-attn {
-  grid-area: attn;
-}
-.cdash-next {
-  grid-area: next;
-}
-.cdash-results {
-  grid-area: results;
-}
-.cdash-players {
-  grid-area: players;
-}
-.cdash-top {
-  grid-area: top;
-}
-@media (min-width: 992px) {
+  .cdash-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+  .cdash-col > * {
+    order: 0;
+  }
   .cdash-top {
     grid-column: 1 / -1;
   }
-}
-.cdash-grid > * {
-  min-width: 0;
 }
 
 .cdash-head {
@@ -315,4 +317,154 @@ a.cdash-row:hover {
 /* Tighter spacing inside the dashboard than the player Home's */
 .cdash.cricket-home {
   gap: 14px;
+}
+
+.cdash-head-note {
+  font-size: var(--fs-xs);
+  color: var(--muted-color);
+}
+
+/* Today: the start time (or Live) in a fixed column */
+.cdash-time {
+  flex: none;
+  width: 58px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--theme-text-dark);
+}
+.cdash-live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--brand-crimson);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.cdash-time .cdash-live-dot {
+  margin-left: 0;
+}
+.cdash-live-dot::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Tournaments under way: matches played as a bar */
+.cdash-tour .cdash-row-text {
+  gap: 4px;
+}
+.cdash-progress {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary-fill) 14%, transparent);
+  overflow: hidden;
+}
+.cdash-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary-fill);
+}
+
+/* Growth: two small weekly bar charts side by side */
+.cdash-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 12px;
+}
+.cdash-chart {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.cdash-chart figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.cdash-chart figcaption span {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted-color);
+}
+.cdash-chart figcaption strong {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--theme-text-dark);
+}
+.cdash-chart figcaption small {
+  font-size: 0.6875rem;
+  color: var(--muted-color);
+}
+.cdash-bars {
+  height: 64px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  border-bottom: 1px solid var(--adm-line);
+}
+.cdash-bar {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  cursor: default;
+}
+.cdash-bar span {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--primary-fill) 40%, var(--adm-surface));
+  transition: background-color 0.15s ease;
+}
+.cdash-bar span.is-latest,
+.cdash-bar:hover span {
+  background: var(--primary-fill);
+}
+.cdash-bars-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.625rem;
+  color: var(--muted-color);
+}
+
+/* System: four small figures */
+.cdash-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cdash-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.cdash-stats > div + div {
+  border-left: 1px solid var(--adm-line);
+}
+.cdash-stats small {
+  font-size: 0.6875rem;
+  color: var(--muted-color);
+  white-space: nowrap;
+}
+.cdash-stats strong {
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--theme-text-dark);
+  white-space: nowrap;
 }
