@@ -50,8 +50,64 @@ function edgePath(cx: number, cy: number, outer: number, inner: number, teeth: n
 }
 const EDGE = edgePath(50, 50, 49.5, 46.5, 36);
 
+// Rough widths of capitals, in ems, to space the band's letters by.
+const glyphWidth = (ch: string) => (ch === " " ? 0.32 : ch === "I" ? 0.32 : "MW".includes(ch) ? 0.88 : "&".includes(ch) ? 0.8 : 0.68);
+
+// A word round the band (r 39), centred over the top or, reading left to right,
+// under the bottom: each letter its own <text>, turned to stand on the circle
+// (outward over the top, inward under the bottom). `stars` adds a drawn star
+// at each end, that many letter-gaps out.
+function bandGlyphs(text: string, size: number, spacing: number, bottom: boolean, stars: number) {
+  const r = 39;
+  const widths = [...text].map((ch) => glyphWidth(ch) * size + spacing);
+  const starW = stars ? size * 0.9 + spacing * stars : 0;
+  const total = widths.reduce((a, w) => a + w, 0) + starW * 2;
+  // Angles in degrees, the top at -90 and the bottom at 90; over the top the
+  // word runs clockwise, under the bottom anticlockwise.
+  const dir = bottom ? -1 : 1;
+  const mid = bottom ? 90 : -90;
+  let at = -total / 2;
+  const place = (w: number) => {
+    const angle = mid + dir * ((at + w / 2) / r) * (180 / Math.PI);
+    at += w;
+    const rad = (angle * Math.PI) / 180;
+    return { x: 50 + r * Math.cos(rad), y: 50 + r * Math.sin(rad), turn: angle + (bottom ? -90 : 90) };
+  };
+  const star = (key: string) => {
+    const { x, y, turn } = place(starW);
+    return <path key={key} d={STAR} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${turn.toFixed(1)}) scale(${size / 7})`} />;
+  };
+  const out = [];
+  if (stars) out.push(star("s0"));
+  [...text].forEach((ch, i) => {
+    const { x, y, turn } = place(widths[i]);
+    if (ch === " ") return;
+    out.push(
+      // dy, not dominant-baseline (which WebViews place unevenly), drops the
+      // letter's middle onto the circle.
+      <text key={i} fontSize={size} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${turn.toFixed(1)})`} dy={size * 0.36}>
+        {ch}
+      </text>,
+    );
+  });
+  if (stars) out.push(star("s1"));
+  return out;
+}
+
+// A small five-pointed star, about 7 across, centred on 0 0.
+const STAR = (() => {
+  const pts: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (Math.PI * i) / 5 - Math.PI / 2;
+    const k = i % 2 === 0 ? 3.3 : 1.4;
+    pts.push(`${(k * Math.cos(a)).toFixed(2)} ${(k * Math.sin(a)).toFixed(2)}`);
+  }
+  return `M${pts.join("L")}Z`;
+})();
+
 export function BadgeMedal({
   theme,
+  pose,
   metal,
   locked,
   size = "md",
@@ -63,6 +119,8 @@ export function BadgeMedal({
   children,
 }: {
   theme: string;
+  // The silhouette (BadgeFigure's poses): the badge's own, else the category's.
+  pose?: string;
   metal: string;
   locked: boolean;
   size?: MedalSize;
@@ -120,9 +178,6 @@ export function BadgeMedal({
           <clipPath id={`c${id}`}>
             <circle cx="50" cy="50" r="33" />
           </clipPath>
-          {/* The band's text runs along these: over the top, and under the bottom (left to right). */}
-          <path id={`t${id}`} d="M 12.5 50 A 37.5 37.5 0 0 1 87.5 50" />
-          <path id={`u${id}`} d="M 14.5 50 A 35.5 35.5 0 0 0 85.5 50" />
         </defs>
 
         {ribbon && (
@@ -143,17 +198,16 @@ export function BadgeMedal({
         <circle cx="50" cy="50" r="43.5" fill={`url(#b${id})`} />
         <circle cx="50" cy="50" r="34.6" fill="none" stroke={`url(#m${id})`} strokeWidth="1.6" />
         {big ? (
-          <g fontFamily="inherit" fontWeight="800" textAnchor="middle" fill={locked ? "#c9ced4" : "#f3c75f"}>
-            <text fontSize="6.6" letterSpacing="2.4">
-              <textPath href={`#t${id}`} startOffset="50%">
-                ★ RUNMITRA ★
-              </textPath>
-            </text>
-            <text fontSize="5.4" letterSpacing="1.6" fill={locked ? "#c9ced4" : "#ffffff"} dominantBaseline="hanging">
-              <textPath href={`#u${id}`} startOffset="50%">
-                {label.toUpperCase()}
-              </textPath>
-            </text>
+          // Each letter placed and turned on its own round the band's middle
+          // (r 39), not along a textPath: WebViews apply a textPath's
+          // startOffset and text-anchor unevenly, which threw the words off
+          // the band. The stars are drawn, not typed, so no font's ★ can
+          // widen them.
+          <g fontFamily="inherit" fontWeight="800" textAnchor="middle">
+            <g fill={locked ? "#c9ced4" : "#f3c75f"}>
+              {bandGlyphs("RUNMITRA", 6.6, 2.4, false, 2)}
+            </g>
+            <g fill={locked ? "#c9ced4" : "#ffffff"}>{bandGlyphs(label.toUpperCase(), 5.4, 1.6, true, 0)}</g>
           </g>
         ) : (
           // Too small for words: gold studs round the band.
@@ -180,7 +234,7 @@ export function BadgeMedal({
               color={t.ink}
               transform={topped ? "translate(50 62) scale(0.54) translate(-50 -50)" : "translate(50 52) scale(0.62) translate(-50 -50)"}
             >
-              <BadgeFigure theme={theme} detail={t.deep} />
+              <BadgeFigure pose={pose ?? theme} detail={t.deep} />
             </g>
           )}
           <ellipse cx="38" cy="30" rx="22" ry="12" fill="#ffffff" opacity="0.18" />
@@ -261,7 +315,7 @@ export function CategoryCrest({ theme, size = 48, className = "" }: { theme: str
           {/* The ground they stand on, a shade lighter. */}
           <ellipse cx="50" cy="104" rx="62" ry="18" fill="#ffffff" opacity="0.12" />
           <g fill={t.ink} color={t.ink} transform="translate(50 53) scale(0.86) translate(-50 -50)">
-            <BadgeFigure theme={theme} detail={t.deep} />
+            <BadgeFigure pose={theme} detail={t.deep} />
           </g>
           <ellipse cx="34" cy="16" rx="40" ry="20" fill="#ffffff" opacity="0.16" />
         </g>

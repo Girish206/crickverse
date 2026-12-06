@@ -113,8 +113,237 @@ function Torso({ hip: [x, y], lean: t = 0 }: { hip: Pt; lean?: number }) {
   );
 }
 
-export function BadgeFigure({ theme, detail }: { theme: string; detail: string }) {
-  switch (theme) {
+// A five-pointed star centred on (x, y), r its points' radius.
+function starPath(x: number, y: number, r: number) {
+  const pts: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (Math.PI * i) / 5 - Math.PI / 2;
+    const k = i % 2 === 0 ? r : r * 0.45;
+    pts.push(`${(x + k * Math.cos(a)).toFixed(2)} ${(y + k * Math.sin(a)).toFixed(2)}`);
+  }
+  return `M${pts.join("L")}Z`;
+}
+
+// `pose` is the badge's own (badges.ts POSES: a fifty raises the bat, a
+// stumping is the keeper...), or its category's when it has none.
+export function BadgeFigure({ pose, detail }: { pose: string; detail: string }) {
+  switch (pose) {
+    case "hundred": // Helmet off and held up, the bat raised with it.
+      return (
+        <g>
+          <Ground />
+          <Limb d="M45 60L42 76" w={11} />
+          <Pad from={[42, 77]} to={[40, 88]} detail={detail} />
+          <Shoe at={[38, 91]} dir={-1} />
+          <Limb d="M52 60L56 76" w={11} />
+          <Pad from={[56, 77]} to={[58, 88]} detail={detail} />
+          <Shoe at={[61, 91]} />
+          <Torso hip={[48, 60]} />
+          <circle cx="49" cy="26" r="6.6" />
+          <Limb d="M43 40L35 31L32 22" w={6.8} />
+          <Helmet at={[29, 13]} dir={-1} detail={detail} />
+          <Glove at={[32, 21]} />
+          <Limb d="M56 39L64 29L67 20" w={6.8} />
+          <Bat from={[67, 21]} to={[76, 1]} detail={detail} />
+          <Glove at={[67, 20]} />
+        </g>
+      );
+    case "run": // Sprinting for the crease, the bat stretched out to ground it.
+      return (
+        <g>
+          <Ground />
+          <Stumps x={86} top={70} />
+          <Limb d="M43 61L33 72" w={10.5} />
+          <Pad from={[32, 73]} to={[20, 80]} detail={detail} />
+          <Shoe at={[15, 81]} dir={-1} tilt={-25} />
+          <Limb d="M49 61L60 69" w={10.5} />
+          <Pad from={[61, 70]} to={[62, 86]} detail={detail} />
+          <Shoe at={[64, 90]} />
+          <Torso hip={[46, 61]} lean={7} />
+          <Limb d="M50 41L43 50L37 57" w={6.8} />
+          <Helmet at={[58, 28]} detail={detail} />
+          <Limb d="M61 40L68 50L72 58" w={6.8} />
+          <Bat from={[72, 59]} to={[84, 88]} detail={detail} />
+          <Glove at={[72, 59]} />
+          <path d="M14 60h-8M18 52h-9M16 68h-7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeOpacity=".8" />
+        </g>
+      );
+    case "ball-up": // The ball held up to the crowd after a five-for.
+      return (
+        <g>
+          <Ground />
+          <Stumps x={82} />
+          <Limb d="M45 61L42 76L41 89" w={10} />
+          <Shoe at={[39, 91]} dir={-1} />
+          <Limb d="M52 61L55 76L57 89" w={10} />
+          <Shoe at={[59, 91]} />
+          <Torso hip={[48, 61]} />
+          <Limb d="M43 40L36 50L42 58" w={6.8} />
+          <Cap at={[50, 27]} />
+          <Limb d="M56 39L63 27L64 15" w={6.8} />
+          <Ball at={[64, 10]} r={3.6} />
+        </g>
+      );
+    case "bowled": // The stumps sent flying, bails in the air.
+      return (
+        <g>
+          <Ground />
+          <path d="M40 92L36 46M50 92L54 44M60 92L68 49" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+          <path d="M36 32l8 -3M58 26l8 3" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M43 38q2-4 6-5M57 35q3-3 6-2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeOpacity=".75" />
+          <Ball at={[24, 82]} r={4} />
+          <path d="M18 82h-10M18 76h-7M18 88h-7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeOpacity=".8" />
+          <g fill="currentColor" opacity=".75">
+            <circle cx="74" cy="20" r="1.4" />
+            <circle cx="28" cy="22" r="1.4" />
+            <circle cx="80" cy="38" r="1.1" />
+          </g>
+        </g>
+      );
+    case "catch": // A high catch, both hands up together round the ball.
+      return (
+        <g>
+          <Ground />
+          <Limb d="M45 61L41 76L39 89" w={10} />
+          <Shoe at={[37, 91]} dir={-1} />
+          <Limb d="M52 61L57 76L60 89" w={10} />
+          <Shoe at={[62, 91]} />
+          <Torso hip={[48, 61]} lean={-2} />
+          <Cap at={[48, 27]} />
+          <Limb d="M43 40L35 28L45 14" w={6.8} />
+          <Limb d="M55 39L63 27L53 14" w={6.8} />
+          <Glove at={[48.5, 14]} />
+          <Ball at={[48.5, 8]} r={3} />
+        </g>
+      );
+    case "keeper": // The keeper behind the stumps, gloves whipping the bails off.
+      return (
+        <g>
+          <Ground />
+          <Stumps x={76} top={68} />
+          <path d="M80 59l5-3M86 63l5-1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <Limb d="M38 70L50 76" w={11} />
+          <Pad from={[51, 77]} to={[48, 88]} detail={detail} />
+          <Shoe at={[50, 91]} />
+          <Limb d="M33 72L30 80" w={11} />
+          <Pad from={[30, 80]} to={[26, 88]} detail={detail} />
+          <Shoe at={[24, 91]} dir={-1} />
+          <Torso hip={[37, 72]} lean={9} />
+          <Limb d="M44 52L57 59L68 63" w={6.8} />
+          <Helmet at={[50, 39]} detail={detail} />
+          <Limb d="M52 50L62 58L70 66" w={6.8} />
+          <circle cx="70" cy="63" r="5.2" />
+          <circle cx="72" cy="67" r="5.2" />
+        </g>
+      );
+    case "walkout": // Walking out to bat, the bat over the shoulder.
+      return (
+        <g>
+          <Ground />
+          <Bat from={[61, 40]} to={[33, 11]} detail={detail} />
+          <Limb d="M45 60L40 76" w={11} />
+          <Pad from={[40, 77]} to={[35, 88]} detail={detail} />
+          <Shoe at={[34, 91]} dir={-1} />
+          <Limb d="M51 60L58 76" w={11} />
+          <Pad from={[58, 77]} to={[62, 88]} detail={detail} />
+          <Shoe at={[64, 91]} />
+          <Torso hip={[48, 60]} />
+          <Limb d="M43 40L39 52L42 62" w={6.8} />
+          <Glove at={[42, 63]} />
+          <Helmet at={[51, 26]} detail={detail} />
+          <Limb d="M56 39L64 46L61 40" w={6.8} />
+          <Glove at={[61, 40]} />
+        </g>
+      );
+    case "celebrate": // A leap off the ground, both fists up.
+      return (
+        <g>
+          <ellipse cx="50" cy="93" rx="18" ry="2.2" opacity=".55" />
+          <Limb d="M45 58L37 69L42 80" w={10} />
+          <Shoe at={[42, 83]} dir={-1} tilt={-20} />
+          <Limb d="M52 58L61 67L58 79" w={10} />
+          <Shoe at={[59, 82]} tilt={15} />
+          <Torso hip={[48, 58]} />
+          <Cap at={[50, 23]} />
+          <Limb d="M43 37L34 28L31 16" w={6.8} />
+          <Glove at={[31, 14]} />
+          <Limb d="M56 36L65 27L69 15" w={6.8} />
+          <Glove at={[69, 13]} />
+        </g>
+      );
+    case "captain": // The skipper setting the field: one arm out, pointing.
+      return (
+        <g>
+          <Ground />
+          <Limb d="M45 61L42 76L40 89" w={10} />
+          <Shoe at={[38, 91]} dir={-1} />
+          <Limb d="M52 61L55 76L57 89" w={10} />
+          <Shoe at={[59, 91]} />
+          <Torso hip={[48, 61]} />
+          <Limb d="M43 40L36 50L42 58" w={6.8} />
+          <Cap at={[50, 27]} />
+          <Limb d="M55 39L69 36L82 32" w={6.8} />
+          <path d="M83 31.5L89 30" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+          <g fill="currentColor" opacity=".75">
+            <circle cx="88" cy="52" r="2" />
+            <circle cx="80" cy="66" r="2" />
+            <circle cx="90" cy="78" r="2" />
+          </g>
+        </g>
+      );
+    case "star": // Arms up in a V under a star.
+      return (
+        <g>
+          <Ground />
+          <Limb d="M45 61L40 76L37 89" w={10} />
+          <Shoe at={[35, 91]} dir={-1} />
+          <Limb d="M52 61L57 76L61 89" w={10} />
+          <Shoe at={[63, 91]} />
+          <Torso hip={[48, 61]} />
+          <Cap at={[50, 27]} />
+          <Limb d="M43 40L33 29L27 18" w={6.8} />
+          <Glove at={[26, 16]} />
+          <Limb d="M56 39L66 29L73 18" w={6.8} />
+          <Glove at={[74, 16]} />
+          <path d={starPath(50, 9, 9)} />
+        </g>
+      );
+    case "allrounder": // Bat in one hand, ball held up in the other.
+      return (
+        <g>
+          <Ground />
+          <Limb d="M45 60L42 76" w={11} />
+          <Pad from={[42, 77]} to={[40, 88]} detail={detail} />
+          <Shoe at={[38, 91]} dir={-1} />
+          <Limb d="M52 60L56 76" w={11} />
+          <Pad from={[56, 77]} to={[58, 88]} detail={detail} />
+          <Shoe at={[61, 91]} />
+          <Torso hip={[48, 60]} />
+          <Limb d="M43 40L35 50L30 58" w={6.8} />
+          <Bat from={[30, 58]} to={[22, 90]} detail={detail} />
+          <Glove at={[30, 58]} />
+          <Cap at={[50, 26]} />
+          <Limb d="M56 39L64 29L67 19" w={6.8} />
+          <Ball at={[67, 14]} r={3.6} />
+        </g>
+      );
+    case "medal": // Standing tall, a medal on the chest.
+      return (
+        <g>
+          <Ground />
+          <Limb d="M45 61L43 76L42 89" w={10} />
+          <Shoe at={[40, 91]} dir={-1} />
+          <Limb d="M52 61L54 76L55 89" w={10} />
+          <Shoe at={[57, 91]} />
+          <Torso hip={[48, 61]} />
+          <Limb d="M43 40L39 53L39 64" w={6.8} />
+          <Limb d="M56 39L60 52L60 63" w={6.8} />
+          <Cap at={[50, 27]} />
+          <path d="M45 36L50 47L55 36" fill="none" stroke={detail} strokeWidth="1.8" strokeLinejoin="round" />
+          <circle cx="50" cy="51" r="4.6" fill={detail} />
+          <path d={starPath(50, 51, 2.6)} />
+        </g>
+      );
     case "runs": // A cover drive: down on the back knee, bat coming through, the ball away.
       return (
         <g>
@@ -212,7 +441,8 @@ export function BadgeFigure({ theme, detail }: { theme: string; detail: string }
           <Ball at={[9, 27]} r={3} />
         </g>
       );
-    case "matches": // The bat raised to the crowd, a fist up with it.
+    case "raise": // The bat raised to the crowd, a fist up with it.
+    case "matches":
       return (
         <g>
           <Ground />
@@ -231,7 +461,7 @@ export function BadgeFigure({ theme, detail }: { theme: string; detail: string }
           <Glove at={[67, 20]} />
         </g>
       );
-    default: // Honours: a trophy lifted high over the head.
+    default: // Honours, "trophy": a trophy lifted high over the head.
       return (
         <g>
           <Ground />

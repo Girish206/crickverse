@@ -28,11 +28,7 @@ export function whenFree(apply: () => void) {
     done = true;
     window.clearInterval(poll);
     document.removeEventListener("visibilitychange", onHidden);
-    try {
-      localStorage.setItem(UPDATED_KEY, String(Date.now()));
-    } catch {
-      // Only for the "updated" note.
-    }
+    markJustUpdated();
     apply();
   };
   const onHidden = () => {
@@ -45,6 +41,17 @@ export function whenFree(apply: () => void) {
   }, 2_000);
   document.addEventListener("visibilitychange", onHidden);
   if (!isBusy()) run();
+}
+
+// Just before switching into a new build, so it can say it updated; with
+// false, when the switch didn't happen after all.
+export function markJustUpdated(on = true) {
+  try {
+    if (on) localStorage.setItem(UPDATED_KEY, String(Date.now()));
+    else localStorage.removeItem(UPDATED_KEY);
+  } catch {
+    // Only for the "updated" note.
+  }
 }
 
 // After switching into a new build: a short note that it happened.

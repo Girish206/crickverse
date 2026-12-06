@@ -69,6 +69,7 @@ export function Medal({
   return (
     <BadgeMedal
       theme={item.category.key}
+      pose={item.pose}
       metal={item.metal}
       locked={!item.unlocked}
       size={size}

@@ -1,19 +1,27 @@
 import { App } from "@capacitor/app";
-import { CapacitorUpdater } from "@capgo/capacitor-updater";
+import { CapacitorUpdater, type BundleInfo } from "@capgo/capacitor-updater";
 import { LATEST_BUILD_EVENT, siteOrigin } from "./platform";
-import { sayIfJustUpdated, whenFree } from "./updateTiming";
+import { markJustUpdated, sayIfJustUpdated, whenFree } from "./updateTiming";
 
 // Live updates for the Android app. The app carries its own copy of the
 // website, so a deploy wouldn't reach it until a new app release. Instead,
 // every website build also publishes that copy as a zip, with
 // app-update/latest.json naming the newest one (scripts/pack-app-update.mjs).
-// The app checks it, downloads a newer copy in the background, and switches
-// to it once nobody is mid-task (not while scoring), as the website does. If a
-// new copy fails to start, the plugin goes back to the last one that worked.
+// If a new copy fails to start, the plugin goes back to the last one that
+// worked.
 //
-// When to check: on opening, on coming back to the front, and whenever an API
-// reply says a newer build is out (the X-App-Build header, see platform.ts).
-// No timer: a phone only asks for latest.json when there's something to get.
+// On opening, the check runs before the app draws anything (main.tsx waits
+// on updateBeforeStart), but only while the launch splash (index.html) is
+// playing anyway: it never stays up longer for this. A newer copy that's
+// ready before the splash ends is switched to straight away, so the app opens
+// once, on the new build, instead of opening and then reloading. One that
+// takes longer carries on downloading while the app opens on this copy, and
+// is switched to once nobody is mid-task (not while scoring), as the website
+// does.
+//
+// Later, it checks on coming back to the front, and whenever an API reply
+// says a newer build is out (the X-App-Build header, see platform.ts). No
+// timer: a phone only asks for latest.json when there's something to get.
 //
 // Only web code changes this way. A change to the app itself (a new plugin,
 // Android settings) still needs a new release in the Play Store.
@@ -26,63 +34,129 @@ declare const __APP_BUILD__: string;
 // be retried on every reply).
 const RETRY_AFTER_MS = 30_000;
 
+// When index.html's splash starts to fade (its cvSplashOut, from the page's
+// start; sooner with reduced motion, when it's simply removed).
+const SPLASH_FADE_MS = 3_100;
+const SPLASH_REDUCED_MS = 1_200;
+
+// How long opening the app can wait for an update: until the splash starts
+// to fade, or is tapped away. No splash (it shows once a session), no wait.
+function splashGone(): { ms: number; early: Promise<void> } {
+  const splash = document.getElementById("cv-splash");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ms = splash ? Math.max(0, (reduced ? SPLASH_REDUCED_MS : SPLASH_FADE_MS) - performance.now()) : 0;
+  const early = new Promise<void>((resolve) => splash?.addEventListener("click", () => resolve(), { once: true }));
+  return { ms, early };
+}
+
 // The number that orders builds: the last part of "1.0.<seconds>".
 const buildNumber = (version: string) => Number(version.split(".").pop()) || 0;
 
-let checking = false;
+type Latest = { version: string; url: string; checksum: string };
+
+let checking: Promise<BundleInfo | null> | null = null;
 let applying = false;
 let lastNoticeCheck = 0;
 
-async function checkForUpdate() {
-  if (checking || applying || !navigator.onLine) return;
-  checking = true;
-  try {
-    const response = await fetch(`${siteOrigin()}/app-update/latest.json`, { cache: "no-store" });
-    if (!response.ok) return;
-    const latest = (await response.json()) as { version?: string; url?: string; checksum?: string };
-    // The updater won't download without the zip's SHA-256.
-    if (!latest.version || !latest.url || !latest.checksum) return;
-    // Only ever forward, never back to an older build.
-    if (buildNumber(latest.version) <= buildNumber(__APP_BUILD__)) return;
+// The newest build, if it's newer than this one.
+async function findNewer(): Promise<Latest | null> {
+  const response = await fetch(`${siteOrigin()}/app-update/latest.json`, { cache: "no-store" });
+  if (!response.ok) return null;
+  const latest = (await response.json()) as Partial<Latest>;
+  // The updater won't download without the zip's SHA-256.
+  if (!latest.version || !latest.url || !latest.checksum) return null;
+  // Only ever forward, never back to an older build.
+  if (buildNumber(latest.version) <= buildNumber(__APP_BUILD__)) return null;
+  return latest as Latest;
+}
 
-    // Downloaded already (on an earlier check)? Use that copy.
-    const { bundles } = await CapacitorUpdater.list();
-    let bundle = bundles.find((b) => b.version === latest.version && b.status !== "error");
-    if (!bundle) {
-      bundle = await CapacitorUpdater.download({
+// Checks, and downloads a newer copy (or finds it from an earlier check).
+// One at a time: a check already under way is shared.
+function fetchNewer(): Promise<BundleInfo | null> {
+  if (applying || !navigator.onLine) return Promise.resolve(null);
+  checking ??= (async () => {
+    try {
+      const latest = await findNewer();
+      if (!latest) return null;
+      const { bundles } = await CapacitorUpdater.list();
+      const ready = bundles.find((b) => b.version === latest.version && b.status !== "error");
+      if (ready) return ready;
+      return await CapacitorUpdater.download({
         url: new URL(latest.url, siteOrigin()).toString(),
         version: latest.version,
         checksum: latest.checksum,
       });
+    } catch {
+      // Offline, the server mid-deploy, or a failed download: the next check
+      // tries again.
+      return null;
+    } finally {
+      checking = null;
     }
-    const id = bundle.id;
-    // Not the plugin's next(): it switches as soon as the app goes to the
-    // background, so a call mid-over would reload the scoring screen. If the
-    // app is closed first, the next start finds this copy already downloaded.
-    applying = true;
-    whenFree(() => {
-      void CapacitorUpdater.set({ id }).catch(() => {
-        applying = false;
-      });
-    });
-  } catch {
-    // Offline, the server mid-deploy, or a failed download: the next check
-    // tries again.
-  } finally {
-    checking = false;
-  }
+  })();
+  return checking;
 }
 
-export function setupLiveUpdates() {
-  sayIfJustUpdated();
+// Switches to the copy once nobody is mid-task. Not the plugin's next(): it
+// switches as soon as the app goes to the background, so a call mid-over
+// would reload the scoring screen. If the app is closed first, the next start
+// finds this copy already downloaded.
+function applyWhenFree(bundle: BundleInfo | null) {
+  if (!bundle || applying) return;
+  applying = true;
+  whenFree(() => {
+    void CapacitorUpdater.set({ id: bundle.id }).catch(() => {
+      applying = false;
+    });
+  });
+}
+
+async function checkForUpdate() {
+  applyWhenFree(await fetchNewer());
+}
+
+// Before the app first draws: resolves when it should open on this copy. If
+// a newer one is ready while the splash still plays it switches to it
+// instead (the page reloads into it, so this never resolves).
+export async function updateBeforeStart(): Promise<void> {
   // This copy started fine; without this the plugin would go back to the
-  // previous one.
-  void CapacitorUpdater.notifyAppReady().catch(() => {});
+  // previous one (within capacitor.config's appReadyTimeout).
+  await CapacitorUpdater.notifyAppReady().catch(() => {});
   // A test build (npm run android:*:dev, on the dev API) must not swap itself
   // for the live app's build.
   if (import.meta.env.MODE !== "production") return;
 
-  void checkForUpdate();
+  const splash = splashGone();
+  const download = fetchNewer();
+  const timeUp = new Promise<"late">((resolve) => {
+    window.setTimeout(() => resolve("late"), splash.ms);
+    void splash.early.then(() => resolve("late"));
+  });
+  const bundle = await Promise.race([download, timeUp]);
+  if (bundle === "late") {
+    // Still downloading: the app opens now, and switches once it's done.
+    void download.then(applyWhenFree);
+    return;
+  }
+  if (!bundle) return;
+
+  applying = true;
+  markJustUpdated();
+  try {
+    await CapacitorUpdater.set({ id: bundle.id });
+    // set() reloads into the new copy; should it not, open this one after all.
+    await new Promise((resolve) => window.setTimeout(resolve, 1_000));
+  } catch {
+    // Couldn't switch: open on this copy.
+  }
+  markJustUpdated(false);
+  applying = false;
+}
+
+export function setupLiveUpdates() {
+  sayIfJustUpdated();
+  if (import.meta.env.MODE !== "production") return;
+  // Opening already checked (updateBeforeStart).
   void App.addListener("appStateChange", ({ isActive }) => {
     if (isActive) void checkForUpdate();
   });

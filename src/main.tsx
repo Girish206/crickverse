@@ -62,7 +62,8 @@ reportUncaughtErrors();
 installKeyboardWatch();
 
 // The Android app: back button, share sheet and clipboard (app-shell/nativeShell),
-// and new deploys without a Play Store release (app-shell/liveUpdate).
+// and new deploys without a Play Store release (app-shell/liveUpdate; the
+// check on opening runs before the first draw, below).
 if (isNativeApp) {
   void import("./app-shell/nativeShell").then(({ installNativeShell }) => installNativeShell());
   void import("./app-shell/liveUpdate").then(({ setupLiveUpdates }) => setupLiveUpdates());
@@ -84,13 +85,23 @@ if (import.meta.env.PROD && !isNativeApp) {
   }
 }
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AdminAuthProvider>
-        <RouterProvider router={router} />
-        <AppToaster />
-      </AdminAuthProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+// The Android app checks for a newer build before it draws anything, while
+// the launch splash plays (never longer than it does): one that's ready by
+// then is switched to there and then, so the app doesn't open and then
+// reload into it (liveUpdate.ts).
+const beforeStart: Promise<void> = isNativeApp
+  ? import("./app-shell/liveUpdate").then(({ updateBeforeStart }) => updateBeforeStart()).catch(() => {})
+  : Promise.resolve();
+
+void beforeStart.then(() => {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <AdminAuthProvider>
+          <RouterProvider router={router} />
+          <AppToaster />
+        </AdminAuthProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+});

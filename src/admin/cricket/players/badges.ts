@@ -202,6 +202,36 @@ export const CATEGORIES: BadgeCategory[] = [
   },
 ];
 
+// The silhouette on each badge's medal (BadgeFigure's poses), so it shows what
+// the badge is for: a fifty raises the bat, a stumping is the keeper, matches
+// played walk out to bat. A badge not listed takes its category's.
+const POSES: Record<string, string> = {
+  "career-runs": "runs",
+  thirty: "runs",
+  fifty: "raise",
+  hundred: "hundred",
+  quickfire: "sixes",
+  finisher: "run",
+  "career-fours": "fours",
+  "boundary-rush": "fours",
+  "career-sixes": "sixes",
+  "career-wickets": "wickets",
+  "five-wickets": "ball-up",
+  "hat-trick": "bowled",
+  "career-catches": "fielding",
+  "safe-hands": "catch",
+  gloves: "keeper",
+  "career-matches": "walkout",
+  "career-wins": "celebrate",
+  "all-rounder": "allrounder",
+  "career-captain-wins": "captain",
+  "career-potm": "star",
+  "player-of-match": "star",
+  champion: "trophy",
+  "runner-up": "medal",
+};
+const poseOf = (key: string, category: BadgeCategory) => POSES[key] ?? category.key;
+
 // A milestone's metal, by how far up its ladder it is: the first fifth
 // bronze, then silver, gold, platinum and diamond.
 export const METALS = ["bronze", "silver", "gold", "platinum", "diamond"] as const;
@@ -217,6 +247,8 @@ export const markText = (mark: number) =>
 export interface Item {
   id: string;
   category: BadgeCategory;
+  // The silhouette on its medal (see POSES).
+  pose: string;
   name: string;
   figure?: string;
   icon?: string;
@@ -250,6 +282,7 @@ export function ladderItems(category: BadgeCategory, key: string, badge: Cricket
   const items = marks.map((mark, i): Item => ({
     id: `${key}:${mark}`,
     category,
+    pose: poseOf(key, category),
     name: info.names[i] ?? `${markText(mark)} ${info.unit}`,
     figure: markText(mark),
     metal: metalOf(i, marks.length),
@@ -272,6 +305,7 @@ export function featItem(category: BadgeCategory, key: string, badge: CricketBad
   return {
     id: key,
     category,
+    pose: poseOf(key, category),
     name: info.name,
     icon: info.icon,
     metal: count >= 10 ? "gold" : count >= 3 ? "silver" : "bronze",
