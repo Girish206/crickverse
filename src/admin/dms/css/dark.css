@@ -20,22 +20,23 @@
   --brand-gradient-center: linear-gradient(90deg, #26272c 0%, #1a1b1e 50%, #26272c 100%);
   /* The same as the phone's status and navigation strips at the screen
      edge (theme-color, useAdminTheme.ts), so the bars run into them
-     seamlessly, deepening to a dark rose where they meet the page (the
-     light theme's Rose, brand.css, a step down). */
+     seamlessly. The top bar deepens to a dark rose where it meets the
+     page (the light theme's Rose, brand.css, a step down); the bottom
+     tab bar stays plain graphite, as the light one stays white. */
   --bar-bg: linear-gradient(180deg, #1f2024 0%, #2a1d20 30%, #3f2226 70%, #4f272b 100%);
-  --bar-bg-center: linear-gradient(0deg, #1f2024 0%, #2a1d20 30%, #3f2226 70%, #4f272b 100%);
+  --bar-bg-center: #1f2024;
   --bar-ink: #ffffff;
   --bar-ink-rgb: 255, 255, 255;
   --bar-line: transparent;
   --bar-shadow: 0 3px 14px rgba(0, 0, 0, 0.45);
-  --bar-shadow-up: 0 -3px 14px rgba(0, 0, 0, 0.45);
+  --bar-shadow-up: 0 -4px 18px rgba(0, 0, 0, 0.5);
   --bar-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --bar-ring: #4f272b; /* the tint at the tab bar's top edge */
+  --bar-ring: #1f2024; /* the tab bar's colour, around the raised tab */
   --bar-gold: linear-gradient(180deg, #fff3b0 0%, #ffd23f 45%, #ff9a1f 100%);
   --bar-art: var(--brand-accent-bright);
   --bar-art-opacity: 0.8;
 
-  --adm-bg: var(--brand-navy-night);
+  --adm-bg: #121316;
   --adm-surface: var(--brand-navy-surface);
   --adm-raised: var(--brand-navy-raised);
   --adm-glass: var(--brand-navy-surface);
