@@ -21,14 +21,7 @@
   /* The same as the phone's status and navigation strips at the screen
      edge (theme-color, useAdminTheme.ts), so the bars run into them
      seamlessly, deepening to a dark rose where they meet the page (the
-     light theme's Rose, brand.css, a step down).
-     Backup, the fainter "Cherry tint" these bars had before; to go back,
-     put these values in place of the Deep rose ones below:
-       --bar-bg: linear-gradient(180deg, #1f2024 0%, #241e20 55%, #3a2224 100%);
-       --bar-bg-center: linear-gradient(0deg, #1f2024 0%, #241e20 55%, #3a2224 100%);
-       --bar-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-       --bar-shadow-up: 0 -2px 10px rgba(0, 0, 0, 0.35);
-       --bar-ring: #3a2224; */
+     light theme's Rose, brand.css, a step down). */
   --bar-bg: linear-gradient(180deg, #1f2024 0%, #2a1d20 30%, #3f2226 70%, #4f272b 100%);
   --bar-bg-center: linear-gradient(0deg, #1f2024 0%, #2a1d20 30%, #3f2226 70%, #4f272b 100%);
   --bar-ink: #ffffff;

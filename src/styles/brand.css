@@ -56,15 +56,7 @@
      swaps them for graphite with white contents. Each bar is white at the
      screen edge (matching the phone's strips) and deepens to a rose
      blush where it meets the page: --bar-bg for the top bar and the page
-     header, --bar-bg-center for the bottom tab bar.
-     Backup, the lighter "Blush" these bars had before Rose; to go back,
-     put these values in place of the Rose ones below:
-       --bar-bg: linear-gradient(180deg, #ffffff 0%, #fff8f7 40%, #fdeeed 75%, #fbe4e2 100%);
-       --bar-bg-center: linear-gradient(0deg, #ffffff 0%, #fff8f7 40%, #fdeeed 75%, #fbe4e2 100%);
-       --bar-shadow: 0 3px 14px rgba(198, 40, 40, 0.08);
-       --bar-shadow-up: 0 -3px 14px rgba(198, 40, 40, 0.08);
-       --bar-ring: #fbe4e2;
-       --bar-art-opacity: 0.6; */
+     header, --bar-bg-center for the bottom tab bar. */
   --bar-bg: linear-gradient(180deg, #ffffff 0%, #fde8e6 30%, #f8d2ce 70%, #f2bfba 100%);
   --bar-bg-center: linear-gradient(0deg, #ffffff 0%, #fde8e6 30%, #f8d2ce 70%, #f2bfba 100%);
   --bar-ink: var(--brand-navy);
