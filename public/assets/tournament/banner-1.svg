@@ -1,28 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice">
-  <!-- Floodlit stadium at dusk -->
+  <!-- Stadium on a sunny day -->
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#15181e"/>
-      <stop offset="0.6" stop-color="#2c323c"/>
-      <stop offset="1" stop-color="#424b5b"/>
+      <stop offset="0" stop-color="#7cc7f5"/>
+      <stop offset="0.65" stop-color="#bfe6fb"/>
+      <stop offset="1" stop-color="#eaf7fd"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0" r="0.6">
-      <stop offset="0" stop-color="#4d586a" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#4d586a" stop-opacity="0"/>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6c9"/>
+      <stop offset="0.45" stop-color="#ffe27a" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#ffe27a" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="1200" height="300" fill="url(#sky)"/>
-  <ellipse cx="240" cy="20" rx="260" ry="170" fill="url(#glow)"/>
-  <ellipse cx="960" cy="20" rx="260" ry="170" fill="url(#glow)"/>
-  <g fill="#d3cbbb">
+  <circle cx="600" cy="60" r="120" fill="url(#sun)"/>
+  <g fill="#ffffff" opacity="0.85">
+    <ellipse cx="380" cy="70" rx="70" ry="18"/><ellipse cx="420" cy="58" rx="44" ry="20"/>
+    <ellipse cx="820" cy="96" rx="80" ry="16"/><ellipse cx="860" cy="84" rx="40" ry="18"/>
+  </g>
+  <g fill="#ffffff">
     <rect x="200" y="30" width="80" height="22" rx="4"/>
     <rect x="920" y="30" width="80" height="22" rx="4"/>
   </g>
-  <g stroke="#15181e" stroke-width="6">
+  <g stroke="#8a94a6" stroke-width="6">
     <line x1="240" y1="52" x2="240" y2="200"/>
     <line x1="960" y1="52" x2="960" y2="200"/>
   </g>
-  <path d="M0 210 Q600 150 1200 210 V300 H0Z" fill="#3a4e44"/>
-  <path d="M0 240 Q600 190 1200 240 V300 H0Z" fill="#42574d"/>
-  <rect x="540" y="200" width="120" height="100" fill="#d3cbbb" opacity="0.85"/>
+  <path d="M0 210 Q600 150 1200 210 V300 H0Z" fill="#6fbf6a"/>
+  <path d="M0 240 Q600 190 1200 240 V300 H0Z" fill="#5cb05a"/>
+  <rect x="540" y="200" width="120" height="100" fill="#f1e2b8"/>
 </svg>

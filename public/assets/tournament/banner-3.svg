@@ -1,20 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice">
-  <!-- Flag-colour sweep with stumps -->
+  <!-- Warm sunrise sweep with stumps -->
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3c4553"/>
-      <stop offset="0.55" stop-color="#505b6e"/>
-      <stop offset="1" stop-color="#4d586a"/>
+      <stop offset="0" stop-color="#ffd76e"/>
+      <stop offset="0.55" stop-color="#ffab73"/>
+      <stop offset="1" stop-color="#ff8a7a"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="300" fill="url(#g)"/>
-  <path d="M0 220 C300 140 700 320 1200 180 V300 H0Z" fill="#15181e" opacity="0.25"/>
-  <path d="M0 250 C350 200 800 330 1200 230 V300 H0Z" fill="#15181e" opacity="0.35"/>
-  <g fill="#d3cbbb" opacity="0.9" transform="translate(140 70)">
-    <rect x="0" y="12" width="14" height="170" rx="4"/>
-    <rect x="34" y="12" width="14" height="170" rx="4"/>
-    <rect x="68" y="12" width="14" height="170" rx="4"/>
-    <rect x="-4" y="0" width="44" height="8" rx="4"/>
-    <rect x="42" y="0" width="44" height="8" rx="4"/>
+  <path d="M0 220 C300 140 700 320 1200 180 V300 H0Z" fill="#ffffff" opacity="0.3"/>
+  <path d="M0 250 C350 200 800 330 1200 230 V300 H0Z" fill="#ffffff" opacity="0.35"/>
+  <g transform="translate(140 70)">
+    <g fill="#fff4dc">
+      <rect x="0" y="12" width="14" height="170" rx="4"/>
+      <rect x="34" y="12" width="14" height="170" rx="4"/>
+      <rect x="68" y="12" width="14" height="170" rx="4"/>
+    </g>
+    <g fill="#e0352b">
+      <rect x="-4" y="0" width="44" height="8" rx="4"/>
+      <rect x="42" y="0" width="44" height="8" rx="4"/>
+    </g>
   </g>
 </svg>
