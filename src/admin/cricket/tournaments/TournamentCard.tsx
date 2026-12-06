@@ -138,19 +138,25 @@ export function TournamentCard({
           {PHASE_LABELS[phase]}
         </span>
         {actions && <div className="cricket-tour-card-actions">{actions}</div>}
-        <TournamentLogo tournament={tournament} className="cricket-tour-card-logo" />
+        {/* The logo and name on a dark frosted strip along the banner's
+            bottom, so they read on any picture. */}
+        <div className="cricket-tour-card-strip">
+          <TournamentLogo tournament={tournament} className="cricket-tour-card-logo" />
+          <div className="cricket-tour-card-titles">
+            {seasonTitle ? (
+              // Inside its tournament: just the season's name.
+              <h3 className="cricket-tour-card-name">{seasonTitle}</h3>
+            ) : (
+              <>
+                {title.season && <span className="cricket-tour-card-season">{title.name}</span>}
+                <h3 className="cricket-tour-card-name">{title.season ?? title.name}</h3>
+              </>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="cricket-tour-card-body">
-        {seasonTitle ? (
-          // Inside its tournament: just the season's name.
-          <h3 className="cricket-tour-card-name">{seasonTitle}</h3>
-        ) : (
-          <>
-            {title.season && <span className="cricket-tour-card-season">{title.name}</span>}
-            <h3 className="cricket-tour-card-name">{title.season ?? title.name}</h3>
-          </>
-        )}
         <div className="cricket-tour-card-meta">
           <span>
             <i className="fa-regular fa-calendar" aria-hidden="true"></i>
@@ -172,10 +178,10 @@ export function TournamentCard({
 
         <div className="cricket-tour-card-stats">
           {stats.map((stat) => (
-            <div key={stat.label}>
+            <span key={stat.label}>
               <strong>{stat.value}</strong>
               <small>{stat.label}</small>
-            </div>
+            </span>
           ))}
         </div>
       </div>
