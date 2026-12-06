@@ -22,39 +22,49 @@
 .cdash-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 @media (min-width: 992px) {
   .cdash-tiles {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 12px;
   }
 }
 .cdash-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 1px;
+  padding: 10px 12px;
   border: 1px solid var(--adm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--adm-surface);
   box-shadow: 0 1px 3px rgba(23, 24, 28, 0.05), 0 6px 18px rgba(166, 29, 29, 0.06);
   min-width: 0;
 }
+.cdash-tile .cdash-icon {
+  grid-row: 1 / span 2;
+}
 .cdash-tile strong {
-  font-size: 1.65rem;
+  font-size: 1.25rem;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
   color: var(--theme-text-dark);
 }
 .cdash-tile-label {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 500;
   color: var(--muted-color);
 }
 .cdash-tile small {
-  font-size: var(--fs-xs);
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--cdash-green);
 }
@@ -65,13 +75,13 @@
 /* A tinted icon square, in the tile's or the row's colour */
 .cdash-icon {
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   color: var(--cdash-tone);
   background: color-mix(in srgb, var(--cdash-tone) 12%, transparent);
 }
@@ -99,12 +109,13 @@
 }
 .cdash-action {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 12px 6px;
+  min-height: 40px;
+  padding: 6px 8px;
   border: 1px solid var(--adm-line);
-  border-radius: 18px;
+  border-radius: 999px;
   background: var(--adm-surface);
   color: var(--theme-text-dark);
   font-size: var(--fs-xs);
@@ -119,8 +130,10 @@
   transform: scale(0.97);
 }
 .cdash-action-icon {
-  width: 36px;
-  height: 36px;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  font-size: 0.7rem;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -130,10 +143,8 @@
 }
 @media (min-width: 992px) {
   .cdash-action {
-    flex-direction: row;
-    justify-content: center;
-    gap: 10px;
-    font-size: var(--fs-base);
+    gap: 8px;
+    font-size: var(--fs-sm);
   }
 }
 
@@ -142,7 +153,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "live" "attn" "next" "results" "players" "top";
-  gap: 22px;
+  gap: 16px;
   align-items: start;
 }
 @media (min-width: 992px) {
@@ -153,7 +164,7 @@
       "next attn"
       "results players"
       "top players";
-    column-gap: 24px;
+    column-gap: 20px;
   }
 }
 .cdash-live {
@@ -188,7 +199,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .cdash-head h2 {
   margin: 0;
@@ -200,7 +211,7 @@
 /* A white list panel: Needs attention, New players */
 .cdash-panel {
   border: 1px solid var(--adm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--adm-surface);
   box-shadow: 0 1px 3px rgba(23, 24, 28, 0.05), 0 6px 18px rgba(166, 29, 29, 0.06);
   overflow: hidden;
@@ -208,8 +219,8 @@
 .cdash-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 10px;
+  padding: 8px 12px;
   color: inherit;
   text-decoration: none;
 }
@@ -224,10 +235,10 @@ a.cdash-row:hover {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
 }
 .cdash-row-text strong {
-  font-size: var(--fs-base);
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--theme-text-dark);
   overflow: hidden;
@@ -236,7 +247,7 @@ a.cdash-row:hover {
 }
 .cdash-row-text small,
 .cdash-when {
-  font-size: var(--fs-xs);
+  font-size: 0.6875rem;
   color: var(--muted-color);
 }
 .cdash-when {
@@ -263,8 +274,8 @@ a.cdash-row:hover {
 }
 .cdash-avatar {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -276,8 +287,8 @@ a.cdash-row:hover {
 }
 .cdash-clear {
   margin: 0;
-  padding: 16px 14px;
-  font-size: var(--fs-base);
+  padding: 12px;
+  font-size: var(--fs-sm);
   color: var(--muted-color);
 }
 .cdash-clear .fa-circle-check {
@@ -297,6 +308,11 @@ a.cdash-row:hover {
 }
 .cdash-more {
   display: inline-block;
-  margin-top: 10px;
+  margin-top: 6px;
   font-size: var(--fs-sm);
+}
+
+/* Tighter spacing inside the dashboard than the player Home's */
+.cdash.cricket-home {
+  gap: 14px;
 }
