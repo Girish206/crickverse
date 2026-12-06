@@ -17,7 +17,7 @@ export const cantBat = (ball: CricketBall) => isWicket(ball) || ball.wicketType 
 export const isCatch = (ball: CricketBall) => ball.wicketType === "caught" || ball.wicketType === "caught-behind";
 export const ballTotal = (ball: CricketBall) => ball.runs + ball.extras;
 const BOWLER_WICKETS = ["bowled", "caught", "caught-behind", "lbw", "stumped", "hit-wicket"];
-const creditsBowler = (ball: CricketBall) => ball.wicketType !== null && BOWLER_WICKETS.includes(ball.wicketType);
+export const creditsBowler = (ball: CricketBall) => ball.wicketType !== null && BOWLER_WICKETS.includes(ball.wicketType);
 // Byes and leg-byes aren't charged to the bowler — nor are those run off a
 // no-ball (only its one-run penalty is), nor penalty runs.
 export const conceded = (ball: CricketBall) =>
@@ -1497,6 +1497,18 @@ export function playerOfMatch(match: CricketMatch): number | null {
 
 // When a match is (or was) on, for ordering them.
 const matchTime = (match: CricketMatch) => new Date(match.scheduledAt ?? match.createdAt).getTime();
+
+// A player's line in one match: "23* (15) · 2/18 in 4 ov".
+export function playerLine(match: CricketMatch, playerId: number) {
+  const parts: string[] = [];
+  for (const innings of match.innings) {
+    const bat = battingCard(innings).find((row) => row.playerId === playerId);
+    if (bat) parts.push(`${bat.runs}${bat.outBall ? "" : "*"} (${bat.balls})`);
+    const bowl = bowlingCard(innings).find((row) => row.playerId === playerId);
+    if (bowl) parts.push(`${bowl.wickets}/${bowl.runs} in ${oversText(bowl.legalBalls)} ov`);
+  }
+  return parts.join(" · ");
+}
 
 // One player's part in each started match they took part in, in the order
 // they were played.

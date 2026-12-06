@@ -11,8 +11,7 @@ export type SectionTone =
   | "last"
   | "tournaments"
   | "following"
-  | "milestones"
-  | "discover";
+  | "badges";
 
 export function HomeSection({
   title,

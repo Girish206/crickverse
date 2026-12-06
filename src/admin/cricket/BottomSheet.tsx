@@ -12,6 +12,8 @@ interface BottomSheetProps {
   icon?: string;
   // How many the sheet lists, as a small pill beside the title.
   count?: number | string;
+  // Something small in the header, just before the X (a link onwards).
+  actions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   // Pinned under the content — usually the confirm button.
@@ -34,6 +36,7 @@ export function BottomSheet({
   title,
   icon,
   count,
+  actions,
   onClose,
   children,
   footer,
@@ -113,6 +116,7 @@ export function BottomSheet({
               {count !== undefined && <span className="cricket-sheet-count">{count}</span>}
             </h2>
           )}
+          {actions}
           <button type="button" className="cricket-sheet-close" onClick={() => requestClose("close")} aria-label="Close">
             <i className="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>

@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
+import { CloseProfileSheetContext } from "./profileSheetContext";
 import { useCricketMe, useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
 import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { PlayerInvite } from "./PlayerInvite";
@@ -47,11 +49,30 @@ function ProfileSheetHost({ match, children }: { match?: CricketMatch; children:
       ),
     );
   const showMatch = match !== undefined && view === "match";
+  const navigate = useNavigate();
   return (
     <PlayerProfileContext.Provider value={open}>
       {children}
       {player && (
-        <BottomSheet title={showMatch ? "Match Performance" : "Player Profile"} onClose={close} wide>
+        <CloseProfileSheetContext.Provider value={close}>
+        <BottomSheet
+          title={showMatch ? "Match Performance" : "Player Profile"}
+          onClose={close}
+          wide
+          actions={
+            // Everything about them on its own page: matches, tournaments, insights, badges.
+            <button
+              type="button"
+              className="cricket-full-profile-link"
+              onClick={() => {
+                close();
+                navigate(`/players/${player.id}`);
+              }}
+            >
+              Full profile <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          }
+        >
           {match && (
             <div className="admin-segmented cricket-tabs cricket-profile-views" role="tablist" aria-label="Show">
               {(
@@ -85,6 +106,7 @@ function ProfileSheetHost({ match, children }: { match?: CricketMatch; children:
             </div>
           )}
         </BottomSheet>
+        </CloseProfileSheetContext.Provider>
       )}
     </PlayerProfileContext.Provider>
   );

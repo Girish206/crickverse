@@ -611,6 +611,23 @@ export interface ApiEnvelope<T> {
   data: T;
 }
 
+// One of a player's badges, as the server works them out (cricket-badges.ts
+// there): a feat in a match with how many times it was earned, or a career
+// badge with the tier reached (0 = not yet) and the total the next one needs.
+export interface CricketBadge {
+  key: string;
+  tier: number | null;
+  count: number;
+  best: number | null;
+  next: number | null;
+  matchId: number | null;
+  at: string | null;
+  // Career badges: where each milestone reached so far was reached, in order.
+  reached: { matchId: number; at: string }[];
+  // Career badges: every milestone of the ladder (null on feats).
+  marks: number[] | null;
+}
+
 // RunMitra's "What's new" notes (src/releaseNotes).
 export type ReleaseNoteKind = "new" | "improved" | "fixed";
 

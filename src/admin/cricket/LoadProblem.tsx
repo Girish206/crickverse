@@ -10,7 +10,7 @@ export function LoadProblem({
   missing = false,
   onRetry,
 }: {
-  what: "match" | "tournament" | "team";
+  what: "match" | "tournament" | "team" | "badges";
   error: unknown;
   // Loaded, but without the one asked for (a team number that's gone).
   missing?: boolean;

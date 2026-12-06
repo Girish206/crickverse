@@ -13,10 +13,11 @@ import { useTips, type TipStep } from "../TipsTour";
 import { MatchesBoard } from "../matches/CricketMatchesList";
 import { MatchCard, type MatchTag } from "../matches/matchUi";
 import { roleMarkOf, teamKeyOf, usePlayerNames } from "../matches/matchUtils";
-import { CricketPlayerProfile } from "../players/CricketPlayerProfile";
-import { battingCard, bowlingCard, onSide, oversText, playerOfMatch, playerStats } from "../stats";
+import { PlayerProfileView } from "../players/PlayerProfilePage";
+import { onSide, playerLine as myLine, playerOfMatch, playerStats } from "../stats";
 import { TeamFootnote, TournamentCard, TournamentsBoard, tournamentLine, tournamentPhase } from "../tournaments/TournamentCard";
 import { PlayerAvatar } from "../players/PlayerAvatar";
+import { HomeBadgeNews } from "../players/BadgeNews";
 import { roleOf } from "../playerRoles";
 import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
@@ -27,7 +28,6 @@ import { BottomSheet } from "../BottomSheet";
 import { CreateSavedTeamForm } from "../teams/SavedTeamPage";
 import { TeamMark } from "../teams/TeamMark";
 import { BannerCount, FormLine, Scoreline, SummaryBanner, WinRing, type FormResult } from "./SummaryBanner";
-import { MilestonesSection, OpenTournamentsSection, QuickActions } from "./HomeExtras";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { SwipePanels } from "../../SwipePanels";
 
@@ -85,12 +85,14 @@ function useMyCricket(title: PageTitle): { me: CricketMe; fallback: null } | { m
   return { me, fallback: null };
 }
 
+// My whole profile, as anyone sees it on /players/:id: stats, matches,
+// tournaments, insights and badges, a tab each.
 export function MyCricketStats() {
   const { me, fallback } = useMyCricket(TITLES.stats);
   if (!me) return fallback;
   return (
     <ListCard {...TITLES.stats} plain className="cv-me">
-      <CricketPlayerProfile player={me.player!} matches={me.matches} tournaments={me.tournaments} cards />
+      <PlayerProfileView player={me.player!} matches={me.matches} tournaments={me.tournaments} header={null} />
     </ListCard>
   );
 }
@@ -208,9 +210,10 @@ const HOME_TIPS: TipStep[] = [
   },
 ];
 
-// Home page: me, what's live, what's next, my last result, my running
-// tournaments, then every match of the players I follow. My own games are
-// tagged and tinted so they stand apart from followed ones.
+// Home page: only what's happening with my cricket now — me, what's live,
+// my next fixtures, my last result, my running tournaments, and the latest
+// results of the players I follow. Creating things is in the + menu, my QR
+// on My Profile and my bests on My Stats, so they aren't repeated here.
 function HomeFeed({ me }: { me: CricketMe }) {
   const tips = useTips("home", HOME_TIPS);
   const { data: tournaments } = useCricketTournaments();
@@ -219,6 +222,7 @@ function HomeFeed({ me }: { me: CricketMe }) {
     [...(tournaments ?? []), ...me.tournaments, ...me.followedTournaments].map((t) => [t.id, tournamentLine(t)]),
   );
   const playerId = me.player!.id;
+  const nameOf = usePlayerNames();
   const mine = [...new Map([...me.matches, ...organisingMatches(me)].map((m) => [m.id, m])).values()];
   const mineIds = new Set(mine.map((m) => m.id));
   const following = followingMatches(me).filter((m) => !mineIds.has(m.id));
@@ -277,15 +281,20 @@ function HomeFeed({ me }: { me: CricketMe }) {
   const live = [
     ...new Map([...mine, ...tournamentLive, ...following].map((m) => [m.id, m])).values(),
   ].filter((m) => m.status === "live");
-  // Up next: two scheduled matches — ones I play in first, then ones I
-  // organise or score, then followed ones, soonest first within each — so
-  // the fixtures I organise don't push out the ones I'm playing.
-  const rank = (m: CricketMatch) =>
-    m.teams.some((t) => onSide(t, playerId)) ? 0 : mineIds.has(m.id) ? 1 : 2;
-  const next = [...mine, ...following]
+  // Up next: my own two next fixtures — ones I play in first, then ones I
+  // organise or score, soonest first within each. Followed players' fixtures
+  // aren't mine to get ready for, so they stay off.
+  const rank = (m: CricketMatch) => (m.teams.some((t) => onSide(t, playerId)) ? 0 : 1);
+  const next = mine
     .filter((m) => m.status === "scheduled")
     .sort((a, b) => rank(a) - rank(b) || scheduledTime(a) - scheduledTime(b))
     .slice(0, 2);
+  // The players I follow: their three latest results (live ones are already
+  // in Live now), not a whole board.
+  const followedResults = me.followedPlayerMatches
+    .filter((m) => (m.status === "completed" || m.status === "abandoned") && !mineIds.has(m.id))
+    .sort((a, b) => playedAt(b) - playedAt(a))
+    .slice(0, 3);
   const lastResult = me.matches
     .filter((m) => m.status === "completed" || m.status === "abandoned")
     .sort((a, b) => playedAt(b) - playedAt(a))[0];
@@ -299,7 +308,6 @@ function HomeFeed({ me }: { me: CricketMe }) {
     <div className="cricket-home is-feed">
       {tips.element}
       <HomeHero me={me} />
-      <QuickActions me={me} />
 
       {live.length > 0 && (
         <HomeSection
@@ -317,8 +325,6 @@ function HomeFeed({ me }: { me: CricketMe }) {
           <HomeRail>{next.map((m) => card(m, startsText(m)))}</HomeRail>
         </HomeSection>
       )}
-
-      <MilestonesSection me={me} />
 
       {lastResult && (
         <HomeSection title="Your last match" icon="fa-solid fa-flag-checkered" tone="last" link={{ to: "/my-matches", label: "History" }}>
@@ -342,36 +348,23 @@ function HomeFeed({ me }: { me: CricketMe }) {
         </HomeSection>
       )}
 
-      <OpenTournamentsSection
-        me={me}
-        tournaments={tournaments ?? []}
-        matches={[...mine, ...tournamentMatches, ...following]}
-      />
+      <HomeBadgeNews playerId={playerId} followedIds={followedIds} nameOf={nameOf} />
 
       <HomeSection title="Players you follow" icon="fa-solid fa-users" tone="following" link={{ to: "/following", label: "Manage" }} tour="following">
         {followedIds.length === 0 ? (
           <div className="admin-empty-state">
             Follow players to see their matches here. <Link to="/following">Find players to follow</Link>.
           </div>
+        ) : followedResults.length === 0 ? (
+          <div className="admin-empty-state">No results from the players you follow yet.</div>
         ) : (
-          <MatchesBoard matches={me.followedPlayerMatches} tournamentNames={tournamentNames} footnote={footnote} />
+          <HomeRail>{followedResults.map((m) => card(m))}</HomeRail>
         )}
       </HomeSection>
     </div>
   );
 }
 
-// A player's line in one match: "23 (15) · 2/18".
-function myLine(match: CricketMatch, playerId: number) {
-  const parts: string[] = [];
-  for (const innings of match.innings) {
-    const bat = battingCard(innings).find((row) => row.playerId === playerId);
-    if (bat) parts.push(`${bat.runs}${bat.outBall ? "" : "*"} (${bat.balls})`);
-    const bowl = bowlingCard(innings).find((row) => row.playerId === playerId);
-    if (bowl) parts.push(`${bowl.wickets}/${bowl.runs} in ${oversText(bowl.legalBalls)} ov`);
-  }
-  return parts.join(" · ");
-}
 
 type Show = "mine" | "following" | "organising";
 

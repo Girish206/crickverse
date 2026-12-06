@@ -133,6 +133,11 @@ export const router = createBrowserRouter([
                     path: "matches/:id/setup",
                     lazy: page(() => import("../admin/cricket/matches/MatchSetup"), (m) => m.CricketMatchSetupPage),
                   },
+                  // Anyone signed in opens a player's full profile.
+                  {
+                    path: "players/:id",
+                    lazy: page(() => import("../admin/cricket/players/PlayerProfilePage"), (m) => m.PlayerProfilePage),
+                  },
                   // Everyone signed in compares players on the leaderboard.
                   {
                     path: "leaderboard",

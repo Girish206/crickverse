@@ -1,0 +1,160 @@
+import type { ReactNode } from "react";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
+import { useCricketPlayerCareer, useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
+import { ListCard } from "../../components/ListCard";
+import { Loader } from "../../components/Loader";
+import { PageHeader } from "../../components/PageHeader";
+import { SwipePanels } from "../../SwipePanels";
+import { useSwipeTabs } from "../../useSwipeTabs";
+import { MatchesBoard } from "../matches/CricketMatchesList";
+import type { CricketMatch, CricketPlayer, CricketTournament } from "../../../api/types";
+import { playerLine } from "../stats";
+import { TeamFootnote, TournamentCard, TournamentsBoard } from "../tournaments/TournamentCard";
+import { BadgeShelf } from "./BadgeShelf";
+import { CricketPlayerProfile, PlayerHero } from "./CricketPlayerProfile";
+import { PlayerInsights } from "./PlayerInsights";
+import "../cricket.css";
+
+type Tab = "stats" | "matches" | "tournaments" | "insights" | "badges";
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: "stats", label: "Stats" },
+  { value: "matches", label: "Matches" },
+  { value: "tournaments", label: "Tournaments" },
+  { value: "insights", label: "Insights" },
+  { value: "badges", label: "Badges" },
+];
+
+// /players/:id — a player's whole profile on its own page: who they are on
+// top, then their stats, matches, tournaments, insights and badges a tab
+// each (the tab is in the link, ?tab=insights, so it can be shared).
+export function PlayerProfilePage() {
+  const id = Number(useParams().id);
+  const { data: players, isLoading: loadingPlayers } = useCricketPlayers();
+  const { data: career, isLoading: loadingCareer } = useCricketPlayerCareer(id);
+  const player = players?.find((p) => p.id === id);
+
+  if (loadingPlayers || (player && loadingCareer)) {
+    return (
+      <>
+        <PageHeader title="Player" />
+        <Loader page />
+      </>
+    );
+  }
+  if (!player) {
+    return (
+      <>
+        <PageHeader title="Player" />
+        <ListCard title="">
+          <div className="admin-empty-state">This player couldn't be found.</div>
+        </ListCard>
+      </>
+    );
+  }
+
+  return (
+    <PlayerProfileView
+      player={player}
+      matches={career?.matches ?? []}
+      tournaments={career?.tournaments ?? []}
+      header={<PageHeader title={player.name} subtitle="Player profile" />}
+    />
+  );
+}
+
+// The profile itself, under the given page header: who they are, then a tab
+// each (also My Stats, for the signed-in player's own).
+export function PlayerProfileView({
+  player,
+  matches,
+  tournaments: allTournaments,
+  header,
+}: {
+  player: CricketPlayer;
+  matches: CricketMatch[];
+  tournaments: CricketTournament[];
+  header: ReactNode;
+}) {
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("tab") as Tab | null;
+  const tab: Tab = requested && TABS.some((t) => t.value === requested) ? requested : "stats";
+  const setTab = (value: Tab) => setParams({ tab: value }, { replace: true, state: location.state });
+  const swipeRef = useSwipeTabs(TABS.map((t) => t.value), tab, setTab);
+  const tournaments = allTournaments.filter((t) => t.playerIds.includes(player.id));
+  const tournamentNames = new Map(tournaments.map((t) => [t.id, t.name]));
+
+  return (
+    <div className="cricket-page cv-me">
+      {header}
+      <PlayerHero player={player} matches={matches} tournaments={allTournaments} />
+
+      <div className="cricket-th-sticky">
+        <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Profile sections">
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              className={tab === t.value ? "active" : ""}
+              onClick={() => setTab(t.value)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <SwipePanels swipe={swipeRef} values={TABS.map((t) => t.value)} current={tab}>
+        {(tab) => (
+          <div className="cv-profile-panel">
+            {tab === "stats" && (
+              <CricketPlayerProfile
+                player={player}
+                matches={matches}
+                tournaments={allTournaments}
+                cards
+                hero={false}
+                badges={false}
+              />
+            )}
+            {tab === "matches" &&
+              (matches.length === 0 ? (
+                <div className="admin-empty-state">No matches yet.</div>
+              ) : (
+                <MatchesBoard
+                  matches={matches}
+                  tournamentNames={tournamentNames}
+                  counts
+                  footnote={(match) => {
+                    const line = playerLine(match, player.id);
+                    return line ? `${player.name}: ${line}` : null;
+                  }}
+                />
+              ))}
+            {tab === "tournaments" && (
+              <TournamentsBoard
+                matches={matches}
+                tournaments={tournaments}
+                empty="Not in a tournament yet."
+                renderCard={(tournament) => (
+                  <TournamentCard
+                    key={tournament.id}
+                    tournament={tournament}
+                    matchCount={matches.filter((m) => m.tournamentId === tournament.id).length}
+                    matches={matches}
+                    footnote={<TeamFootnote team={tournament.teams.find((team) => team.playerIds.includes(player.id)) ?? null} />}
+                  />
+                )}
+              />
+            )}
+            {tab === "insights" && <PlayerInsights player={player} matches={matches} />}
+            {tab === "badges" && <BadgeShelf playerId={player.id} />}
+          </div>
+        )}
+      </SwipePanels>
+    </div>
+  );
+}

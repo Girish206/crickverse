@@ -1,4 +1,5 @@
 import { ballsPerOverOf, type CricketMatch } from "../../../api/types";
+import { LiveBadgeWatch } from "../players/BadgeNews";
 import { PlayerLink } from "../players/PlayerProfileSheet";
 import {
   battingCard,
@@ -134,6 +135,8 @@ export function LiveView({ match, nameOf }: { match: CricketMatch; nameOf: NameO
           </div>
         )}
       </section>
+
+      <LiveBadgeWatch match={match} nameOf={nameOf} />
 
       <Commentary match={match} nameOf={nameOf} />
     </div>

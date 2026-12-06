@@ -1,0 +1,272 @@
+import { useId, type CSSProperties, type ReactNode } from "react";
+import { BadgeFigure } from "./BadgeFigure";
+
+// RunMitra's badge medal, drawn as one SVG: a coin-edged rim in its metal
+// (bronze up to diamond), a graphite band carrying "RUNMITRA" over the top
+// and the badge's category under it, and a face in the category's colour
+// with light rays and the category's player in silhouette under the number. The
+// biggest (the viewer's) hangs on red and gold ribbon tails too.
+
+export type MedalSize = "xs" | "sm" | "md" | "lg" | "xl";
+const SIZE: Record<MedalSize, number> = {
+  xs: 40,
+  sm: 58,
+  md: 68,
+  lg: 104,
+  xl: 148,
+};
+
+// The metal's rim: light and dark bands, so it catches the light.
+const METAL_STOPS: Record<string, string[]> = {
+  bronze: ["#6e3b17", "#e6a46a", "#8b5a2b", "#f5c79a", "#6e3b17"],
+  silver: ["#7d8792", "#f3f6f9", "#98a2ad", "#ffffff", "#7d8792"],
+  gold: ["#94630c", "#ffe08a", "#b8860b", "#fff3c4", "#94630c"],
+  platinum: ["#357080", "#dff6fa", "#69aebd", "#ffffff", "#357080"],
+  diamond: ["#4433bb", "#e6e0ff", "#8a78f5", "#ffffff", "#4433bb"],
+  locked: ["#a9b0b8", "#e3e7eb", "#b4bbc3", "#eef1f4", "#a9b0b8"],
+};
+
+// Each category's face: its light and deep colour, and the figure's colour.
+export const THEMES: Record<string, { light: string; deep: string; ink: string }> = {
+  runs: { light: "#e8453d", deep: "#8e1414", ink: "#ffffff" },
+  fours: { light: "#3a8ef0", deep: "#163f86", ink: "#ffffff" },
+  sixes: { light: "#a057d0", deep: "#45195f", ink: "#ffffff" },
+  wickets: { light: "#25b06f", deep: "#0b5233", ink: "#ffffff" },
+  fielding: { light: "#17b2b4", deep: "#065857", ink: "#ffffff" },
+  matches: { light: "#f39233", deep: "#9a4508", ink: "#ffffff" },
+  // The app's own colours: graphite with gold.
+  honours: { light: "#3a3b42", deep: "#101114", ink: "#f3c75f" },
+};
+
+// A coin edge: points round the circle, in and out.
+function edgePath(cx: number, cy: number, outer: number, inner: number, teeth: number) {
+  const points: string[] = [];
+  for (let i = 0; i < teeth * 2; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (Math.PI * i) / teeth - Math.PI / 2;
+    points.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+  }
+  return `M${points.join("L")}Z`;
+}
+const EDGE = edgePath(50, 50, 49.5, 46.5, 36);
+
+export function BadgeMedal({
+  theme,
+  metal,
+  locked,
+  size = "md",
+  figure,
+  icon,
+  label,
+  className = "",
+  progress,
+  children,
+}: {
+  theme: string;
+  metal: string;
+  locked: boolean;
+  size?: MedalSize;
+  // A milestone's figure ("150", "1.5K"), or a feat's icon (a Font Awesome class).
+  figure?: string;
+  icon?: string;
+  // The category, round the bottom of the band (big medals only).
+  label: string;
+  className?: string;
+  // The lock, a count chip...: laid over the medal.
+  // How far towards it (0 to 1): drawn round the medal's own edge, in colour
+  // even while it's locked.
+  progress?: number;
+  children?: ReactNode;
+}) {
+  const id = useId().replace(/:/g, "");
+  const px = SIZE[size];
+  const big = px >= 100;
+  const ribbon = size === "xl";
+  const t = THEMES[theme] ?? THEMES.runs;
+  const stops = METAL_STOPS[locked ? "locked" : metal] ?? METAL_STOPS.bronze;
+  // A figure or icon sits in the top of the face, the cricket figure under it.
+  // Too small for both (the pills, the summary): just the figure or icon, in the middle.
+  const tiny = px < 50;
+  const topped = Boolean(figure || icon) && !tiny;
+  // Sized by its length: big alone on a tiny medal, smaller over the player.
+  const sizes = tiny ? [25, 21, 17] : [17, 15, 13];
+  const figureSize = !figure ? 0 : sizes[Math.min(2, Math.max(0, figure.length - 2))];
+  const height = ribbon ? px * 1.2 : px;
+
+  return (
+    <span
+      className={`cv-medal is-${size} ${locked ? "is-locked" : `is-${metal}`} ${progress !== undefined ? "has-progress" : ""} ${className}`.trim()}
+      // How far towards it, for the colour coming back into a locked medal.
+      style={
+        { width: px, height, ...(progress !== undefined ? { "--p": Math.max(0, Math.min(1, progress)).toFixed(2) } : {}) } as CSSProperties
+      }
+      aria-hidden="true"
+    >
+      <svg viewBox={`0 0 100 ${ribbon ? 120 : 100}`} width={px} height={height}>
+        <defs>
+          <linearGradient id={`m${id}`} x1="0" y1="0" x2="1" y2="1">
+            {stops.map((c, i) => (
+              <stop key={i} offset={i / (stops.length - 1)} stopColor={c} />
+            ))}
+          </linearGradient>
+          <radialGradient id={`f${id}`} cx="35%" cy="28%" r="80%">
+            <stop offset="0" stopColor={t.light} />
+            <stop offset="1" stopColor={t.deep} />
+          </radialGradient>
+          <linearGradient id={`b${id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#2c2d33" />
+            <stop offset="1" stopColor="#111216" />
+          </linearGradient>
+          <clipPath id={`c${id}`}>
+            <circle cx="50" cy="50" r="33" />
+          </clipPath>
+          {/* The band's text runs along these: over the top, and under the bottom (left to right). */}
+          <path id={`t${id}`} d="M 12.5 50 A 37.5 37.5 0 0 1 87.5 50" />
+          <path id={`u${id}`} d="M 14.5 50 A 35.5 35.5 0 0 0 85.5 50" />
+        </defs>
+
+        {ribbon && (
+          // Red and graphite-and-gold tails behind the medal.
+          <g>
+            <path d="M30 70 L18 118 L29 111 L37 119 L46 76 Z" fill="#c62828" />
+            <path d="M30 70 L18 118 L29 111 L37 119 L46 76 Z" fill="none" stroke="#7f1414" strokeWidth="1" />
+            <path d="M70 70 L82 118 L71 111 L63 119 L54 76 Z" fill="#1c1d22" />
+            <path d="M62 77 L72 115" stroke="#d9a531" strokeWidth="2.4" />
+          </g>
+        )}
+
+        {/* The rim, and a fine line inside it. */}
+        <path d={EDGE} fill={`url(#m${id})`} />
+        <circle cx="50" cy="50" r="44.5" fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth="0.8" />
+
+        {/* The graphite band. */}
+        <circle cx="50" cy="50" r="43.5" fill={`url(#b${id})`} />
+        <circle cx="50" cy="50" r="34.6" fill="none" stroke={`url(#m${id})`} strokeWidth="1.6" />
+        {big ? (
+          <g fontFamily="inherit" fontWeight="800" textAnchor="middle" fill={locked ? "#c9ced4" : "#f3c75f"}>
+            <text fontSize="6.6" letterSpacing="2.4">
+              <textPath href={`#t${id}`} startOffset="50%">
+                ★ RUNMITRA ★
+              </textPath>
+            </text>
+            <text fontSize="5.4" letterSpacing="1.6" fill={locked ? "#c9ced4" : "#ffffff"} dominantBaseline="hanging">
+              <textPath href={`#u${id}`} startOffset="50%">
+                {label.toUpperCase()}
+              </textPath>
+            </text>
+          </g>
+        ) : (
+          // Too small for words: gold studs round the band.
+          <g fill={locked ? "#c9ced4" : "#f3c75f"}>
+            {Array.from({ length: 8 }, (_, i) => {
+              const a = (Math.PI * 2 * i) / 8 - Math.PI / 2;
+              return <circle key={i} cx={50 + 39 * Math.cos(a)} cy={50 + 39 * Math.sin(a)} r="1.7" />;
+            })}
+          </g>
+        )}
+
+        {/* The face: its colour, rays, and the comet ball faint behind. */}
+        <circle cx="50" cy="50" r="33" fill={`url(#f${id})`} />
+        <g clipPath={`url(#c${id})`}>
+          <g fill="#ffffff" opacity="0.07">
+            {Array.from({ length: 12 }, (_, i) => (
+              <path key={i} d="M50 50 L46 0 L54 0 Z" transform={`rotate(${i * 30} 50 50)`} />
+            ))}
+          </g>
+          {/* The category's player, mid-shot (under the figure or icon, when there is one). */}
+          {!(tiny && (figure || icon)) && (
+            <g
+              fill={t.ink}
+              color={t.ink}
+              transform={topped ? "translate(50 62) scale(0.54) translate(-50 -50)" : "translate(50 52) scale(0.62) translate(-50 -50)"}
+            >
+              <BadgeFigure theme={theme} detail={t.deep} />
+            </g>
+          )}
+          <ellipse cx="38" cy="30" rx="22" ry="12" fill="#ffffff" opacity="0.18" />
+        </g>
+        <circle cx="50" cy="50" r="33" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="0.8" />
+
+        {figure && (
+          <text
+            x="50"
+            y={tiny ? 50 : 27}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontFamily="inherit"
+            fontWeight="800"
+            fontSize={figureSize}
+            letterSpacing="-0.8"
+            fill={t.ink}
+            stroke="rgba(0,0,0,0.25)"
+            strokeWidth="0.6"
+            paintOrder="stroke"
+          >
+            {figure}
+          </text>
+        )}
+        {icon && (
+          <foreignObject {...(tiny ? { x: 30, y: 30, width: 40, height: 40 } : { x: 37, y: 16, width: 26, height: 22 })}>
+            <div className={`cv-medal-icon ${tiny ? "is-tiny" : ""}`.trim()} style={{ color: t.ink }}>
+              <i className={`fa-solid ${icon}`}></i>
+            </div>
+          </foreignObject>
+        )}
+      </svg>
+      {progress !== undefined && (
+        // The edge again, over the greyed medal: faint all round, and filled
+        // clockwise from the top as far as they've got.
+        <svg className="cv-medal-progress" viewBox={`0 0 100 ${ribbon ? 120 : 100}`} width={px} height={height}>
+          <path className="cv-medal-progress-track" d={EDGE} pathLength={100} />
+          <path
+            className="cv-medal-progress-fill"
+            d={EDGE}
+            pathLength={100}
+            style={{ "--fill": Math.round(Math.max(0, Math.min(1, progress)) * 100) } as CSSProperties}
+          />
+        </svg>
+      )}
+      {/* The glint that sweeps across (when animated). */}
+      <span className="cv-medal-glint" style={{ width: px, height: px }}></span>
+      {children}
+    </span>
+  );
+}
+
+// A category's crest, for its card's header and the viewer's: a rounded tile in
+// its colours with soft rays, a gloss and a fine inner rim, and its player in
+// silhouette, as on its medals.
+export function CategoryCrest({ theme, size = 48, className = "" }: { theme: string; size?: number; className?: string }) {
+  const id = useId().replace(/:/g, "");
+  const t = THEMES[theme] ?? THEMES.runs;
+  return (
+    <span className={`cv-crest ${className}`.trim()} style={{ width: size, height: size }} aria-hidden="true">
+      <svg viewBox="0 0 100 100" width={size} height={size}>
+        <defs>
+          <radialGradient id={`g${id}`} cx="30%" cy="22%" r="95%">
+            <stop offset="0" stopColor={t.light} />
+            <stop offset="1" stopColor={t.deep} />
+          </radialGradient>
+          <clipPath id={`k${id}`}>
+            <rect x="0" y="0" width="100" height="100" rx="28" />
+          </clipPath>
+        </defs>
+        <rect x="0" y="0" width="100" height="100" rx="28" fill={`url(#g${id})`} />
+        <g clipPath={`url(#k${id})`}>
+          <g fill="#ffffff" opacity="0.09">
+            {Array.from({ length: 12 }, (_, i) => (
+              <path key={i} d="M50 58 L45 -20 L55 -20 Z" transform={`rotate(${i * 30} 50 58)`} />
+            ))}
+          </g>
+          {/* The ground they stand on, a shade lighter. */}
+          <ellipse cx="50" cy="104" rx="62" ry="18" fill="#ffffff" opacity="0.12" />
+          <g fill={t.ink} color={t.ink} transform="translate(50 53) scale(0.86) translate(-50 -50)">
+            <BadgeFigure theme={theme} detail={t.deep} />
+          </g>
+          <ellipse cx="34" cy="16" rx="40" ry="20" fill="#ffffff" opacity="0.16" />
+        </g>
+        <rect x="4" y="4" width="92" height="92" rx="24" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="2" />
+      </svg>
+    </span>
+  );
+}

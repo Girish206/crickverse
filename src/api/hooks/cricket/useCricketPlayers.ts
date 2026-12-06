@@ -4,6 +4,7 @@ import { REFS, wholeMatches } from "./matchLists";
 import type { ListedMatch } from "./matchStore";
 import type {
   ApiEnvelope,
+  CricketBadge,
   CricketMe,
   CricketPlayer,
   CricketPlayerRole,
@@ -119,6 +120,36 @@ export function useCricketPlayerCareer(id: number) {
       const [matches] = await wholeMatches([data.data.matches]);
       return { ...data.data, matches };
     },
+  });
+}
+
+// A player's badges, stored on the server and remade there whenever one of
+// their matches finishes or changes.
+export function useCricketPlayerBadges(id: number) {
+  return useQuery({
+    // Under "cricket-matches" so scoring a match refreshes it.
+    queryKey: ["cricket-matches", "player-badges", id],
+    queryFn: async () => {
+      const { data } = await apiClient.get<ApiEnvelope<CricketBadge[]>>(`/admin/cricket/players/${id}/badges`);
+      return data.data;
+    },
+  });
+}
+
+// Several players' badges at once (Home, a live match), by player id. The
+// server takes at most 60.
+export function useCricketPlayersBadges(ids: number[]) {
+  const wanted = [...new Set(ids)].sort((a, b) => a - b).slice(0, 60);
+  return useQuery({
+    queryKey: ["cricket-matches", "players-badges", wanted.join(",")],
+    queryFn: async () => {
+      const { data } = await apiClient.get<ApiEnvelope<Record<string, CricketBadge[]>>>("/admin/cricket/players/badges", {
+        params: { ids: wanted.join(",") },
+      });
+      return data.data;
+    },
+    enabled: wanted.length > 0,
+    staleTime: 5 * 60 * 1000,
   });
 }
 
