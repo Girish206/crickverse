@@ -63,7 +63,7 @@
   --bar-ink: var(--brand-navy);
   --bar-ink-rgb: var(--brand-navy-rgb);
   --bar-line: rgba(var(--brand-navy-rgb), 0.14);
-  --bar-shadow: 0 3px 16px rgba(198, 40, 40, 0.14);
+  --bar-shadow: 0 2px 6px rgba(23, 24, 28, 0.08), 0 8px 24px rgba(198, 40, 40, 0.22);
   --bar-shadow-up: 0 -4px 18px rgba(23, 24, 28, 0.08);
   --bar-text-shadow: none;
   /* Around the raised active tab: the tab bar's white */
