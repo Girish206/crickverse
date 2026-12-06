@@ -23,10 +23,8 @@
   box-shadow: var(--bar-shadow);
   color: var(--bar-ink);
 }
-/* Light theme: a deeper blush than the navbar's (--bar-bg), still white at
-   the very top so it runs into the phone's status strip. */
+/* Light theme: a red-tinted edge along the rose (--bar-bg). */
 :root:not([data-bs-theme="dark"]) .cv-page-header {
-  background: linear-gradient(180deg, #ffffff 0%, #fde8e6 30%, #f8d2ce 70%, #f2bfba 100%);
   border-bottom-color: rgba(166, 29, 29, 0.18);
 }
 

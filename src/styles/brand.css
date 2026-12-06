@@ -22,9 +22,9 @@
 :root {
   /* Ink and the accent */
   --brand-navy: #17181c; /* graphite */
-  --brand-accent: #a61d1d; /* deep amber: text on light, fills under white text */
-  --brand-accent-fill: #c62828; /* amber: buttons and selections */
-  --brand-accent-bright: #f26d6d; /* amber on graphite */
+  --brand-accent: #a61d1d; /* deep red: text on light, fills under white text */
+  --brand-accent-fill: #c62828; /* red: buttons and selections */
+  --brand-accent-bright: #f26d6d; /* light red on graphite */
   --brand-on-accent: #ffffff; /* text on a red fill */
 
   /* Roles from the earlier palette */
@@ -42,7 +42,7 @@
   --brand-orange-bright: var(--brand-accent-bright);
   --brand-amber-bright: #f5a3a3;
 
-  /* The amber gradient (gold → amber → burnt orange): page title icons and
+  /* The red gradient (bright → cherry → deep red): page title icons and
      the edge line of the bars. Graphite text on it. */
   --brand-gradient: linear-gradient(120deg, #d9443f 0%, #c62828 55%, #9e1b1b 100%);
   /* Graphite bars, white text on them: the public pages' top bar and the
@@ -54,23 +54,31 @@
   /* The app's bars (Navbar.css, PageHeader.css, BottomNav.css), like
      Pocket's: white with graphite contents in the light theme; dark.css
      swaps them for graphite with white contents. Each bar is white at the
-     screen edge (matching the phone's strips) and deepens to a light
-     cherry blush where it meets the page: --bar-bg for the top bar and
-     the page header, --bar-bg-center for the bottom tab bar. */
-  --bar-bg: linear-gradient(180deg, #ffffff 0%, #fff8f7 40%, #fdeeed 75%, #fbe4e2 100%);
-  --bar-bg-center: linear-gradient(0deg, #ffffff 0%, #fff8f7 40%, #fdeeed 75%, #fbe4e2 100%);
+     screen edge (matching the phone's strips) and deepens to a rose
+     blush where it meets the page: --bar-bg for the top bar and the page
+     header, --bar-bg-center for the bottom tab bar.
+     Backup, the lighter "Blush" these bars had before Rose; to go back,
+     put these values in place of the Rose ones below:
+       --bar-bg: linear-gradient(180deg, #ffffff 0%, #fff8f7 40%, #fdeeed 75%, #fbe4e2 100%);
+       --bar-bg-center: linear-gradient(0deg, #ffffff 0%, #fff8f7 40%, #fdeeed 75%, #fbe4e2 100%);
+       --bar-shadow: 0 3px 14px rgba(198, 40, 40, 0.08);
+       --bar-shadow-up: 0 -3px 14px rgba(198, 40, 40, 0.08);
+       --bar-ring: #fbe4e2;
+       --bar-art-opacity: 0.6; */
+  --bar-bg: linear-gradient(180deg, #ffffff 0%, #fde8e6 30%, #f8d2ce 70%, #f2bfba 100%);
+  --bar-bg-center: linear-gradient(0deg, #ffffff 0%, #fde8e6 30%, #f8d2ce 70%, #f2bfba 100%);
   --bar-ink: var(--brand-navy);
   --bar-ink-rgb: var(--brand-navy-rgb);
   --bar-line: rgba(var(--brand-navy-rgb), 0.08);
-  --bar-shadow: 0 3px 14px rgba(198, 40, 40, 0.08);
-  --bar-shadow-up: 0 -3px 14px rgba(198, 40, 40, 0.08);
+  --bar-shadow: 0 3px 16px rgba(198, 40, 40, 0.14);
+  --bar-shadow-up: 0 -3px 16px rgba(198, 40, 40, 0.14);
   --bar-text-shadow: none;
-  /* Around the raised active tab: the blush at the tab bar's top edge */
-  --bar-ring: #fbe4e2;
+  /* Around the raised active tab: the rose at the tab bar's top edge */
+  --bar-ring: #f2bfba;
   --bar-gold: linear-gradient(180deg, #d9443f 0%, #b02222 100%); /* "Mitra" */
   --bar-art: var(--brand-accent-fill); /* the page header's cricket scene */
-  --bar-art-opacity: 0.6;
-  /* Feature cards (profile, hero, score panels): graphite with an amber
+  --bar-art-opacity: 0.5;
+  /* Feature cards (profile, hero, score panels): graphite with a red
      glow, white text on top. */
   --brand-hero: radial-gradient(120% 150% at 100% 0%, rgba(198, 40, 40, 0.3) 0%, transparent 55%),
     linear-gradient(135deg, #2a2b31 0%, #17181c 65%);
@@ -83,9 +91,9 @@
   /* "r, g, b" triplets, for rgba(var(--brand-…-rgb), alpha) */
   --brand-navy-rgb: 23, 24, 28;
   --brand-navy-night-rgb: 15, 16, 18;
-  --brand-accent-rgb: 158, 98, 7;
-  --brand-accent-fill-rgb: 217, 144, 26;
-  --brand-accent-bright-rgb: 233, 161, 44;
+  --brand-accent-rgb: 166, 29, 29;
+  --brand-accent-fill-rgb: 198, 40, 40;
+  --brand-accent-bright-rgb: 242, 109, 109;
   --brand-crimson-rgb: 180, 35, 24;
   --brand-orange-rgb: var(--brand-accent-rgb);
   --brand-orange-deep-rgb: var(--brand-accent-rgb);
