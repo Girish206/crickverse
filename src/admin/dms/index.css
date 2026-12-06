@@ -57,14 +57,14 @@
   --theme-text-dark: var(--brand-navy);
   --muted-color: #5f6068;
   --border-color: #e3e1db;
-  --background-color: #f4f5f7;
+  --background-color: #fdf8f8;
   --theme-text-light: #ffffff;
 
   /* Surfaces, in both themes (dark.css has the charcoal ones). */
-  /* The page behind the cards: a neutral cool near-white (not a warm grey,
-     which reads yellow beside the rose bars), so the white cards sit
-     lightly on it. */
-  --adm-bg: #f4f5f7;
+  /* The page behind the cards: a bright near-white with a whisper of the
+     top bar's rose (not a grey, which looks dull beside it), so the white
+     cards sit lightly on it. */
+  --adm-bg: #fdf8f8;
   --adm-surface: #ffffff;
   --adm-raised: #faf9f6;
   --adm-glass: #ffffff;
