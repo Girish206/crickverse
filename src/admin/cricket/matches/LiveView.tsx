@@ -20,11 +20,12 @@ import { BowlingNow } from "./BowlingNow";
 import { ResultBanner } from "./result/ResultNote";
 import { ScoreHead } from "./ScoreHead";
 import { WinProbability } from "./WinProbability";
+import { FanFeed } from "./FanZone";
 
 // The read-only "Live" tab for players: the score, the ball history, who's in, then
 // commentary on the last two overs (the Overs tab has them all). The awards (top performers) wait
 // until it's over, with the result.
-export function LiveView({ match, nameOf }: { match: CricketMatch; nameOf: NameOf }) {
+export function LiveView({ match, nameOf, isPublic = false }: { match: CricketMatch; nameOf: NameOf; isPublic?: boolean }) {
   const innings = match.innings[match.innings.length - 1];
   if (match.status === "scheduled" || !innings) {
     return <div className="admin-empty-state">The match hasn't started yet.</div>;
@@ -138,7 +139,7 @@ export function LiveView({ match, nameOf }: { match: CricketMatch; nameOf: NameO
 
       <LiveBadgeWatch match={match} nameOf={nameOf} />
 
-      <Commentary match={match} nameOf={nameOf} />
+      <Commentary match={match} nameOf={nameOf} top={<FanFeed match={match} isPublic={isPublic} />} />
     </div>
   );
 }

@@ -165,6 +165,12 @@ function onHatTrick(match: CricketMatch, bowlerId: number) {
 // hat-trick ball), then the badges its players are closest to (at the crease
 // for batting ones, in the field for the rest), then feats earned in it.
 export function liveBadgeNews(match: CricketMatch, byPlayer: Record<string, CricketBadge[]>, total = 6): BadgeNews[] {
+  return pick(allLiveBadgeNews(match, byPlayer), 3, total);
+}
+
+// Every piece of live news, before liveBadgeNews keeps the best few: what the
+// unlock pop-ups (useBadgeUnlockToasts) look through, so none is missed.
+export function allLiveBadgeNews(match: CricketMatch, byPlayer: Record<string, CricketBadge[]>): BadgeNews[] {
   const innings = match.innings[match.innings.length - 1];
   if (!innings) return [];
   const lines = liveLines(match);
@@ -261,5 +267,5 @@ export function liveBadgeNews(match: CricketMatch, byPlayer: Record<string, Cric
       if (item) news.push({ playerId, item, kind: "near", text: "On a hat-trick!", progress: 2 / 3, score: 4 });
     }
   }
-  return pick(news, 3, total);
+  return news;
 }

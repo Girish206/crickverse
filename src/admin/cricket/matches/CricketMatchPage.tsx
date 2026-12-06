@@ -35,6 +35,7 @@ import { MatchHero } from "./MatchHero";
 import { BallBurst } from "./BallBurst";
 import { BallCalls } from "./BallCalls";
 import { FanZone } from "./FanZone";
+import { useBadgeUnlockToasts } from "../players/BadgeNews";
 import { HeadToHead } from "./HeadToHead";
 import { ListenSettings } from "./ListenSettings";
 import { copyOverlayLink } from "../../../public/overlayLink";
@@ -126,6 +127,8 @@ export function CricketMatchPage() {
   // The "Enter result" sheet, and what it starts on (a knockout tie: a super over).
   const [enteringResult, setEnteringResult] = useState<ResultSheetStart | null>(null);
   const nameOf = useMatchPlayerNames(match);
+  // A pop-up whenever a player unlocks a badge, whichever tab is open.
+  useBadgeUnlockToasts(match, nameOf);
   // Others follow along read-only (scorecard + ball by ball). Its
   // organisers, both captains and its scorers edit and score it; only the
   // organisers delete it, and they and the captains pick the scorers.
@@ -803,7 +806,6 @@ export function CricketMatchPage() {
                           </div>
                         )}
                         <LiveView match={match} nameOf={nameOf} />
-                        <FanZone match={match} />
                       </>
                     ) : (
                       <div className="cricket-summary">

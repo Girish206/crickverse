@@ -7,12 +7,13 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { useCricketPlayersBadges } from "../../../api/hooks/cricket/useCricketPlayers";
 import type { CricketMatch } from "../../../api/types";
 import type { NameOf } from "../stats";
-import { BadgeMedal, THEMES } from "./BadgeMedal";
-import { agoText, homeBadgeNews, liveBadgeNews, unitText, type BadgeNews } from "./badgeProgress";
+import { BadgeMedal, THEMES, type MedalSize } from "./BadgeMedal";
+import { agoText, allLiveBadgeNews, homeBadgeNews, liveBadgeNews, unitText, type BadgeNews } from "./badgeProgress";
 import "./badges.css";
 
 // What a slide says: "You need 38 more runs to reach 1,000 runs",
@@ -170,11 +171,12 @@ function BadgeDeck({ slides }: { slides: { key: string; node: ReactNode }[] }) {
 
 // A badge's medal in full colour, as on the Badges page, with a lock on it
 // until it's unlocked.
-function FullMedal({ news, size }: { news: BadgeNews; size: "md" | "lg" }) {
+function FullMedal({ news, size }: { news: BadgeNews; size: MedalSize }) {
   const { item } = news;
   return (
     <BadgeMedal
       theme={item.category.key}
+      pose={item.pose}
       metal={item.metal}
       locked={false}
       size={size}
@@ -241,6 +243,10 @@ export function HomeBadgeNews({ playerId, followedIds, nameOf }: { playerId: num
   );
 }
 
+// Everyone on either side, the impact players swapped out included.
+const matchPlayerIds = (match: CricketMatch) =>
+  match.teams.flatMap((team) => [...team.playerIds, ...(team.impactOutId ? [team.impactOutId] : [])]);
+
 // What a live match's medal says: "Girish S is 6 runs away".
 function liveLine(news: BadgeNews, who: string) {
   if (news.text.endsWith(" away")) return `${who} is ${news.text}`;
@@ -256,8 +262,7 @@ function liveLine(news: BadgeNews, who: string) {
 // it, as a running pile of medals: only the medals stacked, the top one's
 // news beside them. Swipe the medal to move it along.
 export function LiveBadgeWatch({ match, nameOf }: { match: CricketMatch; nameOf: NameOf }) {
-  const ids = match.teams.flatMap((team) => [...team.playerIds, ...(team.impactOutId ? [team.impactOutId] : [])]);
-  const { data } = useCricketPlayersBadges(ids);
+  const { data } = useCricketPlayersBadges(matchPlayerIds(match));
   const news = data ? liveBadgeNews(match, data) : [];
   const deck = useDeck(news.length);
   if (news.length === 0) return null;
@@ -308,6 +313,8 @@ export function LiveBadgeWatch({ match, nameOf }: { match: CricketMatch; nameOf:
             {top.kind === "near" ? "Almost there" : "Unlocked"}
           </span>
           <strong>{top.item.name}</strong>
+          {/* What the badge is for: "Play 5 matches", "50 to 99 runs in an innings". */}
+          <small className="cv-medal-deck-rule">{top.item.rule}</small>
           <span>{liveLine(top, nameOf(top.playerId))}</span>
           {top.kind === "near" && (
             <span className="cv-banner-bar" aria-hidden="true">
@@ -319,4 +326,67 @@ export function LiveBadgeWatch({ match, nameOf }: { match: CricketMatch; nameOf:
       <DeckDots count={news.length} index={deck.index} onShow={deck.show} />
     </section>
   );
+}
+
+const newsKey = (n: BadgeNews) => `${n.playerId}:${n.item.id}`;
+
+// A live match open on any tab: a pop-up the moment one of its players
+// unlocks a badge (a fifty, 1,000 career runs...). What's already unlocked
+// when the page opens is taken as known, so only new ones pop up; tapping
+// one opens the player's badges.
+export function useBadgeUnlockToasts(match: CricketMatch | undefined, nameOf: NameOf) {
+  const navigate = useNavigate();
+  const live = match?.status === "live";
+  const { data } = useCricketPlayersBadges(live && match ? matchPlayerIds(match) : []);
+  // Per match: null until its first look, which only takes note.
+  const seen = useRef<{ matchId: number; keys: Set<string> } | null>(null);
+
+  const show = (n: BadgeNews, id: string) => {
+    const line = slideText(n, nameOf(n.playerId), false).line.trim();
+    toast.custom(
+      (t) => (
+        <div className="cv-unlock-toast" role="status">
+          <button
+            type="button"
+            className="cv-unlock-toast-main"
+            onClick={() => {
+              toast.dismiss(t);
+              navigate(`/players/${n.playerId}?tab=badges`);
+            }}
+          >
+            <span className="cv-unlock-toast-medal">
+              <FullMedal news={n} size="xs" />
+            </span>
+            <span className="cv-unlock-toast-text">
+              <span className="cv-unlock-toast-tag">
+                <i className="fa-solid fa-award" aria-hidden="true"></i> Milestone unlocked
+              </span>
+              <strong>{n.item.name}</strong>
+              <small>{line}</small>
+            </span>
+          </button>
+          <button type="button" className="cv-unlock-toast-close" aria-label="Close" onClick={() => toast.dismiss(t)}>
+            <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+      ),
+      { id, duration: 7000, position: "top-center" },
+    );
+  };
+
+  useEffect(() => {
+    if (!live || !match || !data) return;
+    const earned = allLiveBadgeNews(match, data).filter((n) => n.kind === "earned");
+    if (seen.current?.matchId !== match.id) {
+      seen.current = { matchId: match.id, keys: new Set(earned.map(newsKey)) };
+      return;
+    }
+    const { keys } = seen.current;
+    for (const n of earned) {
+      const key = newsKey(n);
+      if (keys.has(key)) continue;
+      keys.add(key);
+      show(n, `badge-unlock:${match.id}:${key}`);
+    }
+  }, [live, match, data, nameOf, navigate]);
 }

@@ -218,10 +218,7 @@ function MatchView({ data: { match, tournament, players } }: { data: PublicMatch
               </>
             )}
             {tab === "live" && (
-              <>
-                <LiveView match={match} nameOf={nameOf} />
-                <FanZone match={match} isPublic />
-              </>
+              <LiveView match={match} nameOf={nameOf} isPublic />
             )}
             {tab === "scorecard" && <Scorecard match={match} nameOf={nameOf} />}
             {LOCKED_TABS.has(tab) && <SignInToSee label={tabs.find((t) => t.value === tab)!.label} tab={tab} />}

@@ -302,11 +302,14 @@ export function Commentary({
   nameOf,
   legalBalls = 9,
   battingTeam = null,
+  top,
 }: {
   match: CricketMatch;
   nameOf: NameOf;
   legalBalls?: number;
   battingTeam?: number | null;
+  // Pinned above the overs (the live tab's fans row); shown even before a ball.
+  top?: ReactNode;
 }) {
   const current = match.innings[match.innings.length - 1];
   if (!current) return null;
@@ -320,7 +323,7 @@ export function Commentary({
     const block = inningsCommentary(match, innings, nameOf, legalBalls, innings === current && live);
     return block ? [{ innings, block }] : [];
   });
-  if (blocks.length === 0) return null;
+  if (blocks.length === 0 && !top) return null;
   const only = blocks.length === 1 ? blocks[0].innings : null;
 
   return (
@@ -331,6 +334,7 @@ export function Commentary({
           <small> · {match.teams[only.battingTeam].name}&apos;s innings</small>
         )}
       </h2>
+      {top}
       {blocks.map(({ innings, block }, i) => {
         const summary = inningsSummary(innings, ballsPerOverOf(match));
         return (
