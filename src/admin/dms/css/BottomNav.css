@@ -15,9 +15,9 @@
     align-items: stretch;
     height: calc(62px + env(safe-area-inset-bottom));
     padding: 0 6px env(safe-area-inset-bottom);
-    /* Frosted white (light) or graphite, darkest in the centre (dark) */
+    /* Plain white (light) or graphite (dark), with a hairline along the top */
     background: var(--bar-bg-center);
-    border-top: 0;
+    border-top: 1px solid var(--bar-line);
     /* Rounded along the top, mirroring the top bar's bottom */
     border-radius: 20px 20px 0 0;
     box-shadow: var(--bar-shadow-up);
