@@ -347,7 +347,19 @@ export function CricketMatchPage() {
             className="cricket-settings-item"
             role="switch"
             aria-checked={pinnedHere}
-            onClick={() => (pinnedHere ? setPinnedMatch(null) : void pinScore(match.id))}
+            onClick={() => {
+              if (pinnedHere) {
+                setPinnedMatch(null);
+                return;
+              }
+              void pinScore(match.id).then((popped) =>
+                toast.success(
+                  popped
+                    ? "Score pinned — its window stays on top of other tabs and apps"
+                    : "Score pinned — it stays on screen across the app",
+                ),
+              );
+            }}
           >
             <i className="fa-solid fa-thumbtack" aria-hidden="true"></i>
             <span>
@@ -722,35 +734,14 @@ export function CricketMatchPage() {
                 else navigate(steps);
               }}
               actions={
-                <>
-                  {canPin && (
-                    <PageHeaderAction
-                      icon="fa-solid fa-thumbtack"
-                      label={pinnedHere ? "Unpin live score" : "Pin live score"}
-                      active={pinnedHere}
-                      onClick={() => {
-                        if (pinnedHere) {
-                          setPinnedMatch(null);
-                          return;
-                        }
-                        void pinScore(match.id).then((popped) =>
-                          toast.success(
-                            popped
-                              ? "Score pinned — its window stays on top of other tabs and apps"
-                              : "Score pinned — it stays on screen across the app",
-                          ),
-                        );
-                      }}
-                    />
-                  )}
-                  <PageHeaderAction
-                    icon={canManage ? "fa-solid fa-gear" : "fa-solid fa-share-nodes"}
-                    label={canManage ? "Match settings" : "Share match"}
-                    tour="match-settings"
-                    active={settingsOpen}
-                    onClick={openSettings}
-                  />
-                </>
+                // Pinning the score is in here too (the sheet's Pin live score).
+                <PageHeaderAction
+                  icon="fa-solid fa-gear"
+                  label={canManage ? "Match settings" : "Match options"}
+                  tour="match-settings"
+                  active={settingsOpen}
+                  onClick={openSettings}
+                />
               }
             />
             {/* While it's live the Live tab shows the score, so the card is left out. */}
@@ -856,7 +847,7 @@ export function CricketMatchPage() {
         )}
 
         {settingsOpen && !scoring && (
-          <BottomSheet title={canManage ? "Match settings" : "Match"} icon={canManage ? "fa-solid fa-gear" : "fa-solid fa-share-nodes"} onClose={closeSettings}>
+          <BottomSheet title={canManage ? "Match settings" : "Match"} icon="fa-solid fa-gear" onClose={closeSettings}>
             {matchSettings}
           </BottomSheet>
         )}

@@ -57,12 +57,31 @@
   mask-composite: intersect;
   pointer-events: none;
 }
-/* On a phone the title's space is too small for the scene: shrunk to fit,
+/* On a phone the title's space is too small for that scene: shrunk to fit,
    the bat lands on the title and its badge and the stumps crowd the
-   buttons. Left out there, so the title reads cleanly. */
+   buttons. A phone gets its own instead (page-header-phone.svg): low along
+   the bottom edge, across the whole bar, faint under the title. */
 @media (max-width: 600px) {
   .cv-page-header-title::after {
     display: none;
+  }
+  .cv-page-header::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    height: var(--cv-header-h);
+    background: var(--bar-art);
+    opacity: var(--bar-art-opacity);
+    -webkit-mask:
+      linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35) 30%, #000 62%),
+      url("./page-header-phone.svg") right bottom / 400px 100% no-repeat;
+    -webkit-mask-composite: source-in;
+    mask:
+      linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35) 30%, #000 62%),
+      url("./page-header-phone.svg") right bottom / 400px 100% no-repeat;
+    mask-composite: intersect;
+    pointer-events: none;
   }
 }
 .cv-page-header-title-row {
@@ -129,6 +148,29 @@
 .cv-page-header-btn:focus-visible {
   background: rgba(var(--bar-ink-rgb), 0.12);
   color: var(--bar-ink);
+}
+/* The plain buttons stand off the scene behind them, like the navbar's
+   (Navbar.css): solid, edged and lifted, the icons in the brand red
+   (white in the dark). */
+.cv-page-header-btn:not(.is-active):not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand-accent-fill) 40%, #fff);
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(166, 29, 29, 0.18);
+  color: var(--brand-accent);
+}
+.cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):hover,
+.cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):focus-visible {
+  background: #fdeeed;
+}
+:root[data-bs-theme="dark"] .cv-page-header-btn:not(.is-active):not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand-accent-bright) 65%, transparent);
+  background: #35262a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  color: #fff;
+}
+:root[data-bs-theme="dark"] .cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):hover,
+:root[data-bs-theme="dark"] .cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):focus-visible {
+  background: #4a3035;
 }
 .cv-page-header-btn:active {
   transform: scale(0.94);
