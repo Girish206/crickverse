@@ -1,0 +1,302 @@
+/* The super admin's dashboard (CricketDashboard.tsx): number tiles, quick
+   actions, then the sections. One column on a phone; from a laptop width
+   the sections sit in two columns, with Needs attention and New players on
+   the right. Colours come from the theme, so the dark theme needs nothing
+   of its own beyond the tints at the end. */
+
+.cdash {
+  --cdash-red: var(--brand-crimson);
+  --cdash-gold: var(--brand-amber-deep, #a16207);
+  --cdash-blue: #1d4ed8;
+  --cdash-green: var(--success);
+  --cdash-grey: var(--muted-color);
+}
+:root[data-bs-theme="dark"] .cdash {
+  --cdash-red: var(--brand-crimson-bright);
+  --cdash-gold: var(--brand-amber);
+  --cdash-blue: #7aa2f7;
+  --cdash-grey: #a3a4a9;
+}
+
+/* Number tiles */
+.cdash-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 992px) {
+  .cdash-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+.cdash-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--adm-line);
+  border-radius: 18px;
+  background: var(--adm-surface);
+  box-shadow: 0 1px 3px rgba(23, 24, 28, 0.05), 0 6px 18px rgba(166, 29, 29, 0.06);
+  min-width: 0;
+}
+.cdash-tile strong {
+  font-size: 1.65rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--theme-text-dark);
+}
+.cdash-tile-label {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--muted-color);
+}
+.cdash-tile small {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--cdash-green);
+}
+.cdash-tile.is-gold small {
+  color: var(--cdash-gold);
+}
+
+/* A tinted icon square, in the tile's or the row's colour */
+.cdash-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  color: var(--cdash-tone);
+  background: color-mix(in srgb, var(--cdash-tone) 12%, transparent);
+}
+.cdash .is-red {
+  --cdash-tone: var(--cdash-red);
+}
+.cdash .is-gold {
+  --cdash-tone: var(--cdash-gold);
+}
+.cdash .is-blue {
+  --cdash-tone: var(--cdash-blue);
+}
+.cdash .is-green {
+  --cdash-tone: var(--cdash-green);
+}
+.cdash .is-grey {
+  --cdash-tone: var(--cdash-grey);
+}
+
+/* Quick actions */
+.cdash-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cdash-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border: 1px solid var(--adm-line);
+  border-radius: 18px;
+  background: var(--adm-surface);
+  color: var(--theme-text-dark);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.cdash-action:hover {
+  background: var(--adm-hover, rgba(0, 0, 0, 0.03));
+}
+.cdash-action:active {
+  transform: scale(0.97);
+}
+.cdash-action-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-fill);
+  color: var(--on-primary, #fff);
+}
+@media (min-width: 992px) {
+  .cdash-action {
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+    font-size: var(--fs-base);
+  }
+}
+
+/* The sections */
+.cdash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "live" "attn" "next" "results" "players" "top";
+  gap: 22px;
+  align-items: start;
+}
+@media (min-width: 992px) {
+  .cdash-grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-areas:
+      "live attn"
+      "next attn"
+      "results players"
+      "top players";
+    column-gap: 24px;
+  }
+}
+.cdash-live {
+  grid-area: live;
+}
+.cdash-attn {
+  grid-area: attn;
+}
+.cdash-next {
+  grid-area: next;
+}
+.cdash-results {
+  grid-area: results;
+}
+.cdash-players {
+  grid-area: players;
+}
+.cdash-top {
+  grid-area: top;
+}
+@media (min-width: 992px) {
+  .cdash-top {
+    grid-column: 1 / -1;
+  }
+}
+.cdash-grid > * {
+  min-width: 0;
+}
+
+.cdash-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.cdash-head h2 {
+  margin: 0;
+  font-size: var(--fs-md, 1rem);
+  font-weight: 700;
+  color: var(--theme-text-dark);
+}
+
+/* A white list panel: Needs attention, New players */
+.cdash-panel {
+  border: 1px solid var(--adm-line);
+  border-radius: 18px;
+  background: var(--adm-surface);
+  box-shadow: 0 1px 3px rgba(23, 24, 28, 0.05), 0 6px 18px rgba(166, 29, 29, 0.06);
+  overflow: hidden;
+}
+.cdash-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.cdash-row + .cdash-row {
+  border-top: 1px solid var(--adm-line);
+}
+a.cdash-row:hover {
+  background: var(--adm-hover, rgba(0, 0, 0, 0.03));
+}
+.cdash-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cdash-row-text strong {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--theme-text-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cdash-row-text small,
+.cdash-when {
+  font-size: var(--fs-xs);
+  color: var(--muted-color);
+}
+.cdash-when {
+  flex: none;
+}
+.cdash-count {
+  flex: none;
+  min-width: 26px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--cdash-tone);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-align: center;
+}
+:root[data-bs-theme="dark"] .cdash-count {
+  color: #17181c;
+}
+.cdash-chevron {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--muted-color);
+}
+.cdash-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--fs-base);
+}
+.cdash-clear {
+  margin: 0;
+  padding: 16px 14px;
+  font-size: var(--fs-base);
+  color: var(--muted-color);
+}
+.cdash-clear .fa-circle-check {
+  color: var(--cdash-green);
+  margin-right: 6px;
+}
+
+/* Top performers: the This month / All time switch */
+.cdash-period {
+  flex: none;
+}
+.cdash-period button {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.cdash-more {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: var(--fs-sm);
+}
