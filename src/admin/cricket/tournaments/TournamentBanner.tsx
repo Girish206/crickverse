@@ -1,77 +1,104 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { CricketMatch, CricketTournament } from "../../../api/types";
 import { ImageViewer, viewerTrigger } from "../ImageViewer";
 import { bannerFor, logoFor } from "./tournamentArt";
-import { hasChampion, tournamentTitle } from "./TournamentCard";
-
-const shortDate = (value: string) =>
-  new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+import { dateRange, hasChampion, placeOf, tournamentTitle } from "./TournamentCard";
 
 // Completed once marked finished or its champion is decided; otherwise
-// upcoming / live / completed from the tournament's dates (UTC days).
+// upcoming / live / completed from the tournament's dates (UTC days). The
+// tone is the tournament card's pill class (cricket-tour-phase).
 function phaseOf(t: CricketTournament, matches: CricketMatch[] | undefined): { label: string; tone: string } | null {
-  if (t.finishedAt || (matches && hasChampion(t, matches, true))) return { label: "Completed", tone: "is-done" };
+  if (t.finishedAt || (matches && hasChampion(t, matches, true))) return { label: "Completed", tone: "is-completed" };
   if (!t.startDate) return null;
   const today = new Date().toISOString().slice(0, 10);
   const start = t.startDate.slice(0, 10);
   if (today < start) return { label: "Upcoming", tone: "is-upcoming" };
   // An open-ended one (no end date yet) stays live.
-  if (t.endDate && today > t.endDate.slice(0, 10)) return { label: "Completed", tone: "is-done" };
-  return { label: "Live", tone: "is-live" };
+  if (t.endDate && today > t.endDate.slice(0, 10)) return { label: "Completed", tone: "is-completed" };
+  return { label: "Live", tone: "is-ongoing" };
 }
 
-// The top of a tournament's page (under its PageHeader): cover image, a
-// floating card with the logo, name, status, dates and
-// place straddling its bottom edge. The rest of the details are on the
-// Info tab (TournamentInfo). Tournaments without a banner or logo get stock
-// art (tournamentArt.ts).
-export function TournamentBanner({ tournament: t, matches }: { tournament: CricketTournament; matches?: CricketMatch[] }) {
-  const place = [t.ground, t.city].filter(Boolean).join(", ");
-  const dates = t.startDate
-    ? `${shortDate(t.startDate)}${t.endDate && t.endDate !== t.startDate ? ` – ${shortDate(t.endDate)}` : ""}`
-    : null;
+// The top of a tournament's Profile tab, drawn like its card in the lists
+// (TournamentCard): the banner with the status pill and, on a dark strip
+// along its bottom, the logo, name and season; then dates, overs and place.
+// `actions` (edit / delete) sit on the strip's right, `children` at the
+// foot (its organisers' notes). The rest of the
+// details are under it (TournamentInfo). Tournaments without a banner or
+// logo get stock art (tournamentArt.ts).
+export function TournamentBanner({
+  tournament: t,
+  matches,
+  actions,
+  children,
+}: {
+  tournament: CricketTournament;
+  matches?: CricketMatch[];
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
+  const place = placeOf(t);
+  const dates = t.startDate ? dateRange(t.startDate, t.endDate) : null;
   const phase = phaseOf(t, matches);
   const title = tournamentTitle(t);
   // The logo or the banner, opened full size.
   const [viewing, setViewing] = useState<{ src: string; alt: string; round?: boolean } | null>(null);
 
   return (
-    <div className="cricket-th">
+    <div className="cricket-tour-card cricket-tour-hero">
       <div
-        className="cricket-th-cover is-viewable"
+        className="cricket-tour-card-banner is-viewable"
         style={{ backgroundImage: `url(${bannerFor(t)})` }}
         aria-label={`${t.name} banner`}
         {...viewerTrigger(() => setViewing({ src: bannerFor(t), alt: `${t.name} banner` }))}
-      />
+      >
+        {phase && (
+          <span className={`cricket-tour-phase ${phase.tone}`}>
+            {phase.tone === "is-ongoing" && <span className="cricket-live-dot" aria-hidden="true"></span>}
+            {phase.label}
+          </span>
+        )}
+        <div className="cricket-tour-card-strip">
+          <span
+            className="cricket-tour-badge cricket-tour-card-logo is-viewable"
+            style={{ backgroundImage: `url(${logoFor(t)})` }}
+            aria-label={`${t.name} logo`}
+            {...viewerTrigger(() => setViewing({ src: logoFor(t), alt: `${t.name} logo`, round: true }))}
+          />
+          <div className="cricket-tour-card-titles">
+            {title.season && <span className="cricket-tour-card-season">{title.name}</span>}
+            <h1 className="cricket-tour-card-name">{title.season ?? title.name}</h1>
+          </div>
+          {actions && <div className="cricket-tour-card-actions">{actions}</div>}
+        </div>
+      </div>
 
-      {/* Floating card straddling the cover's bottom edge. */}
-      <div className="cricket-th-identity">
-        <span
-          className="cricket-tour-logo is-viewable"
-          style={{ backgroundImage: `url(${logoFor(t)})` }}
-          aria-label={`${t.name} logo`}
-          {...viewerTrigger(() => setViewing({ src: logoFor(t), alt: `${t.name} logo`, round: true }))}
-        />
-        <div className="cricket-th-title">
-          {title.season && <span className="cricket-th-season">{title.name}</span>}
-          <h1>{title.season ?? title.name}</h1>
-          {(phase || dates || place) && (
-            <div className="cricket-th-meta">
-              {phase && <span className={`cricket-th-phase ${phase.tone}`}>{phase.label}</span>}
+      {(dates || t.overs || place || children) && (
+        <div className="cricket-tour-card-body">
+          {(dates || t.overs || place) && (
+            <div className="cricket-tour-card-meta">
               {dates && (
                 <span>
-                  <i className="fa-regular fa-calendar" aria-hidden="true"></i> {dates}
+                  <i className="fa-regular fa-calendar" aria-hidden="true"></i>
+                  {dates}
                 </span>
               )}
+              {t.overs ? (
+                <span>
+                  <i className="fa-solid fa-baseball" aria-hidden="true"></i>
+                  {t.overs} overs
+                </span>
+              ) : null}
               {place && (
                 <span>
-                  <i className="fa-solid fa-location-dot" aria-hidden="true"></i> {place}
+                  <i className="fa-solid fa-location-dot" aria-hidden="true"></i>
+                  {place}
                 </span>
               )}
             </div>
           )}
+          {children}
         </div>
-      </div>
+      )}
       {viewing && (
         <ImageViewer
           src={viewing.src}

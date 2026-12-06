@@ -16,8 +16,27 @@ import "../cricket.css";
 import { Loader } from "../../components/Loader";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { SwipePanels } from "../../SwipePanels";
+import { EmptyAction, EmptyState, type EmptyTone } from "../../components/EmptyState";
 
 type Filter = "all" | CricketMatchStatus;
+
+// What an empty status tab says: why nothing is there and when it fills.
+const EMPTY_COPY: Partial<Record<Filter, { icon: string; tone: EmptyTone; title: string; hint: string }>> = {
+  all: { icon: "fa-baseball-bat-ball", tone: "brand", title: "No matches yet", hint: "Scheduled matches show up here." },
+  live: {
+    icon: "fa-tower-broadcast",
+    tone: "live",
+    title: "Nothing live right now",
+    hint: "A match shows up here as soon as scoring starts.",
+  },
+  scheduled: { icon: "fa-calendar-days", tone: "info", title: "No upcoming matches", hint: "Scheduled matches will appear here." },
+  completed: {
+    icon: "fa-flag-checkered",
+    tone: "success",
+    title: "No finished matches yet",
+    hint: "Results land here once a match ends.",
+  },
+};
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
@@ -34,14 +53,11 @@ export function MatchesBoard({
   tournamentNames,
   onNew,
   footnote,
-  counts = false,
 }: {
   matches: CricketMatch[];
   tournamentNames?: Map<number, string>;
   onNew?: () => void;
   footnote?: (match: CricketMatch) => string | null;
-  // Show how many matches each tab holds (My Matches).
-  counts?: boolean;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const swipeRef = useSwipeTabs(FILTERS.map((f) => f.value), filter, setFilter);
@@ -75,17 +91,33 @@ export function MatchesBoard({
     const visible = matches
       .filter((match) => filter === "all" || match.status === filter || (filter === "completed" && match.status === "abandoned"))
       .sort(sortMatches(filter));
+    const copy = EMPTY_COPY[matches.length === 0 ? "all" : filter] ?? EMPTY_COPY.all!;
     return visible.length === 0 ? (
-      <div className="admin-empty-state">
-        {matches.length === 0 ? "No matches scheduled yet." : "No matches here."}
-        {onNew && matches.length === 0 && (
-          <div className="mt-2">
-            <Button variant="primary" onClick={onNew}>
-              + Schedule a match
-            </Button>
-          </div>
-        )}
-      </div>
+      <EmptyState
+        className="is-fill"
+        icon={copy.icon}
+        tone={copy.tone}
+        title={copy.title}
+        action={
+          matches.length === 0 ? (
+            onNew && (
+              <EmptyAction onClick={onNew} icon="fa-plus">
+                Schedule a match
+              </EmptyAction>
+            )
+          ) : (
+            <EmptyAction
+              onClick={() => setFilter("all")}
+              count={matches.length}
+              countLabel={`${matches.length} ${matches.length === 1 ? "match" : "matches"}`}
+            >
+              View all
+            </EmptyAction>
+          )
+        }
+      >
+        {copy.hint}
+      </EmptyState>
     ) : (
       <div className="cricket-match-grid">
         {visible.map((match) => (
@@ -102,18 +134,19 @@ export function MatchesBoard({
   return (
     <>
       <div className="cricket-squad-toolbar">
-        <div ref={swipeRef} className="admin-segmented cricket-tabs cricket-text-tabs" role="tablist" aria-label="Match status">
+        <div ref={swipeRef} className="cricket-status-chips" role="tablist" aria-label="Match status">
           {FILTERS.map((f) => (
             <button
               key={f.value}
               type="button"
               role="tab"
               aria-selected={filter === f.value}
-              className={filter === f.value ? "active" : ""}
+              className={`cricket-status-chip is-${f.value}${filter === f.value ? " active" : ""}`}
               onClick={() => setFilter(f.value)}
             >
+              {f.value !== "all" && <span className="cricket-status-chip-dot" aria-hidden="true" />}
               {f.label}
-              {counts && <span className="cricket-tab-count">{countOf(f.value)}</span>}
+              <span className="cricket-status-chip-count">{countOf(f.value)}</span>
             </button>
           ))}
         </div>

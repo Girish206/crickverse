@@ -49,6 +49,7 @@ import "../cricket.css";
 import { Loader } from "../../components/Loader";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { SwipePanels } from "../../SwipePanels";
+import { EmptyState } from "../../components/EmptyState";
 
 type Tab = "info" | "players" | "matches" | "leaderboard" | "stats";
 
@@ -230,6 +231,21 @@ export function CricketTeamPage() {
         }
       />
       <div className="cricket-th-sticky">
+        <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Team sections" data-tour="tabs">
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              className={tab === t.value ? "active" : ""}
+              onClick={() => setParams({ tab: t.value }, { replace: true, state: location.state })}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
         <div className="card cricket-th-card">
           <div className="cricket-th">
             <div className="cricket-th-cover" style={{ backgroundImage: `url(${bannerFor(tournament)})` }} />
@@ -259,21 +275,6 @@ export function CricketTeamPage() {
               </div>
             </div>
           </div>
-        </div>
-
-        <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Team sections" data-tour="tabs">
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.value}
-              className={tab === t.value ? "active" : ""}
-              onClick={() => setParams({ tab: t.value }, { replace: true, state: location.state })}
-            >
-              {t.label}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -311,7 +312,9 @@ export function CricketTeamPage() {
                   <div className="admin-banner mb-3">{FINISHED_NOTE}</div>
                 )}
                 {team.playerIds.length === 0 ? (
-                  <div className="admin-empty-state">No players in this team yet.</div>
+                  <EmptyState icon="fa-user-plus" title="No players yet">
+                    Players picked for this team show up here.
+                  </EmptyState>
                 ) : (
                   <ul className="cricket-roster">
                     {team.playerIds.map((playerId) => (
@@ -484,7 +487,13 @@ export function CricketTeamPage() {
 
 // Team totals as tiles, grouped into batting, bowling and fielding.
 export function TeamStatsView({ stats: t }: { stats: TeamStats }) {
-  if (t.matches === 0) return <div className="admin-empty-state">Stats appear once the team's matches are scored.</div>;
+  if (t.matches === 0) {
+    return (
+      <EmptyState icon="fa-chart-simple" tone="info" title="No stats yet">
+        Stats appear once the team's matches are scored.
+      </EmptyState>
+    );
+  }
   return <StatTiles groups={teamStatGroups(t)} />;
 }
 

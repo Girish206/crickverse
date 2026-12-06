@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../client";
+import { getPages, uniqueById } from "../../pages";
 import type {
   ApiEnvelope,
+  CricketFollow,
   CricketFollowCounts,
   CricketFollowLists,
   CricketFollowTarget,
@@ -22,8 +24,8 @@ export function useMyFollows() {
   return useQuery({
     queryKey: ["cricket-follows"],
     queryFn: async () => {
-      const { data } = await apiClient.get<ApiEnvelope<CricketMyFollows>>("/admin/cricket/follows");
-      return data.data;
+      const pages = await getPages<CricketMyFollows>("/admin/cricket/follows", {}, 500);
+      return { playerId: pages[0].playerId, follows: uniqueById(pages.flatMap((page) => page.follows)) };
     },
   });
 }
@@ -47,10 +49,16 @@ export function useFollowLists(target: CricketFollowTarget, enabled = true) {
     enabled,
     queryKey: ["cricket-follow-lists", target.kind, target.targetId, target.teamIndex],
     queryFn: async () => {
-      const { data } = await apiClient.get<ApiEnvelope<CricketFollowLists>>("/admin/cricket/follows/lists", {
-        params: targetParams(target),
-      });
-      return data.data;
+      // Paged, the API sends one list at a time.
+      const list = (name: keyof CricketFollowLists) =>
+        getPages<CricketFollow[] | CricketFollowLists>("/admin/cricket/follows/lists", { ...targetParams(target), list: name }, 500)
+          // An API from before paging sends both lists, whole.
+          .then((pages) => uniqueById(pages.flatMap((page) => (Array.isArray(page) ? page : page[name]))));
+      const [followers, following] = await Promise.all([
+        list("followers"),
+        target.kind === "player" ? list("following") : Promise.resolve([]),
+      ]);
+      return { followers, following } satisfies CricketFollowLists;
     },
   });
 }

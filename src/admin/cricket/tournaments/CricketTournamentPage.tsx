@@ -57,6 +57,8 @@ import { Loader } from "../../components/Loader";
 import { TeamMark } from "../teams/TeamMark";
 import { SwipePanels } from "../../SwipePanels";
 import { useAppText } from "../appText";
+import { EmptyState } from "../../components/EmptyState";
+import { RowActions } from "../../components/RowActions";
 
 type Tab = "info" | "teams" | "players" | "auction" | "matches" | "points" | "heroes" | "stats" | "totals";
 
@@ -434,31 +436,8 @@ export function CricketTournamentPage() {
           </>
         }
       />
-      {/* Banner + tabs: one header that stays pinned on phones. */}
+      {/* The tabs, pinned under the header. The banner is on the Profile tab. */}
       <div className="cricket-th-sticky">
-        <div className="card cricket-th-card">
-          <TournamentBanner tournament={tournament} matches={matches} />
-          {/* Its organisers see why nothing can be changed; reopening it is
-              in the settings menu. */}
-          {canManage && finished && (
-            <p className="cricket-th-note" role="status">
-              <i className="fa-solid fa-lock" aria-hidden="true"></i> Tournament completed. Reopen it from Settings to make changes.
-            </p>
-          )}
-          {canManage && championDecided && (
-            <div className="cricket-th-locked" title="The champion is decided, so no new matches or teams can be added.">
-              <i className="fa-solid fa-trophy" aria-hidden="true"></i>
-              <span>
-                <strong>Champion decided</strong>
-                <span className="visually-hidden">: no new matches or teams can be added.</span>
-              </span>
-              <button type="button" onClick={toggleFinished} disabled={updateTournament.isPending}>
-                Mark finished
-              </button>
-            </div>
-          )}
-        </div>
-  
         <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Tournament sections" data-tour="tabs">
           {tabs.map((t) => (
             <button
@@ -483,15 +462,48 @@ export function CricketTournamentPage() {
         {(tab) => (
           <>
             {tab === "info" && (
-              <ListCard>
-                <TournamentInfo tournament={tournament} matches={matches ?? []} />
-              </ListCard>
+              <>
+                <TournamentBanner
+                  tournament={tournament}
+                  matches={matches}
+                  actions={
+                    canManage && (
+                      <RowActions onEdit={() => setEditing(true)} onDelete={removeTournament} deleteLabel="Delete tournament" />
+                    )
+                  }
+                >
+                  {/* Its organisers see why nothing can be changed; reopening it is
+                      in the settings menu. */}
+                  {canManage && finished && (
+                    <p className="cricket-th-note" role="status">
+                      <i className="fa-solid fa-lock" aria-hidden="true"></i> Locked · reopen from Settings to edit
+                    </p>
+                  )}
+                  {canManage && championDecided && (
+                    <div className="cricket-th-locked" title="The champion is decided, so no new matches or teams can be added.">
+                      <i className="fa-solid fa-trophy" aria-hidden="true"></i>
+                      <span>
+                        <strong>Champion decided</strong>
+                        <span className="visually-hidden">: no new matches or teams can be added.</span>
+                      </span>
+                      <button type="button" onClick={toggleFinished} disabled={updateTournament.isPending}>
+                        Mark finished
+                      </button>
+                    </div>
+                  )}
+                </TournamentBanner>
+                <ListCard>
+                  <TournamentInfo tournament={tournament} matches={matches ?? []} />
+                </ListCard>
+              </>
             )}
 
             {tab === "teams" && !canEdit && (
               <ListCard>
                 {teamCount === 0 ? (
-                  <div className="admin-empty-state">The teams haven't been picked yet.</div>
+                  <EmptyState icon="fa-people-group" title="No teams yet">
+                    The teams haven't been picked yet.
+                  </EmptyState>
                 ) : (
                   <TeamCards tournament={tournament} matches={matches ?? []} />
                 )}
@@ -502,9 +514,11 @@ export function CricketTournamentPage() {
               <>
               <ListCard>
                 {teamCount === 0 ? (
-                  <div className="admin-empty-state">
-                    {canAdd ? "No teams yet — create them automatically or add them by hand below." : "No teams yet."}
-                  </div>
+                  <EmptyState icon="fa-people-group" title="No teams yet">
+                    {canAdd
+                      ? "Create them automatically or add them by hand below."
+                      : "Teams added to this tournament show up here."}
+                  </EmptyState>
                 ) : (
                   <>
                     {teamsOutdated && (

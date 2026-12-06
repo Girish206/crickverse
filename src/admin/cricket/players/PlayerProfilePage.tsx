@@ -14,6 +14,7 @@ import { BadgeShelf } from "./BadgeShelf";
 import { CricketPlayerProfile, PlayerHero } from "./CricketPlayerProfile";
 import { PlayerInsights } from "./PlayerInsights";
 import "../cricket.css";
+import { EmptyState } from "../../components/EmptyState";
 
 type Tab = "stats" | "matches" | "tournaments" | "insights" | "badges";
 
@@ -47,7 +48,9 @@ export function PlayerProfilePage() {
       <>
         <PageHeader title="Player" />
         <ListCard title="">
-          <div className="admin-empty-state">This player couldn't be found.</div>
+          <EmptyState icon="fa-user-slash" tone="neutral" title="Player not found">
+            They may have been removed, or the link is wrong.
+          </EmptyState>
         </ListCard>
       </>
     );
@@ -122,12 +125,13 @@ export function PlayerProfileView({
             )}
             {tab === "matches" &&
               (matches.length === 0 ? (
-                <div className="admin-empty-state">No matches yet.</div>
+                <EmptyState icon="fa-baseball-bat-ball" title="No matches yet">
+                  Matches this player plays in show up here.
+                </EmptyState>
               ) : (
                 <MatchesBoard
                   matches={matches}
                   tournamentNames={tournamentNames}
-                  counts
                   footnote={(match) => {
                     const line = playerLine(match, player.id);
                     return line ? `${player.name}: ${line}` : null;

@@ -5,6 +5,7 @@ import { PlayerCard } from "../players/PlayerCard";
 import type { NameOf } from "../stats";
 import { TeamRoleChips } from "../tournaments/TeamRoleChips";
 import { SearchField } from "../SearchField";
+import { EmptyState } from "../../components/EmptyState";
 
 export interface SquadGroup {
   label: string;
@@ -88,9 +89,15 @@ export function SquadChecklist({
         <SearchField label="Search players" value={search} onChange={setSearch} />
       )}
       {shown.length === 0 ? (
-        <div className="admin-empty-state">
-          {total === 0 ? "No players yet — add them by mobile number above." : `No one matches "${search}".`}
-        </div>
+        total === 0 ? (
+          <EmptyState icon="fa-user-plus" title="No players yet" compact>
+            Add them by mobile number above.
+          </EmptyState>
+        ) : (
+          <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found" compact>
+            No one matches "{search}".
+          </EmptyState>
+        )
       ) : (
         shown.map((group) => {
           // Covers whoever the search is showing.

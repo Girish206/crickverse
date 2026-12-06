@@ -18,6 +18,7 @@ import "../admin.css";
 import "./cricket.css";
 import { useSwipeTabs } from "../useSwipeTabs";
 import { SwipePanels } from "../SwipePanels";
+import { EmptyState } from "../components/EmptyState";
 
 type Kind = "all" | "tournament" | "team" | "player";
 
@@ -265,16 +266,15 @@ function SearchResults({ onDone }: { onDone: () => void }) {
             (shows("team") ? teamItems.length : 0) +
             (shows("player") ? playerItems.length : 0);
           return !term ? (
-            <div className="admin-empty-state">
-              <span className="cricket-search-empty-icon">
-                <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-              </span>
+            <EmptyState icon="fa-magnifying-glass" title="Search RunMitra">
               Find any tournament, team or player by name.
-            </div>
+            </EmptyState>
           ) : loading ? (
             <Loader />
           ) : !total ? (
-            <div className="admin-empty-state">Nothing matches “{search.trim()}”.</div>
+            <EmptyState icon="fa-magnifying-glass" tone="neutral" title="No results">
+              Nothing matches “{search.trim()}”. Check the spelling or try a shorter name.
+            </EmptyState>
           ) : (
             <>
               {shows("tournament") && (

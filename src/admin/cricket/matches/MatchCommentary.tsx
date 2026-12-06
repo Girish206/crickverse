@@ -3,6 +3,7 @@ import type { CricketMatch } from "../../../api/types";
 import { PillSelect } from "../PillSelect";
 import type { NameOf } from "../stats";
 import { Commentary } from "./Commentary";
+import { EmptyState } from "../../components/EmptyState";
 
 // The "Commentary" tab: every ball of the match, newest first, or only the
 // innings one side batted in.
@@ -24,9 +25,15 @@ export function MatchCommentary({ match, nameOf }: { match: CricketMatch; nameOf
       {hasBalls ? (
         <Commentary match={match} nameOf={nameOf} legalBalls={Infinity} battingTeam={team} />
       ) : (
-        <div className="admin-empty-state">
-          {team === null ? "Commentary appears once the first ball is bowled." : `${match.teams[team].name} haven't batted yet.`}
-        </div>
+        <EmptyState
+          icon="fa-microphone"
+          tone="info"
+          title={team === null ? "No commentary yet" : `${match.teams[team].name} haven't batted yet`}
+        >
+          {team === null
+            ? "Commentary appears once the first ball is bowled."
+            : "Their ball-by-ball commentary shows here once they bat."}
+        </EmptyState>
       )}
     </div>
   );

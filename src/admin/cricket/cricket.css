@@ -1597,32 +1597,155 @@
   font-size: var(--fs-base);
   color: var(--theme-text-dark);
 }
-/* A decided match: the footer becomes a strip in the brand gradient along
-   the bottom of the card (like the page title icons), graphite text on it. */
-.cricket-hero-foot.is-won {
-  margin: 0 -16px -14px;
-  padding: 11px 16px 12px;
-  border-top: 0;
-  border-bottom-left-radius: inherit;
-  border-bottom-right-radius: inherit;
-  /* Spreads out from the centre: deeper amber under the text, lightening to gold at the ends. */
-  background: linear-gradient(90deg, #f5a3a3 0%, #d9443f 18%, #c62828 36%, #9e1b1b 50%, #c62828 64%, #d9443f 82%, #f5a3a3 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-.cricket-hero-foot.is-won .cricket-hero-headline {
-  color: var(--on-primary);
-}
 .cricket-hero-headline.is-result i {
   margin-right: 6px;
   color: var(--brand-amber-deep);
 }
-.cricket-hero-foot.is-won .cricket-hero-headline.is-result i {
-  color: var(--on-primary);
+
+/* ----- The card as a stage, like a badge's (players/badges.css
+   .cv-viewer-stage): red light falling from the top, faint rays out from
+   the VS, a glow breathing behind it. The VS is a small medal, the winner's
+   badge wears a bronze ring, and the result sits under them as a line of
+   text behind a bronze crown. */
+.cricket-hero:not(.is-scheduled) {
+  --stage: var(--brand-accent-fill);
+  /* The medal's gap and the crown, following the theme. */
+  --medal-gap: var(--adm-surface);
+  --ribbon-crown: #b8763f;
+  /* The light card: warm ivory under a soft red light, faint rays, a gentle
+     lift; the dark one turns each of these up. */
+  --stage-light: 12%;
+  --stage-wash: #fff8f4;
+  --stage-edge: color-mix(in srgb, #b8763f 22%, var(--adm-line));
+  --stage-glow: 16%;
+  --stage-shadow: 0 1px 2px rgba(23, 24, 28, 0.04), 0 10px 26px rgba(166, 29, 29, 0.08);
+  --rays: 3.5%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  gap: 14px;
+  padding: 18px 16px 16px;
+  border: 1px solid var(--stage-edge) !important;
+  box-shadow: var(--stage-shadow);
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--stage) var(--stage-light), transparent), transparent 70%),
+    linear-gradient(180deg, var(--stage-wash), var(--adm-surface) 85%) !important;
 }
-/* Dark theme: the same amber strip, a touch deeper. */
-:root[data-bs-theme="dark"] .cricket-hero-foot.is-won {
-  background: linear-gradient(90deg, #d9443f 0%, #c62828 32%, #b02222 50%, #c62828 68%, #d9443f 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+:root[data-bs-theme="dark"] .cricket-hero:not(.is-scheduled) {
+  --stage: var(--brand-accent-bright);
+  --ribbon-crown: #f0c08a;
+  --stage-light: 22%;
+  --stage-wash: color-mix(in srgb, var(--brand-accent-bright) 8%, var(--adm-surface));
+  --stage-edge: color-mix(in srgb, var(--brand-accent-bright) 18%, var(--adm-line));
+  --stage-glow: 30%;
+  --stage-shadow: none;
+  --rays: 7%;
+}
+/* The rays, out from the VS. */
+.cricket-hero:not(.is-scheduled)::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: -60%;
+  background: repeating-conic-gradient(from 0deg at 50% 42%, color-mix(in srgb, var(--stage) var(--rays), transparent) 0 6deg, transparent 6deg 18deg);
+  pointer-events: none;
+}
+/* The glow behind the VS, breathing. */
+.cricket-hero:not(.is-scheduled)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 42%;
+  left: 50%;
+  width: 220px;
+  height: 220px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--stage) var(--stage-glow), transparent), transparent 65%);
+  animation: cricket-hero-glow 3s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes cricket-hero-glow {
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cricket-hero:not(.is-scheduled)::after {
+    animation: none;
+  }
+}
+
+/* The VS as a small medal: red face, a gap in the card's colour, bronze ring. */
+.cricket-hero:not(.is-scheduled) .cricket-hero-vs {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #e0524c, #b02222 70%);
+  box-shadow:
+    0 0 0 2px var(--medal-gap),
+    0 0 0 4px #c98a55,
+    0 4px 12px rgba(166, 29, 29, 0.3);
+  color: #fff;
+  font-family: var(--cv-display);
+  font-size: var(--fs-2xs);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* Bigger badges, the scores in the display face. */
+.cricket-hero:not(.is-scheduled) .cricket-hero-badge {
+  width: 46px;
+  height: 46px;
+  box-shadow: 0 0 0 2px var(--adm-surface), 0 0 0 3px var(--adm-line), 0 3px 8px rgba(0, 0, 0, 0.12);
+}
+.cricket-hero:not(.is-scheduled) .cricket-hero-score {
+  font-family: var(--cv-display);
+  font-size: calc(var(--fs-xl) * 1.15);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+/* The winner: a bronze ring round the badge, a crown over it. */
+.cricket-hero-row.is-won .cricket-hero-badge {
+  position: relative;
+  box-shadow:
+    0 0 0 2px var(--adm-surface),
+    0 0 0 4.5px #c98a55,
+    0 4px 14px rgba(185, 118, 63, 0.45);
+}
+.cricket-hero-row.is-won .cricket-hero-name::after {
+  content: "521"; /* fa-crown */
+  flex: none;
+  font-family: "Font Awesome 7 Free", "Font Awesome 6 Free";
+  font-weight: 900;
+  font-size: var(--fs-2xs);
+  color: var(--ribbon-crown, #c98a55);
+}
+
+/* The result under the scores: plain text in the display face, the crown
+   in bronze before it. */
+.cricket-hero:not(.is-scheduled) .cricket-hero-foot {
+  padding-top: 0;
+  border-top: 0;
+}
+.cricket-hero-foot.is-won .cricket-hero-headline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  color: var(--adm-text);
+  font-family: var(--cv-display);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.cricket-hero-foot.is-won .cricket-hero-headline.is-result i {
+  margin-right: 0;
+  color: var(--ribbon-crown);
 }
 /* A tie or no result. */
 .cricket-hero-headline.is-level,
@@ -1745,9 +1868,19 @@
     gap: 10px;
     border-radius: var(--radius-md) !important;
   }
-  .cricket-hero-foot.is-won {
-    margin: 0 -12px -12px;
-    padding: 10px 12px 11px;
+  .cricket-hero:not(.is-scheduled) {
+    padding: 14px 12px 12px;
+  }
+  .cricket-hero:not(.is-scheduled) .cricket-hero-badge {
+    width: 36px;
+    height: 36px;
+  }
+  .cricket-hero:not(.is-scheduled) .cricket-hero-vs {
+    width: 32px;
+    height: 32px;
+  }
+  .cricket-hero:not(.is-scheduled) .cricket-hero-score {
+    font-size: var(--fs-xl);
   }
   .cricket-hero-row {
     gap: 8px;
@@ -2777,8 +2910,8 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
    straddling its bottom edge. The slim stats strip is used on its Info tab.
    Own "cricket-th-" prefix: the match page owns "cricket-hero-". */
 .cricket-th-card {
-  --th-logo: 46px;
-  --th-overlap: 34px;
+  --th-logo: 42px;
+  --th-overlap: 24px;
   --th-gutter: 12px;
   padding: 0;
   overflow: hidden;
@@ -2786,7 +2919,7 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 }
 .cricket-th-cover {
   position: relative;
-  height: 104px;
+  height: 64px;
   background: center / cover no-repeat;
 }
 /* Darkens the top so the glass buttons read on any image. */
@@ -2798,7 +2931,7 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   pointer-events: none;
 }
 .cricket-th-cover.is-empty {
-  height: 72px;
+  height: 48px;
   background: var(--hero-fill);
 }
 
@@ -2811,7 +2944,7 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   align-items: center;
   gap: 10px;
   margin: calc(var(--th-overlap) * -1) var(--th-gutter) 0;
-  padding: 9px 10px;
+  padding: 7px 10px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--adm-surface, #fff);
@@ -2864,10 +2997,13 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 }
 /* A finished tournament's plain note under the banner. */
 .cricket-th-note {
-  margin: 0 var(--th-gutter, 12px) var(--th-gutter, 12px);
-  padding-top: 8px;
-  font-size: var(--fs-xs);
+  margin: 0 var(--th-gutter, 12px) 8px;
+  padding-top: 6px;
+  font-size: var(--fs-2xs);
   color: var(--muted-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cricket-th-note i {
   margin-right: 4px;
@@ -2885,15 +3021,6 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 }
 .cricket-th-locked button:disabled {
   opacity: 0.5;
-}
-/* A season's tournament name, small above the season's own, in the page
-   header. */
-.cricket-th-season {
-  display: block;
-  margin-bottom: 1px;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  color: var(--primary);
 }
 .cricket-th-title h1 {
   margin: 0;
@@ -2923,36 +3050,6 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 }
 .cricket-th-meta i {
   color: var(--primary);
-}
-.cricket-th-phase {
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: var(--fs-3xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.cricket-th-phase::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.cricket-th-phase.is-upcoming {
-  background: rgba(var(--secondary-rgb), 0.18);
-  color: var(--brand-amber-deep);
-}
-.cricket-th-phase.is-live {
-  background: rgba(var(--danger-rgb), 0.1);
-  color: var(--danger);
-}
-.cricket-th-phase.is-live::before {
-  animation: cricket-th-pulse 1.4s ease-in-out infinite;
-}
-.cricket-th-phase.is-done {
-  background: rgba(106, 107, 114, 0.15);
-  color: #4d4e56;
 }
 @keyframes cricket-th-pulse {
   50% {
@@ -3008,15 +3105,15 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 /* Tablet and desktop: taller cover, bigger card, details in one row. */
 @media (min-width: 768px) {
   .cricket-th-card {
-    --th-logo: 56px;
-    --th-overlap: 40px;
+    --th-logo: 52px;
+    --th-overlap: 30px;
     --th-gutter: 16px;
   }
   .cricket-th-cover {
-    height: 132px;
+    height: 96px;
   }
   .cricket-th-cover.is-empty {
-    height: 84px;
+    height: 60px;
   }
   .cricket-th-identity {
     gap: 14px;
@@ -3037,9 +3134,6 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 }
 
 /* Dark theme: lighter tints of the same tones. */
-:root[data-bs-theme="dark"] .cricket-th-phase.is-upcoming { color: var(--brand-amber-bright); }
-:root[data-bs-theme="dark"] .cricket-th-phase.is-live { color: var(--danger); }
-:root[data-bs-theme="dark"] .cricket-th-phase.is-done { color: var(--adm-text-2); }
 :root[data-bs-theme="dark"] .cricket-th-identity {
   border-color: var(--adm-line);
   box-shadow: var(--shadow-card);
@@ -4003,8 +4097,8 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 /* Tighter match screens: tabs, info, awards, recent overs */
 /* Match and tournament tabs: a solid bar that sticks under the fixed
    PageHeader while the page scrolls. */
-/* The tournament and team pages' banner + tabs wrapper steps aside so the
-   tabs stick on their own and the banner scrolls away. */
+/* The tournament and team pages' tabs + banner wrapper steps aside so the
+   tabs stick on their own and the banner under them scrolls away. */
 .cricket-th-sticky {
   display: contents;
 }
@@ -4012,25 +4106,32 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   position: sticky;
   top: calc(var(--cv-header-h) + env(safe-area-inset-top));
   z-index: 30;
-  /* Sits closer to the banner above and the content below than the
-     page's usual section gap. */
+  /* Sits closer to what's above and below than the page's usual section
+     gap. Coloured like the PageHeader (PageHeader.css): red in the light,
+     maroon in the dark. */
   margin: -6px 0;
   padding: 0 4px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--cv-header-line);
   border-radius: var(--radius-md);
-  background: var(--adm-surface, #fff);
-  box-shadow: var(--shadow-card);
-}
-.cricket-match-tabs button.active::after {
-  bottom: 0;
-}
-:root[data-bs-theme="dark"] .cricket-match-tabs {
-  border-color: var(--adm-line);
+  background: var(--cv-header-bg);
   box-shadow: var(--shadow-card);
 }
 .cricket-match-tabs button {
   padding: 8px 12px;
   font-size: var(--fs-base);
+  color: var(--cv-tab-ink);
+}
+.cricket-match-tabs button:hover {
+  color: var(--cv-tab-ink-hover);
+}
+.cricket-match-tabs button.active {
+  color: #fff;
+}
+.cricket-match-tabs button.active::after {
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  background: var(--cv-tab-bar);
 }
 .cricket-info-title {
   margin-bottom: 6px;
@@ -4067,15 +4168,6 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   .cricket-over-card-runs {
     width: 40px;
   }
-  /* The banner sits flush under the PageHeader across the full width
-     (cancelling the page's 11px top padding and 6px side gutter) and
-     scrolls away; the tabs stay pinned under the header. */
-  .cricket-th-sticky > .cricket-th-card {
-    margin: -11px -6px 0;
-    border: 0;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-  }
   /* Tab bar runs edge to edge, cancelling the 6px cricket page gutter. */
   .cricket-match-tabs {
     margin: -5px -6px;
@@ -4084,11 +4176,14 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
     border-right: 0;
     border-radius: 0;
   }
-  /* Straight under the header (no score card above it while live), it
-     sits flush against it too, cancelling the page's 11px top padding. */
-  .cv-page-header + .cricket-match-tabs {
+  /* Straight under the header (the tournament and team pages; a match
+     with no score card above it), it sits flush against it, cancelling the
+     page's 11px top padding, so the two read as one bar. */
+  .cv-page-header + .cricket-match-tabs,
+  .cv-page-header + .cricket-th-sticky > .cricket-match-tabs:first-child {
     margin-top: -11px;
     border-top: 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   }
   .cricket-match-tabs button {
     padding: 8px 10px;
@@ -6968,7 +7063,8 @@ span.cricket-slot-photo {
 .cricket-add-player + .cricket-list-search,
 .cricket-add-player + .cricket-squad-toolbar,
 .cricket-add-player + .cricket-player-card-group,
-.cricket-add-player + .admin-empty-state {
+.cricket-add-player + .admin-empty-state,
+.cricket-add-player + .app-empty {
   margin-top: 14px;
 }
 
@@ -8162,12 +8258,6 @@ tbody tr:first-child .cricket-standings-rank {
 /* !important to beat the underline fields' own padding (InputComp.css). */
 .cricket-search-field input.form-control {
   padding-left: 36px !important;
-}
-.cricket-search-empty-icon {
-  display: block;
-  margin-bottom: 8px;
-  font-size: var(--fs-xl);
-  opacity: 0.5;
 }
 .cricket-search-kinds {
   margin-bottom: 14px;

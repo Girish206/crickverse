@@ -1,0 +1,210 @@
+/* EmptyState: a page or section with nothing in it yet. A small cricket
+   scene in its tone, the status icon as a badge on it; one outlined red
+   pill leads the way on. */
+.app-empty {
+  --empty-tone: var(--primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 28px 16px;
+  text-align: center;
+}
+/* An empty tab on an inner screen (a tournament's or team's Matches):
+   fills the rest of the screen under its header, tabs and status chips,
+   with the message in the middle. */
+.is-subpage .app-empty.is-fill {
+  justify-content: center;
+  min-height: calc(100dvh - var(--cv-header-h) - env(safe-area-inset-top) - 190px);
+}
+.app-empty.is-live { --empty-tone: var(--danger-fill, #c62828); }
+.app-empty.is-info { --empty-tone: #2563eb; }
+.app-empty.is-success { --empty-tone: var(--success); }
+.app-empty.is-warning { --empty-tone: var(--warning); }
+.app-empty.is-neutral { --empty-tone: var(--muted-color); }
+:root[data-bs-theme="dark"] .app-empty.is-info { --empty-tone: #60a5fa; }
+
+/* The cricket scene. Wood, pitch and ball keep their own colours; the
+   ground, grip and sparkles follow the tone. */
+.app-empty-art {
+  --ae-wood: #dcaa62;
+  --ae-wood-dark: #b07a35;
+  --ae-pitch: #ece1c8;
+  --ae-ball: #c62828;
+  position: relative;
+  width: 160px;
+  max-width: 100%;
+  aspect-ratio: 220 / 130;
+  margin-bottom: 6px;
+}
+:root[data-bs-theme="dark"] .app-empty-art {
+  --ae-wood: #c9965a;
+  --ae-wood-dark: #8f6230;
+  --ae-pitch: #4a4337;
+  --ae-ball: #e05555;
+}
+.app-empty-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.app-empty-art .ae-ground { fill: color-mix(in srgb, var(--empty-tone) 9%, transparent); }
+.app-empty-art .ae-ground-in { fill: color-mix(in srgb, var(--empty-tone) 7%, transparent); }
+.app-empty-art .ae-pitch { fill: var(--ae-pitch); }
+.app-empty-art .ae-crease { fill: none; stroke: #fff; stroke-width: 1.4; stroke-linecap: round; opacity: 0.85; }
+.app-empty-art .ae-shadow { fill: rgba(0, 0, 0, 0.12); }
+.app-empty-art .ae-wood { fill: var(--ae-wood); }
+.app-empty-art rect.ae-wood-dark { fill: var(--ae-wood-dark); }
+.app-empty-art path.ae-wood-dark { fill: none; stroke: var(--ae-wood-dark); stroke-linecap: round; opacity: 0.55; }
+.app-empty-art .ae-grip { fill: var(--empty-tone); }
+.app-empty-art .ae-grip-line { fill: none; stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.2; }
+.app-empty-art .ae-spark { fill: color-mix(in srgb, var(--empty-tone) 55%, transparent); }
+.app-empty-art .ae-trail {
+  fill: none;
+  stroke: color-mix(in srgb, var(--empty-tone) 40%, transparent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.app-empty-art .ae-ball-body { fill: var(--ae-ball); }
+.app-empty-art .ae-seam { fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 1.1; stroke-dasharray: 1.6 1.8; }
+.app-empty-art .ae-ball-shine { fill: rgba(255, 255, 255, 0.35); }
+.app-empty-art .ae-ball {
+  animation: ae-bob 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.app-empty-art .ae-ball-shadow {
+  animation: ae-shadow 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes ae-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(40deg); }
+}
+@keyframes ae-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  50% { transform: scaleX(0.75); opacity: 0.6; }
+}
+/* The status icon, pinned to the scene. */
+.app-empty-badge {
+  position: absolute;
+  top: 4%;
+  left: 6%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--empty-tone);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--empty-tone) 16%, transparent),
+    0 4px 10px color-mix(in srgb, var(--empty-tone) 30%, transparent);
+  color: #fff;
+  font-size: 13px;
+}
+.app-empty.is-neutral .app-empty-badge {
+  background: color-mix(in srgb, var(--muted-color) 85%, transparent);
+}
+.app-empty-title {
+  margin: 0;
+  color: var(--theme-text-dark);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.app-empty-hint {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--muted-color);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.app-empty-hint a {
+  color: var(--primary);
+  font-weight: 600;
+}
+.app-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.app-empty-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1px solid var(--primary-fill);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.app-empty-action:hover,
+.app-empty-action:focus-visible {
+  background: var(--primary-fill);
+  color: var(--on-primary);
+}
+.app-empty-action i {
+  font-size: 0.85em;
+}
+.app-empty-count {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(var(--primary-rgb), 0.1);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-align: center;
+}
+.app-empty-action:hover .app-empty-count,
+.app-empty-action:focus-visible .app-empty-count {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* In a sheet, picker or small panel: a smaller scene, less room. */
+.app-empty.is-compact {
+  gap: 4px;
+  max-width: none;
+  padding: 16px 12px;
+}
+.app-empty.is-compact .app-empty-art {
+  width: 120px;
+  margin-bottom: 2px;
+}
+.app-empty.is-compact .app-empty-badge {
+  width: 24px;
+  height: 24px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--empty-tone) 16%, transparent);
+  font-size: 10px;
+}
+.app-empty.is-compact .app-empty-title {
+  font-size: 0.9375rem;
+}
+.app-empty.is-compact .app-empty-actions {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-empty-art .ae-ball,
+  .app-empty-art .ae-ball-shadow {
+    animation: none;
+  }
+}
+
+@media (max-width: 575px) {
+  .app-empty {
+    padding: 20px 12px;
+  }
+}

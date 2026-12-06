@@ -17,7 +17,8 @@ import {
   type NameOf,
 } from "../stats";
 import { NoPlayNote } from "./result/ResultNote";
-import "./analysis.css";
+import "./analysis.css";
+import { EmptyState } from "../../components/EmptyState";
 
 // When scrollEndKey changes (say, the ball count), the row jumps to its end;
 // a viewer who has scrolled back isn't moved until then.
@@ -82,7 +83,13 @@ export function Scorecard({ match, nameOf }: { match: CricketMatch; nameOf: Name
   if (!match.innings.some((innings) => innings.balls.length > 0) && match.resultMethod) {
     return <NoPlayNote match={match} />;
   }
-  if (match.innings.length === 0) return <div className="admin-empty-state">The match hasn't started yet.</div>;
+  if (match.innings.length === 0) {
+    return (
+      <EmptyState icon="fa-hourglass-half" tone="info" title="The match hasn't started yet">
+        The scorecard fills in ball by ball once it begins.
+      </EmptyState>
+    );
+  }
   const toggle = (index: number) =>
     setOpen((current) => {
       const next = new Set(current);
@@ -257,7 +264,13 @@ export function BallByBall({ match, nameOf }: { match: CricketMatch; nameOf: Nam
   // A side (0 or 1), both, or until one's picked the side batting last.
   const [picked, setPicked] = useState<number | "both" | null>(null);
   if (bowled.length === 0) {
-    return match.resultMethod ? <NoPlayNote match={match} /> : <div className="admin-empty-state">No balls bowled yet.</div>;
+    return match.resultMethod ? (
+      <NoPlayNote match={match} />
+    ) : (
+      <EmptyState icon="fa-baseball" tone="info" title="No balls bowled yet">
+        Overs show up here as they're bowled.
+      </EmptyState>
+    );
   }
   const side = picked ?? bowled[bowled.length - 1].battingTeam;
   // Newest first; a super over gives each side a second innings.

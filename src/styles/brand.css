@@ -105,3 +105,27 @@
   --warning-rgb: 180, 83, 11;
   --warning-fill: #b4530b;
 }
+
+/* The coloured bars: the main navbar (Navbar.css), the inner screens'
+   PageHeader (PageHeader.css) and the tabs pinned under it (cricket.css).
+   Bright red in the light, deep maroon in the dark. */
+:root {
+  --cv-header-bg: linear-gradient(135deg, #d83b36, #cc322e);
+  /* One flat shade of it, under what must hide the art (the header's
+     buttons). */
+  --cv-header-solid: #cf342f;
+  --cv-header-line: rgba(255, 255, 255, 0.14);
+  --cv-header-eyebrow: #ffd2cd;
+  --cv-tab-ink: #ffd0cb;
+  --cv-tab-ink-hover: #ffe6e3;
+  --cv-tab-bar: #fff;
+}
+:root[data-bs-theme="dark"] {
+  --cv-header-bg: linear-gradient(90deg, #5c1d22, #3e1418);
+  --cv-header-solid: #4a181c;
+  --cv-header-line: rgba(255, 255, 255, 0.1);
+  --cv-header-eyebrow: #e3cdcf;
+  --cv-tab-ink: #d9bfc2;
+  --cv-tab-ink-hover: #f1e2e3;
+  --cv-tab-bar: var(--brand-accent-bright);
+}

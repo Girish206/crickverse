@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../client";
+import { getAllRows } from "../../pages";
 import { isAxiosError } from "axios";
 import { followLive } from "./followLive";
 import { holdMatch, REFS, wholeMatches } from "./matchLists";
@@ -56,10 +57,12 @@ export interface CricketMatchInput {
 export type CricketBallInput = Omit<CricketBall, "batterId" | "nonStrikerId" | "bowlerId">;
 
 async function fetchMatches(tournamentId?: number | "none") {
-  const { data } = await apiClient.get<ApiEnvelope<ListedMatch[]>>("/admin/cricket/matches", {
-    params: { ...REFS, ...(tournamentId ? { tournamentId } : {}) },
-  });
-  return (await wholeMatches([data.data]))[0];
+  const refs = await getAllRows<ListedMatch>(
+    "/admin/cricket/matches",
+    { ...REFS, ...(tournamentId ? { tournamentId } : {}) },
+    1000,
+  );
+  return (await wholeMatches([refs]))[0];
 }
 
 // All matches, or one tournament's.

@@ -19,6 +19,7 @@ import { Loader } from "../../components/Loader";
 import { TeamMark } from "../teams/TeamMark";
 import { useSwipeTabs, type SwipeRef } from "../../useSwipeTabs";
 import { SwipePanels } from "../../SwipePanels";
+import { EmptyState } from "../../components/EmptyState";
 
 // What they follow, by kind, then who follows them. Finding new things to
 // follow is the global search's job.
@@ -123,9 +124,9 @@ export function FollowingPage() {
   if (myId === null) {
     return (
       <ListCard {...FOLLOWING_TITLE}>
-        <div className="admin-empty-state">
-          Your account isn't linked to a player yet, so you can't follow anyone. Check the mobile number in My Profile.
-        </div>
+        <EmptyState icon="fa-link-slash" tone="warning" title="Your account isn't linked to a player yet">
+          You can't follow anyone until it is. Check the mobile number in My Profile.
+        </EmptyState>
       </ListCard>
     );
   }
@@ -191,10 +192,17 @@ export function FollowingPage() {
 
   // One list per tab, so a swipe brings the next one in beside it.
   const listFor = (kind: Tab) => {
+    const what = TABS.find((t) => t.value === kind)!.label.toLowerCase();
     const empty =
-      kind === "followers"
-        ? "No one follows you yet."
-        : `You don't follow any ${TABS.find((t) => t.value === kind)!.label.toLowerCase()} yet — search for them from the top bar.`;
+      kind === "followers" ? (
+        <EmptyState icon="fa-user-group" tone="neutral" title="No followers yet">
+          When someone follows you, they show up here.
+        </EmptyState>
+      ) : (
+        <EmptyState icon="fa-heart" title={`You don't follow any ${what} yet`}>
+          Search for them from the top bar and tap Follow.
+        </EmptyState>
+      );
 
     let list: ReactNode;
     if (kind === "tournament") {
@@ -234,7 +242,16 @@ export function FollowingPage() {
     } else {
       list = !lists ? <Loader /> : followerItems.length ? playerGrid(followerItems) : null;
     }
-    return list ?? <div className="admin-empty-state">{term ? "Nothing matches your search." : empty}</div>;
+    return (
+      list ??
+      (term ? (
+        <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found">
+          Nothing matches your search.
+        </EmptyState>
+      ) : (
+        empty
+      ))
+    );
   };
 
   return (

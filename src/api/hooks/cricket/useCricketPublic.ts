@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { apiClient } from "../../client";
+import { getPages, uniqueById } from "../../pages";
 import { followLive } from "./followLive";
 import { REFS, wholePublicMatches } from "./matchLists";
 import type { ListedMatch } from "./matchStore";
@@ -89,11 +90,18 @@ export function usePublicTournament(id: number) {
     enabled: Number.isFinite(id) && id > 0,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const { data } = await apiClient.get<ApiEnvelope<Omit<PublicTournamentData, "matches"> & { matches: ListedMatch[] }>>(
+      // The matches come a page at a time, with the players of each page.
+      const pages = await getPages<Omit<PublicTournamentData, "matches"> & { matches: ListedMatch[] }>(
         `/admin/cricket/public/tournaments/${id}`,
-        { params: REFS },
+        REFS,
+        1000,
       );
-      return { ...data.data, matches: await wholePublicMatches(id, data.data.matches) };
+      const matches = uniqueById(pages.flatMap((page) => page.matches));
+      return {
+        ...pages[0],
+        players: uniqueById(pages.flatMap((page) => page.players)),
+        matches: await wholePublicMatches(id, matches),
+      };
     },
   });
 }

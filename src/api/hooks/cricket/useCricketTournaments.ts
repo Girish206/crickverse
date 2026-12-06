@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../client";
+import { getAllRows } from "../../pages";
 import type {
   ApiEnvelope,
   CricketBallType,
@@ -54,8 +55,7 @@ export function useCricketTournaments() {
   return useQuery({
     queryKey: ["cricket-tournaments"],
     queryFn: async () => {
-      const { data } = await apiClient.get<ApiEnvelope<CricketTournament[]>>("/admin/cricket/tournaments");
-      return data.data;
+      return getAllRows<CricketTournament>("/admin/cricket/tournaments");
     },
   });
 }

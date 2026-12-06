@@ -744,8 +744,10 @@ export function CricketMatchPage() {
                 />
               }
             />
-            {/* While it's live the Live tab shows the score, so the card is left out. */}
-            {match.status !== "live" && <MatchHero match={match} />}
+            {/* Only an upcoming match shows the card above the tabs: once it's
+                over the card opens the Summary tab, and while it's live the
+                Live tab shows the score. */}
+            {upcoming && <MatchHero match={match} />}
 
             <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Match sections" data-tour="tabs">
               {tabs.map((t) => (
@@ -800,6 +802,7 @@ export function CricketMatchPage() {
                       </>
                     ) : (
                       <div className="cricket-summary">
+                        <MatchHero match={match} />
                         {organiser && !tournamentLocked && needsKnockoutWinner(match) && (
                           <KnockoutPrompt
                             match={match}

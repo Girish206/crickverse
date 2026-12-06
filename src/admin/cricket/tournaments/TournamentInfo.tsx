@@ -33,10 +33,12 @@ function ScorerChips({ playerIds, none = "Match captains" }: { playerIds: number
   );
 }
 
-// The "Info" tab of a tournament: the details card, then who organised it.
+// The Profile tab of a tournament, under its banner (TournamentBanner): the
+// details card, then who organised it. The banner and the PageHeader already
+// show its name, season, status, dates, overs and venue, so those aren't
+// repeated.
 export function TournamentInfo({ tournament: t, matches }: { tournament: CricketTournament; matches: CricketMatch[] }) {
   const completed = matches.filter((m) => m.status === "completed").length;
-  const venue = [t.ground, t.city].filter(Boolean).join(", ");
   // A season of a tournament (APL): which one, with a link to all of them.
   const { data: tournaments } = useCricketTournaments();
   const asSeason = seasonOf(t, tournaments ?? []);
@@ -44,26 +46,19 @@ export function TournamentInfo({ tournament: t, matches }: { tournament: Cricket
     ...(asSeason
       ? ([
           [
-            "Tournament",
+            "Seasons",
             <Link key="series" to={seriesPath(asSeason.tournament)} className="cricket-info-link">
-              {asSeason.tournament} · {asSeason.season}
+              See every season
             </Link>,
           ],
         ] as [string, ReactNode][])
       : []),
-    [
-      "Dates",
-      t.startDate
-        ? `${dateText(t.startDate)}${t.endDate && t.endDate !== t.startDate ? ` to ${dateText(t.endDate)}` : ""}`
-        : "Not set",
-    ],
-    ["Venue", venue || "Not set"],
     ["Category", labelOf(CATEGORIES, t.category) ?? "Not set"],
     ["Match type", labelOf(MATCH_TYPES, t.matchType) ?? "Not set"],
-    ["Overs", t.overs ?? "Not set"],
     ["Ball type", t.ballType ? <BallTypeBadge key="ball" value={t.ballType} /> : "Not set"],
     ["Pitch type", labelOf(PITCH_TYPES, t.pitchType) ?? "Not set"],
-    ["Teams", t.teams.length ? t.teams.map((team) => team.name).join(", ") : "Not picked yet"],
+    // A count: the Teams tab lists them.
+    ["Teams", t.teams.length ? `${t.teams.length} team${t.teams.length === 1 ? "" : "s"}` : "Not picked yet"],
     ["Scorers", <ScorerChips key="scorers" playerIds={t.scorerIds} />],
     ...((t.organiserIds ?? []).length
       ? ([["Co-organisers", <ScorerChips key="organisers" playerIds={t.organiserIds ?? []} none="None" />]] as [string, ReactNode][])

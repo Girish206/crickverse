@@ -1,19 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="60" viewBox="0 0 400 60" fill="none">
   <!-- The page header's scene on a phone (PageHeader.css), used as a mask:
-       only the opacity counts, the colour comes from the theme. Kept clear
-       of the title: a big cricket ball tucked behind the buttons at the right
-       edge, a six's dotted arc sailing towards it over the gap, and the
-       ground with its boundary rope low along the bottom edge. -->
-  <!-- The ground and the boundary rope -->
-  <path d="M0 60V54.5Q200 49 400 54.5V60Z" fill="#000" fill-opacity=".16"/>
-  <path d="M0 54.5Q200 49 400 54.5" stroke="#000" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="4 3" stroke-linecap="round"/>
-  <!-- The ball: its leather, and the seam with its stitches -->
-  <circle cx="378" cy="30" r="36" fill="#000" fill-opacity=".13"/>
-  <circle cx="378" cy="30" r="36" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/>
-  <path d="M352 5Q336 30 352 55M358 1Q342 30 358 59" stroke="#000" stroke-opacity=".3" stroke-width="1.4"/>
-  <path d="M350 10l5 1.2M346 18l5 .8M344 26l5 .4M344 34l5-.4M346 42l5-.8M350 50l5-1.2" stroke="#000" stroke-opacity=".35" stroke-width="1.3" stroke-linecap="round"/>
-  <!-- The six: a dotted arc from the ground up over the gap, the ball at its end -->
-  <path d="M228 52Q262 2 312 10" stroke="#000" stroke-opacity=".4" stroke-width="1.6" stroke-dasharray="0.1 5" stroke-linecap="round"/>
-  <circle cx="317" cy="11" r="3.2" fill="#000" fill-opacity=".75"/>
-  <path d="M296 22h.1M286 9h.1M326 26h.1" stroke="#000" stroke-opacity=".45" stroke-width="2.2" stroke-linecap="round"/>
+       only the opacity counts, the colour comes from the theme. "Bowled!":
+       a ball streaks in from the left and knocks the stumps over at the
+       right edge, the bails flying, under a floodlight; the pitch and its
+       crease low along the bottom. Kept clear of the title on the left. -->
+
+  <!-- The pitch, and the popping crease in front of the stumps -->
+  <path d="M0 60V55Q200 51 400 55V60Z" fill="#000" fill-opacity=".14"/>
+  <path d="M318 55.5H398" stroke="#000" stroke-opacity=".5" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M330 52V58" stroke="#000" stroke-opacity=".4" stroke-width="1.2" stroke-linecap="round"/>
+
+  <!-- A floodlight over the ground -->
+  <g fill="#000">
+    <path d="M247 60L249.5 16H252.5L255 60Z" fill-opacity=".22"/>
+    <rect x="239" y="5" width="24" height="11" rx="2" fill-opacity=".3"/>
+    <g fill-opacity=".55">
+      <circle cx="244.5" cy="8.5" r="1.8"/><circle cx="251" cy="8.5" r="1.8"/><circle cx="257.5" cy="8.5" r="1.8"/>
+      <circle cx="244.5" cy="12.8" r="1.8"/><circle cx="251" cy="12.8" r="1.8"/><circle cx="257.5" cy="12.8" r="1.8"/>
+    </g>
+  </g>
+  <!-- Its beams, faint -->
+  <path d="M240 16L214 46M262 16L288 46" stroke="#000" stroke-opacity=".12" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- The ball and its speed lines -->
+  <path d="M270 37H300M262 42H302M276 47H300" stroke="#000" stroke-opacity=".42" stroke-width="1.6" stroke-linecap="round"/>
+  <g transform="translate(312 42) rotate(-20)">
+    <circle r="7" fill="#000" fill-opacity=".62"/>
+    <path d="M-1.6-6.8Q1-0-1.6 6.8M1.6-6.8Q4.200 0 1.6 6.8" stroke="#000" stroke-opacity=".9" stroke-width="1"/>
+  </g>
+
+  <!-- The stumps, the middle one knocked back -->
+  <g fill="#000" fill-opacity=".6">
+    <rect x="350" y="26" width="3.6" height="29" rx="1.8"/>
+    <rect x="366" y="26" width="3.6" height="29" rx="1.8"/>
+    <rect x="358" y="26" width="3.6" height="29" rx="1.8" transform="rotate(14 360 55)"/>
+  </g>
+  <!-- The bails, flying -->
+  <g fill="#000" fill-opacity=".75">
+    <rect x="-5.5" y="-1.4" width="11" height="2.8" rx="1.4" transform="translate(347 14) rotate(-32)"/>
+    <rect x="-5.5" y="-1.4" width="11" height="2.8" rx="1.4" transform="translate(377 9) rotate(28)"/>
+  </g>
+  <!-- The impact -->
+  <path d="M356 22L353 17M364 21L365 15M372 23L376 19M348 25L343 23" stroke="#000" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/>
 </svg>

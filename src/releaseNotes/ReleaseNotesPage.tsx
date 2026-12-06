@@ -14,6 +14,7 @@ import "../admin/dms/css/adminDisplays.css";
 import "../admin/admin.css";
 import "../admin/cricket/cricket.css";
 import "./releaseNotesAdmin.css";
+import { EmptyState } from "../admin/components/EmptyState";
 
 // Super admins write RunMitra's "What's new" notes here. A published note
 // pops up for everyone the next time they open RunMitra; drafts stay here.
@@ -54,7 +55,9 @@ export function ReleaseNotesPage() {
       ) : isError ? (
         <div className="admin-empty-state">{messageFor(error)}</div>
       ) : !notes?.length ? (
-        <div className="admin-empty-state">No release notes yet. Tap “New release” to write the first one.</div>
+        <EmptyState icon="fa-bullhorn" title="No release notes yet">
+          Tap “New release” to write the first one.
+        </EmptyState>
       ) : (
         <div className="rn-list">
           {notes.map((note) => (

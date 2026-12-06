@@ -25,6 +25,7 @@ import "../cricket.css";
 import { TeamMark } from "./TeamMark";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { SwipePanels } from "../../SwipePanels";
+import { EmptyState } from "../../components/EmptyState";
 
 type Tab = "info" | "players" | "matches" | "leaderboard" | "stats";
 
@@ -103,7 +104,9 @@ export function FriendlyTeamPage() {
       <>
         <PageHeader title="Team" back={backTo} />
         <ListCard title={name || "Team"}>
-          <div className="admin-empty-state">No matches found for this team.</div>
+          <EmptyState icon="fa-people-group" tone="neutral" title="No matches for this team">
+            Matches this team plays show up here.
+          </EmptyState>
         </ListCard>
       </>
     );
@@ -144,6 +147,21 @@ export function FriendlyTeamPage() {
         actions={<PageHeaderAction icon="fa-solid fa-share-nodes" label="Share" tour="share" active={sharing} onClick={() => setSharing(true)} />}
       />
       <div className="cricket-th-sticky">
+        <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Team sections">
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              className={tab === t.value ? "active" : ""}
+              onClick={() => setParams({ tab: t.value }, { replace: true, state: location.state })}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
         <div className="card cricket-th-card">
           <div className="cricket-th">
             <div
@@ -170,21 +188,6 @@ export function FriendlyTeamPage() {
               </div>
             </div>
           </div>
-        </div>
-
-        <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Team sections">
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.value}
-              className={tab === t.value ? "active" : ""}
-              onClick={() => setParams({ tab: t.value }, { replace: true, state: location.state })}
-            >
-              {t.label}
-            </button>
-          ))}
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useCricketMatches } from "../../../api/hooks/cricket/useCricketMatches";
 import { useCricketMe, useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
 import {
@@ -23,6 +23,7 @@ import { AutoTeamCount } from "./CricketTeamTools";
 import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
 import "../cricket.css";
+import { EmptyAction, EmptyState } from "../../components/EmptyState";
 
 function PlayerLabel({ player }: { player: CricketPlayer | undefined }) {
   const role = roleOf(player?.role ?? null);
@@ -201,9 +202,15 @@ export function CricketAutoTeamsPage() {
                 )}
                 <div className="cricket-pick-list">
                   {available.length === 0 ? (
-                    <div className="admin-empty-state">
-                      {squad.length ? "Everyone in the squad is matched." : "Pick the squad above first."}
-                    </div>
+                    squad.length ? (
+                      <EmptyState icon="fa-circle-check" tone="success" title="Everyone's matched" compact>
+                        Everyone in the squad is in a set.
+                      </EmptyState>
+                    ) : (
+                      <EmptyState icon="fa-users" title="No squad yet" compact>
+                        Pick the squad above first.
+                      </EmptyState>
+                    )
                   ) : (
                     available.map((player) => (
                       <button
@@ -244,7 +251,9 @@ export function CricketAutoTeamsPage() {
                   )}
                 </div>
                 {sets.length === 0 ? (
-                  <div className="admin-empty-state">No sets yet.</div>
+                  <EmptyState icon="fa-layer-group" tone="neutral" title="No sets yet" compact>
+                    Match players above to build sets.
+                  </EmptyState>
                 ) : (
                   <ol className="cricket-set-list">
                     {sets.map((set, index) => (
@@ -287,17 +296,30 @@ export function CricketAutoTeamsPage() {
               </Button>
             }
           >
-            <div className="admin-empty-state">
-              {sets.length === 0 ? (
-                "Match some players first, then generate the teams."
-              ) : tournament.generatedAt ? (
-                <>
-                  Teams generated — <Link to={backTo}>open the Teams tab</Link> to move or swap players.
-                </>
-              ) : (
-                `${sets.length} set${sets.length === 1 ? "" : "s"} ready — generate to deal them out across the teams.`
-              )}
-            </div>
+            {sets.length === 0 ? (
+              <EmptyState icon="fa-shuffle" tone="neutral" title="Nothing to generate yet" compact>
+                Match some players first, then generate the teams.
+              </EmptyState>
+            ) : tournament.generatedAt ? (
+              <EmptyState
+                icon="fa-circle-check"
+                tone="success"
+                title="Teams generated"
+                compact
+                action={<EmptyAction to={backTo}>Open the Teams tab</EmptyAction>}
+              >
+                Move or swap players there.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon="fa-layer-group"
+                tone="info"
+                title={`${sets.length} set${sets.length === 1 ? "" : "s"} ready`}
+                compact
+              >
+                Generate to deal them out across the teams.
+              </EmptyState>
+            )}
           </ListCard>
         </>
       )}

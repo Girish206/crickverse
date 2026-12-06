@@ -1,9 +1,9 @@
-/* Fixed header for the screens outside the main menu (PageHeader.tsx): a bar
-   like the navbar (Navbar.css): frosted white or graphite (--bar-*), with
-   --bar-ink contents and
-   some cricket art, but straight along the bottom (only the main navbar is
-   rounded), so tabs pinned under it read as one bar with it. Its height
-   is --cv-header-h (styles/crickverse.css).
+/* Fixed header for the screens outside the main menu (PageHeader.tsx): a flat
+   cricket-ball red bar in the light (a deep maroon in the dark), with
+   white text, a pale pink line above the title, square frosted-white buttons and some faint cricket
+   art. Straight along the bottom, so tabs pinned under it (also red)
+   read as one bar with it. Its height is --cv-header-h
+   (styles/crickverse.css).
 
    The scene sits behind the text. */
 
@@ -18,14 +18,13 @@
   gap: 12px;
   height: calc(var(--cv-header-h) + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
-  background: var(--bar-bg);
-  border-bottom: 1px solid rgba(var(--bar-ink-rgb), 0.12);
-  box-shadow: var(--bar-shadow);
-  color: var(--bar-ink);
-}
-/* Light theme: a red-tinted edge along the rose (--bar-bg). */
-:root:not([data-bs-theme="dark"]) .cv-page-header {
-  border-bottom-color: rgba(166, 29, 29, 0.18);
+  /* A bright red, a touch lighter top left, with a hairline edge; maroon in
+     the dark. */
+  background: var(--cv-header-bg);
+  border-bottom: 1px solid var(--cv-header-line);
+  color: #fff;
+  --cv-header-art: #fff;
+  --cv-header-art-opacity: 0.45;
 }
 
 .cv-page-header-title {
@@ -48,15 +47,15 @@
   right: 0;
   height: var(--cv-header-h);
   transform: translateY(-50%);
-  background: var(--bar-art);
-  opacity: var(--bar-art-opacity);
+  background: var(--cv-header-art);
+  opacity: var(--cv-header-art-opacity);
   /* Quieter on the left, where the text is. */
   -webkit-mask:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3) 50%, #000 80%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45) 45%, #000 75%),
     url("./page-header-cricket.svg") right center / contain no-repeat;
   -webkit-mask-composite: source-in;
   mask:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3) 50%, #000 80%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45) 45%, #000 75%),
     url("./page-header-cricket.svg") right center / contain no-repeat;
   mask-composite: intersect;
   pointer-events: none;
@@ -75,14 +74,14 @@
     z-index: -1;
     inset: auto 0 0;
     height: var(--cv-header-h);
-    background: var(--bar-art);
-    opacity: var(--bar-art-opacity);
+    background: var(--cv-header-art);
+    opacity: var(--cv-header-art-opacity);
     -webkit-mask:
-      linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35) 30%, #000 62%),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45) 30%, #000 60%),
       url("./page-header-phone.svg") right bottom / 400px 100% no-repeat;
     -webkit-mask-composite: source-in;
     mask:
-      linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35) 30%, #000 62%),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45) 30%, #000 60%),
       url("./page-header-phone.svg") right bottom / 400px 100% no-repeat;
     mask-composite: intersect;
     pointer-events: none;
@@ -108,12 +107,7 @@
   white-space: nowrap;
 }
 .cv-page-header .cv-page-header-title h1 {
-  color: var(--bar-ink);
-}
-/* A soft shadow under the white text on the dark bar (none on the light one) */
-.cv-page-header-title h1,
-.cv-page-header-title small {
-  text-shadow: var(--bar-text-shadow);
+  color: #fff;
 }
 .cv-page-header-title small {
   overflow: hidden;
@@ -121,7 +115,8 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(var(--bar-ink-rgb), 0.7);
+  /* The line above the title: pale pink, rose grey in the dark. */
+  color: var(--cv-header-eyebrow);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -140,41 +135,56 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(var(--bar-ink-rgb), 0.18);
-  border-radius: var(--radius-md);
-  background: rgba(var(--bar-ink-rgb), 0.05);
-  color: var(--bar-ink);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
   font-size: var(--fs-sm);
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
 }
 .cv-page-header-btn:hover,
 .cv-page-header-btn:focus-visible {
-  background: rgba(var(--bar-ink-rgb), 0.12);
-  color: var(--bar-ink);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
 }
-/* The plain buttons stand off the scene behind them, like the navbar's
-   (Navbar.css): solid, edged and lifted, the icons in the brand red
-   (white in the dark). */
+/* The plain buttons: square, frosted white on the red with white icons,
+   back and actions alike, the same in both themes. */
 .cv-page-header-btn:not(.is-active):not(:disabled) {
-  border-color: color-mix(in srgb, var(--brand-accent-fill) 40%, #fff);
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(166, 29, 29, 0.18);
-  color: var(--brand-accent);
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  color: #fff;
 }
 .cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):hover,
 .cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):focus-visible {
-  background: #fdeeed;
+  background: rgba(255, 255, 255, 0.28);
 }
-:root[data-bs-theme="dark"] .cv-page-header-btn:not(.is-active):not(:disabled) {
-  border-color: color-mix(in srgb, var(--brand-accent-bright) 65%, transparent);
-  background: #35262a;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+/* All its buttons, back and the screen's own actions, stand out from the
+   bar: a bright frosted white with a clear white edge and a soft lift,
+   white icons, in both themes. The white is laid over a flat shade of the
+   bar, so the cricket scene behind doesn't show through. */
+.cv-page-header .cv-page-header-btn:not(.is-active):not(:disabled) {
+  background: linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)), var(--cv-header-solid);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(0, 0, 0, 0.18);
   color: #fff;
 }
-:root[data-bs-theme="dark"] .cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):hover,
-:root[data-bs-theme="dark"] .cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):focus-visible {
-  background: #4a3035;
+.cv-page-header .cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):hover,
+.cv-page-header .cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):focus-visible {
+  background: linear-gradient(rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.36)), var(--cv-header-solid);
+}
+/* The screen's own actions are round; back stays square. */
+.cv-page-header .cv-page-header-actions .cv-page-header-btn {
+  border-radius: 50%;
+}
+:root[data-bs-theme="dark"] .cv-page-header .cv-page-header-btn:not(.is-active):not(:disabled) {
+  background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16)), var(--cv-header-solid);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+:root[data-bs-theme="dark"] .cv-page-header .cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):hover,
+:root[data-bs-theme="dark"] .cv-page-header .cv-page-header-btn:not(.is-active):not(:disabled):not(.is-danger):focus-visible {
+  background: linear-gradient(rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.24)), var(--cv-header-solid);
 }
 .cv-page-header-btn:active {
   transform: scale(0.94);

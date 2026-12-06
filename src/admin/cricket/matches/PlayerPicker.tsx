@@ -4,6 +4,7 @@ import { BottomSheet } from "../BottomSheet";
 import { PlayerCard } from "../players/PlayerCard";
 import type { NameOf } from "../stats";
 import { SearchField } from "../SearchField";
+import { EmptyState } from "../../components/EmptyState";
 
 export interface PickItem {
   id: number;
@@ -43,7 +44,13 @@ export function PlayerPicker({ title, icon, items, nameOf, selectedId, onPick, o
         <SearchField label="Search players" value={search} onChange={setSearch} />
       )}
       {shown.length === 0 ? (
-        <div className="admin-empty-state">{items.length === 0 ? "No one available." : `No one matches "${search}".`}</div>
+        items.length === 0 ? (
+          <EmptyState icon="fa-user-slash" tone="neutral" title="No one available" compact />
+        ) : (
+          <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found" compact>
+            No one matches "{search}".
+          </EmptyState>
+        )
       ) : (
         <div className="cricket-player-card-list">
           {shown.map((item) => (

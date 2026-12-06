@@ -6,7 +6,8 @@ import { PlayerAvatar } from "../../players/PlayerAvatar";
 import { ballChipClass, ballLabel, oversOf, type NameOf } from "../../stats";
 import { usePlayerPhotos } from "../matchUtils";
 import { PlayerPicker } from "../PlayerPicker";
-import { RunChoice } from "./RunChoice";
+import { RunChoice } from "./RunChoice";
+import { EmptyState } from "../../../components/EmptyState";
 
 // The bowler's dismissals, which can be swapped for one another (none moves
 // the crease) — as the API allows.
@@ -65,7 +66,9 @@ export function CorrectBallSheet({ match, nameOf, perOver, ballIndex, lapseOnly 
         <i className="fa-solid fa-hand-pointer" aria-hidden="true"></i> Tap the ball to correct
       </p>
       {overs.length === 0 ? (
-        <div className="admin-empty-state">No balls bowled yet this innings.</div>
+        <EmptyState icon="fa-baseball" tone="neutral" title="No balls bowled yet" compact>
+          There's nothing to correct in this innings yet.
+        </EmptyState>
       ) : (
         <div className="cricket-correct-overs">
           {overs.map((over) => (

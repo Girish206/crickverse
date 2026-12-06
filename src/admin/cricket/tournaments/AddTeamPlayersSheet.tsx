@@ -11,6 +11,7 @@ import { roleOf } from "../playerRoles";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { QrScannerSheet, type ScanReply } from "../qr/QrScannerSheet";
 import type { QrTarget } from "../qr/qrLinks";
+import { EmptyState } from "../../components/EmptyState";
 
 // What "Next" found for the entered number.
 type Lookup = { kind: "found"; player: CricketPlayer; blocked: string | null } | { kind: "new"; mobile: string };
@@ -268,7 +269,9 @@ export function AddPlayersByMobileSheet({
 
       <h3 className="cricket-add-player-title">To add ({queued.length})</h3>
       {queued.length === 0 ? (
-        <div className="admin-empty-state">Players you add show up here.</div>
+        <EmptyState icon="fa-user-plus" tone="neutral" title="No one added yet" compact>
+          Players you add show up here.
+        </EmptyState>
       ) : (
         <ul className="cricket-roster cricket-add-player-queue">
           {queued.map((entry) => {

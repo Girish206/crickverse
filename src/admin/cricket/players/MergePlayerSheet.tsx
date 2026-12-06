@@ -6,6 +6,7 @@ import { confirmAction } from "../../components/confirmDelete";
 import { BottomSheet } from "../BottomSheet";
 import { formatMobile } from "../mobile";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { EmptyState } from "../../components/EmptyState";
 
 // For a person added twice (super admins): pick the record to keep and
 // everything recorded for `player` moves onto it; `player` is deleted.
@@ -61,7 +62,11 @@ export function MergePlayerSheet({ player, onClose }: { player: CricketPlayer; o
           </li>
         ))}
       </ul>
-      {options.length === 0 && <div className="admin-empty-state">No players match.</div>}
+      {options.length === 0 && (
+        <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found" compact>
+          No players match.
+        </EmptyState>
+      )}
     </BottomSheet>
   );
 }

@@ -21,6 +21,7 @@ import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
 import "../cricket.css";
 import { Loader } from "../../components/Loader";
+import { EmptyState } from "../../components/EmptyState";
 
 type ModalState =
   | { mode: "new" }
@@ -78,7 +79,9 @@ export function CricketPlayersList() {
       {isLoading ? (
         <Loader />
       ) : !players?.length ? (
-        <div className="admin-empty-state">No players yet — add them one by one or paste a whole list.</div>
+        <EmptyState icon="fa-users" title="No players yet">
+          Add them one by one or paste a whole list.
+        </EmptyState>
       ) : (
         <>
           <CricketKpis

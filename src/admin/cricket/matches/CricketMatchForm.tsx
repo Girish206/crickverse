@@ -45,7 +45,8 @@ import { QrScannerSheet, type ScanReply } from "../qr/QrScannerSheet";
 import type { QrTarget } from "../qr/qrLinks";
 import { TeamMark } from "../teams/TeamMark";
 import { SlotTeamsPicker } from "../format/SlotTeamsPicker";
-import { useSwipeTabs } from "../../useSwipeTabs";
+import { useSwipeTabs } from "../../useSwipeTabs";
+import { EmptyState } from "../../components/EmptyState";
 
 // <input type="datetime-local"> wants local "YYYY-MM-DDTHH:mm".
 export function toLocalInput(value: string | null) {
@@ -1309,9 +1310,9 @@ export function CricketMatchForm({
                   </button>
                 </div>
               ) : teamChoices(choosingTeam).length === 0 ? (
-                <div className="admin-empty-state">
-                  {standalone ? "No teams yet — create a new one." : "Add teams on the tournament's Teams tab first."}
-                </div>
+                <EmptyState icon="fa-people-group" title="No teams yet" compact>
+                  {standalone ? "Create a new team to get started." : "Add teams on the tournament's Teams tab first."}
+                </EmptyState>
               ) : (
                 <ul className="cricket-picker-list">
                   {teamChoices(choosingTeam)

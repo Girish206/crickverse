@@ -80,11 +80,12 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
                     <div className="d-flex align-items-center">
                         {/* Sidebar toggle for mobile */}
                         <Link
-                            className="text-body d-md-none me-2"
+                            className="navbar-theme-btn navbar-menu-btn d-md-none me-2"
                             to="#"
                             onClick={toggleSidebar}
+                            aria-label="Menu"
                         >
-                            <i className="fa-solid fa-bars fs-4"></i>
+                            <i className="fa-solid fa-bars" aria-hidden="true"></i>
                         </Link>
 
                         <div className="navbar-brand-container d-flex align-items-center">

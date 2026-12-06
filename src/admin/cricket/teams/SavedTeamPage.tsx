@@ -46,7 +46,8 @@ import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
 import "../cricket.css";
 import { useSwipeTabs } from "../../useSwipeTabs";
-import { SwipePanels } from "../../SwipePanels";
+import { SwipePanels } from "../../SwipePanels";
+import { EmptyState } from "../../components/EmptyState";
 
 type Tab = "info" | "players" | "matches" | "leaderboard" | "stats";
 
@@ -186,9 +187,15 @@ function EditTeamForm({ team, onSaved }: { team: CricketSavedTeam; onSaved: () =
       />
       <div className="cricket-player-card-list cricket-team-pick-list">
         {visible.length === 0 ? (
-          <div className="admin-empty-state">
-            {listedIds.length ? "No players match." : "No players yet — add them by mobile number above."}
-          </div>
+          listedIds.length ? (
+            <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found" compact>
+              No players match.
+            </EmptyState>
+          ) : (
+            <EmptyState icon="fa-user-plus" title="No players yet" compact>
+              Add them by mobile number above.
+            </EmptyState>
+          )
         ) : (
           visible.map((player) => (
             <PlayerCard
@@ -351,6 +358,21 @@ export function SavedTeamPage() {
         }
       />
       <div className="cricket-th-sticky">
+        <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Team sections">
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              className={tab === t.value ? "active" : ""}
+              onClick={() => setParams({ tab: t.value }, { replace: true, state: location.state })}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
         <div className="card cricket-th-card">
           <div className="cricket-th">
             <div className="cricket-th-cover" style={{ backgroundImage: `url(${bannerFor({ id: team.id, bannerUrl: null })})` }} />
@@ -375,21 +397,6 @@ export function SavedTeamPage() {
               </div>
             </div>
           </div>
-        </div>
-
-        <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Team sections">
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.value}
-              className={tab === t.value ? "active" : ""}
-              onClick={() => setParams({ tab: t.value }, { replace: true, state: location.state })}
-            >
-              {t.label}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -416,9 +423,11 @@ export function SavedTeamPage() {
             {tab === "players" && (
               <ListCard>
                 {team.playerIds.length === 0 ? (
-                  <div className="admin-empty-state">
-                    No players yet{canManage ? " — add them by mobile number or QR code, or send them the invite link." : "."}
-                  </div>
+                  <EmptyState icon="fa-user-plus" title="No players yet">
+                    {canManage
+                      ? "Add them by mobile number or QR code, or send them the invite link."
+                      : "Players added to this team show up here."}
+                  </EmptyState>
                 ) : (
                   <ul className="cricket-roster">
                     {team.playerIds.map((playerId) => (

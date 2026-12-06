@@ -16,7 +16,8 @@ import {
   points,
   rate,
   strikeRate,
-} from "../stats";
+} from "../stats";
+import { EmptyState } from "../../components/EmptyState";
 
 // One player's part in one match: each innings they batted or bowled in,
 // their fielding, MVP points and any award — the profile sheet's
@@ -118,11 +119,15 @@ export function PlayerMatchStats({ player, match }: { player: CricketPlayer; mat
       </section>
 
       {!row ? (
-        <div className="admin-empty-state">
-          {match.status === "scheduled"
-            ? "The match hasn't started yet."
-            : "Hasn't batted, bowled or fielded in this match yet."}
-        </div>
+        match.status === "scheduled" ? (
+          <EmptyState icon="fa-hourglass-half" tone="info" title="The match hasn't started yet">
+            Their stats appear once it begins.
+          </EmptyState>
+        ) : (
+          <EmptyState icon="fa-user-clock" tone="neutral" title="Not involved yet">
+            Hasn't batted, bowled or fielded in this match yet.
+          </EmptyState>
+        )
       ) : (
         <>
           {batting.map(({ index, card, position }) => {

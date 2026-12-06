@@ -9,6 +9,7 @@ import { roleOf } from "../playerRoles";
 import { TeamMark } from "../teams/TeamMark";
 import "./auction.css";
 import { SearchField } from "../SearchField";
+import { EmptyState } from "../../components/EmptyState";
 
 // The Auction tab: the organiser runs a player auction for the teams in the
 // room (put a player up, tap the team that bids, Sold); everyone else
@@ -91,16 +92,26 @@ export function AuctionPanel({
   const busy = putUp.isPending || placeBid.isPending || step.isPending;
 
   if (tournament.teams.length < 2) {
-    return <div className="admin-empty-state">Add at least two teams first: players are auctioned to the teams.</div>;
+    return (
+      <EmptyState icon="fa-gavel" tone="warning" title="Add teams first">
+        Players are auctioned to the teams, so the tournament needs at least two.
+      </EmptyState>
+    );
   }
 
   if (!auction || editing) {
-    if (!canManage) return <div className="admin-empty-state">There's no player auction for this tournament.</div>;
+    if (!canManage) {
+      return (
+        <EmptyState icon="fa-gavel" tone="neutral" title="No auction">
+          There's no player auction for this tournament.
+        </EmptyState>
+      );
+    }
     if (started && auction?.status !== "open") {
       return (
-        <div className="admin-empty-state">
+        <EmptyState icon="fa-lock" tone="neutral" title="Too late for an auction">
           The tournament's matches have started, so an auction can't be {auction ? "run again" : "started"} now.
-        </div>
+        </EmptyState>
       );
     }
     return (

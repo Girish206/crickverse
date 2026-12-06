@@ -9,6 +9,7 @@ import { RosterPlayer } from "./CricketTeamPage";
 import { NO_ROLES, roleTagsFor } from "./TeamRoleChips";
 import { dateText } from "./TournamentInfo";
 import { SearchField } from "../SearchField";
+import { EmptyState } from "../../components/EmptyState";
 
 const JOINED_LABELS: Record<CricketPlayerJoinedVia, string> = {
   "signed-up": "Signed up themselves",
@@ -53,7 +54,13 @@ export function TournamentPlayers({ tournament }: { tournament: CricketTournamen
   ];
   const total = new Set([...onTeam, ...tournament.playerIds]).size;
 
-  if (total === 0) return <div className="admin-empty-state">No players in this tournament yet.</div>;
+  if (total === 0) {
+    return (
+      <EmptyState icon="fa-users" title="No players yet">
+        Players added to this tournament show up here.
+      </EmptyState>
+    );
+  }
 
   const term = search.trim().toLowerCase();
   const shown = groups
@@ -72,7 +79,9 @@ export function TournamentPlayers({ tournament }: { tournament: CricketTournamen
         <SearchField label="Search players" value={search} onChange={setSearch} />
       )}
       {shown.length === 0 ? (
-        <div className="admin-empty-state">No one matches "{search}".</div>
+        <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found" compact>
+          No one matches "{search}".
+        </EmptyState>
       ) : (
         shown.map((group, index) => (
           <section key={index} className="cricket-move-team">

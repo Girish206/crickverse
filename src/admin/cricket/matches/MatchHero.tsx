@@ -97,7 +97,7 @@ export function MatchHero({ match }: MatchHeroProps) {
               </span>
             );
             const row = (
-              <div key={slot} className={`cricket-hero-row ${i === 1 ? "is-right" : ""} ${battingNow === slot ? "is-batting" : ""} ${lost ? "is-lost" : ""}`}>
+              <div key={slot} className={`cricket-hero-row ${i === 1 ? "is-right" : ""} ${battingNow === slot ? "is-batting" : ""} ${lost ? "is-lost" : ""} ${won ? "is-won" : ""}`}>
                 <TeamMark className="cricket-hero-badge" name={team.name} logoUrl={team.logoUrl} color={colors[slot]} text={monogram(team.name)} />
                 <span className="cricket-hero-side">
                   <span className="cricket-hero-name">

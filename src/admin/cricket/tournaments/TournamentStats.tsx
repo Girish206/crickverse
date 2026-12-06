@@ -1,6 +1,7 @@
 import type { CricketMatch } from "../../../api/types";
 import { oversText, rate, tournamentStats, type InningsTotal } from "../stats";
-import { StatTiles, type StatGroup } from "../StatTiles";
+import { StatTiles, type StatGroup } from "../StatTiles";
+import { EmptyState } from "../../components/EmptyState";
 
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part * 100) / whole)}%` : "–");
 const totalText = (total: InningsTotal | null) => (total ? `${total.runs}/${total.wickets}` : "–");
@@ -69,6 +70,12 @@ export function tournamentStatGroups(t: ReturnType<typeof tournamentStats>): Sta
 // boundaries, dots, extras, how wickets fell and how matches were won.
 export function TournamentStats({ matches }: { matches: CricketMatch[] }) {
   const t = tournamentStats(matches);
-  if (t.matches === 0) return <div className="admin-empty-state">Stats appear once matches are scored.</div>;
+  if (t.matches === 0) {
+    return (
+      <EmptyState icon="fa-chart-simple" tone="info" title="No stats yet">
+        Stats appear once matches are scored.
+      </EmptyState>
+    );
+  }
   return <StatTiles groups={tournamentStatGroups(t)} />;
 }

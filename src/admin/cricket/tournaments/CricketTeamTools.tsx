@@ -21,6 +21,7 @@ import type { QrTarget } from "../qr/qrLinks";
 import { TeamLogoField } from "../teams/TeamLogoField";
 import { useImagePick } from "./CricketTournamentForm";
 import { NO_ROLES, rolesOf, rolesWithout, TeamRoleChips, type TeamRoles } from "./TeamRoleChips";
+import { EmptyState } from "../../components/EmptyState";
 
 export const MAX_TEAMS = 16;
 
@@ -212,13 +213,19 @@ export function TeamForm({
       )}
       <div className="cricket-player-card-list cricket-team-pick-list">
         {visible.length === 0 ? (
-          <div className="admin-empty-state">
-            {listedIds.length
-              ? "No players match."
-              : hiddenCount
-                ? "Everyone in the squad is already on a team — add more by mobile number above."
-                : "No players yet — add them by mobile number above."}
-          </div>
+          listedIds.length ? (
+            <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found" compact>
+              No players match.
+            </EmptyState>
+          ) : hiddenCount ? (
+            <EmptyState icon="fa-circle-check" tone="success" title="Everyone's on a team" compact>
+              Add more players by mobile number above.
+            </EmptyState>
+          ) : (
+            <EmptyState icon="fa-user-plus" title="No players yet" compact>
+              Add them by mobile number above.
+            </EmptyState>
+          )
         ) : (
           visible.map((player) => {
             const isPicked = picked.includes(player.id);
@@ -352,9 +359,15 @@ export function ExistingTeamPicker({ tournament, onSaved }: { tournament: Cricke
       {full && <div className="admin-banner admin-banner-error mb-2">This tournament already has {MAX_TEAMS} teams.</div>}
       <div className="cricket-player-card-list cricket-team-pick-list">
         {visible.length === 0 ? (
-          <div className="admin-empty-state">
-            {options.length ? "No teams match." : "Teams from your other tournaments show up here."}
-          </div>
+          options.length ? (
+            <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found" compact>
+              No teams match.
+            </EmptyState>
+          ) : (
+            <EmptyState icon="fa-people-group" tone="neutral" title="No other teams yet" compact>
+              Teams from your other tournaments show up here.
+            </EmptyState>
+          )
         ) : (
           visible.map((team, i) => {
             const added = names.has(nameKey(team.name));

@@ -39,7 +39,8 @@ import {
   TOURNAMENT_LOGO,
   type CompressOptions,
 } from "../../../utils/compressImage";
-import { SearchField } from "../SearchField";
+import { SearchField } from "../SearchField";
+import { EmptyState } from "../../components/EmptyState";
 
 // Stored dates are UTC midnight; <input type="date"> wants "YYYY-MM-DD".
 const toDateInput = (value: string | null | undefined) => (value ? value.slice(0, 10) : "");
@@ -131,7 +132,9 @@ function SeriesSheet({
         <SearchField label="Search your tournaments" value={search} onChange={setSearch} />
       )}
       {shown.length === 0 ? (
-        <div className="admin-empty-state">No tournament of yours matches "{search}".</div>
+        <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found" compact>
+          No tournament of yours matches "{search}".
+        </EmptyState>
       ) : (
         <ul className="cricket-picker-list">
           {shown.map((s) => (

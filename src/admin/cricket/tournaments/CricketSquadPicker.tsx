@@ -7,6 +7,7 @@ import { confirmAction } from "../../components/confirmDelete";
 import { BottomSheet } from "../BottomSheet";
 import { AddPlayerByMobile } from "../players/AddPlayerByMobile";
 import { PlayerCard } from "../players/PlayerCard";
+import { EmptyState } from "../../components/EmptyState";
 
 // The tournament's squad. There can be many players, so they aren't listed
 // here: players join by mobile number right in this card (a new number joins
@@ -93,7 +94,9 @@ function SquadSheet({
         onChange={(e) => setSearch(e.target.value)}
       />
       {visible.length === 0 ? (
-        <div className="admin-empty-state">No players match "{search}".</div>
+        <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found" compact>
+          No players match "{search}".
+        </EmptyState>
       ) : (
         <div className="cricket-player-card-list is-grid">
           {visible.map((player) => (

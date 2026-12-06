@@ -4,6 +4,7 @@ import { AwardCard } from "./AwardCard";
 import { HeroFigures } from "./MatchAwards";
 import { MvpPointsButton } from "./MvpBreakdown";
 import { usePlayerPhotos } from "./matchUtils";
+import { EmptyState } from "../../components/EmptyState";
 
 interface Hero {
   title: string;
@@ -23,7 +24,13 @@ interface Hero {
 export function MatchHeroes({ match, nameOf }: { match: CricketMatch; nameOf: NameOf }) {
   const photoOf = usePlayerPhotos();
   const heroes = matchHeroes(match);
-  if (heroes.rows.length === 0) return <div className="admin-empty-state">The heroes appear once the first ball is bowled.</div>;
+  if (heroes.rows.length === 0) {
+    return (
+      <EmptyState icon="fa-award" tone="warning" title="No heroes yet">
+        The heroes appear once the first ball is bowled.
+      </EmptyState>
+    );
+  }
   const perOver = ballsPerOverOf(match);
   const {
     playerOfMatch,

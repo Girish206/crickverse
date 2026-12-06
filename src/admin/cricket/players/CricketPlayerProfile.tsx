@@ -8,7 +8,8 @@ import { battingAverage, bestBowling, impactPerMatch, playerStats, points, rate,
 import { Loader } from "../../components/Loader";
 import { Scoreline } from "../me/SummaryBanner";
 import { StatSectionCard, type StatSection } from "../me/StatSectionCard";
-import { ProfileCounts } from "./ProfileCounts";
+import { ProfileCounts } from "./ProfileCounts";
+import { EmptyState } from "../../components/EmptyState";
 
 // Anyone viewing a player's profile (loads that player's matches).
 export function CricketPlayerProfileLoader({ player }: { player: CricketPlayer }) {
@@ -68,7 +69,9 @@ export function CricketPlayerProfile({
       {badges && <BadgeSummary playerId={player.id} />}
 
       {!s || s.matches === 0 ? (
-        <div className="admin-empty-state">No matches played yet.</div>
+        <EmptyState icon="fa-chart-line" tone="info" title="No matches played yet">
+          Batting, bowling and fielding stats appear after the first match.
+        </EmptyState>
       ) : (
         <>
           <div className={cards ? "cv-stat-cards" : undefined}>

@@ -39,7 +39,8 @@ import "../cricket.css";
 import { Loader } from "../../components/Loader";
 import { TeamMark } from "../teams/TeamMark";
 import { useSwipeTabs } from "../../useSwipeTabs";
-import { SwipePanels } from "../../SwipePanels";
+import { SwipePanels } from "../../SwipePanels";
+import { EmptyState } from "../../components/EmptyState";
 
 type Category = "overall" | "batting" | "bowling" | "fielding";
 
@@ -191,7 +192,11 @@ export function LeaderboardGrid({
   const photoOf = usePlayerPhotos();
   const rows = [...playerStats(matches).values()].filter((row) => !playerIds || playerIds.includes(row.playerId));
   if (!matches.some((match) => match.innings.some((innings) => innings.balls.length > 0))) {
-    return <div className="admin-empty-state">Stats appear once matches are scored.</div>;
+    return (
+      <EmptyState icon="fa-chart-simple" tone="info" title="No stats yet">
+        Stats appear once matches are scored.
+      </EmptyState>
+    );
   }
   if (only) {
     return (
@@ -277,7 +282,11 @@ export function TournamentHeroes({ matches }: { matches: CricketMatch[] }) {
   const photoOf = usePlayerPhotos();
   const rows = [...playerStats(matches).values()];
   if (!matches.some((match) => match.innings.some((innings) => innings.balls.length > 0))) {
-    return <div className="admin-empty-state">The heroes appear once matches are scored.</div>;
+    return (
+      <EmptyState icon="fa-award" tone="warning" title="No heroes yet">
+        The heroes appear once matches are scored.
+      </EmptyState>
+    );
   }
   return (
     <div className="cricket-award-grid cricket-heroes-grid">

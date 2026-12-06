@@ -20,6 +20,7 @@ import { SwipePanels } from "../../SwipePanels";
 import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
 import "../cricket.css";
+import { EmptyState } from "../../components/EmptyState";
 
 type Tab = "seasons" | "leaderboard" | "stats";
 
@@ -70,7 +71,9 @@ export function SeriesPage() {
       <>
         <PageHeader title="Tournament" back={backTo} />
         <ListCard title={name}>
-          <div className="admin-empty-state">No seasons of this tournament.</div>
+          <EmptyState icon="fa-trophy" tone="neutral" title="No seasons yet">
+            This tournament has no seasons.
+          </EmptyState>
         </ListCard>
       </>
     );
@@ -86,6 +89,21 @@ export function SeriesPage() {
     <div className="cricket-page">
       <PageHeader title={seriesName} subtitle="Tournament" back={backTo} backLabel="Back" />
       <div className="cricket-th-sticky">
+        <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Tournament sections">
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              className={tab === t.value ? "active" : ""}
+              onClick={() => setParams({ tab: t.value }, { replace: true, state: location.state })}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
         <div className="card cricket-th-card">
           <div className="cricket-th">
             <div className="cricket-th-cover" style={{ backgroundImage: `url(${bannerFor(latest)})` }} />
@@ -108,21 +126,6 @@ export function SeriesPage() {
               </div>
             </div>
           </div>
-        </div>
-
-        <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Tournament sections">
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.value}
-              className={tab === t.value ? "active" : ""}
-              onClick={() => setParams({ tab: t.value }, { replace: true, state: location.state })}
-            >
-              {t.label}
-            </button>
-          ))}
         </div>
       </div>
 

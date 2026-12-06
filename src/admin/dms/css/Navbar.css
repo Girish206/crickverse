@@ -1,7 +1,9 @@
-/* Top bar: frosted white in the light theme and graphite in the dark one
-   (--bar-* in brand.css / dark.css), as is the bottom tab bar
-   (BottomNav.css); what sits on it uses --bar-ink (the "On the bar" rules
-   at the end of this file). */
+/* Top bar: the same colour as the inner screens' PageHeader
+   (--cv-header-bg in brand.css), bright red in the light and deep maroon in
+   the dark, with white contents and frosted-white buttons. Its --bar-*
+   values are set for it here, so the bottom tab bar (BottomNav.css) keeps
+   its own; what sits on it uses --bar-ink (the "On the bar" rules at the
+   end of this file). */
 .navbar {
   position: fixed;
   top: 0;
@@ -10,8 +12,17 @@
   /* The home-screen app draws under the status bar (black-translucent). */
   height: calc(64px + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top) !important;
-  background: var(--bar-bg);
-  border-bottom: 0;
+  --bar-ink: #fff;
+  --bar-ink-rgb: 255, 255, 255;
+  --bar-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --bar-gold: linear-gradient(180deg, #fff3b0 0%, #ffd23f 45%, #ff9a1f 100%); /* "Mitra" */
+  --bar-art: #fff;
+  --bar-art-opacity: 0.45;
+  background: var(--cv-header-bg);
+  /* The gradient under the border too, so the edge doesn't repeat it. */
+  background-origin: border-box;
+  /* A hairline along the bottom, as the page header's edge. */
+  border-bottom: 1px solid var(--cv-header-line);
   /* Rounded along the bottom, mirroring the bottom tab bar's top */
   border-radius: 0 0 20px 20px;
   box-shadow: var(--bar-shadow);
@@ -31,7 +42,8 @@
   height: 64px;
   border-radius: inherit;
   background: var(--bar-art);
-  opacity: var(--bar-art-opacity);
+  /* Fainter than the other bars' art, so the buttons stand off it. */
+  opacity: calc(var(--bar-art-opacity) * 0.85);
   -webkit-mask: url("../layout/navbar-stadium.svg") left bottom / 400px 64px repeat-x;
   mask: url("../layout/navbar-stadium.svg") left bottom / 400px 64px repeat-x;
   pointer-events: none;
@@ -162,8 +174,8 @@
   color: transparent;
   text-shadow: none;
 }
-:root[data-bs-theme="dark"] .navbar-brand-name-gold {
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+.navbar-brand-name-gold {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
 
 @media (max-width: 769px) {
@@ -902,60 +914,85 @@
 :root[data-bs-theme="dark"] .navbar .navbar-notif-btn {
   color: var(--bar-ink) !important;
 }
-/* The buttons and the account chip stand off the stadium behind them: solid,
-   edged and lifted, with the icons in the brand red (white in the dark). */
+/* The buttons and the account chip, as the page header's buttons
+   (PageHeader.css): a bright frosted white with a clear white edge and a
+   soft lift, white icons and text, laid over a flat shade of the bar so the
+   stadium behind doesn't show through. A little softer in the dark. */
 .navbar .navbar-search-btn,
-.navbar .navbar-theme-btn {
-  border-color: color-mix(in srgb, var(--brand-accent-fill) 40%, #fff);
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(166, 29, 29, 0.18);
-  color: var(--brand-accent);
-}
+.navbar .navbar-theme-btn,
 :root[data-bs-theme="dark"] .navbar .navbar-search-btn,
 :root[data-bs-theme="dark"] .navbar .navbar-theme-btn {
-  border-color: color-mix(in srgb, var(--brand-accent-bright) 65%, transparent);
-  background: #35262a;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  border: 0;
+  background: linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)), var(--cv-header-solid);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(0, 0, 0, 0.18);
   color: #fff;
+}
+:root[data-bs-theme="dark"] .navbar .navbar-search-btn,
+:root[data-bs-theme="dark"] .navbar .navbar-theme-btn,
+:root[data-bs-theme="dark"] .navbar .navbar-user-chip {
+  background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16)), var(--cv-header-solid);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+/* The menu button (phones): one of the round buttons, its icon theirs. */
+.navbar .navbar-menu-btn {
+  text-decoration: none;
+}
+.navbar .navbar-menu-btn .fa-bars {
+  color: inherit !important;
+  font-size: var(--fs-md) !important;
 }
 .navbar .navbar-search-label {
   color: rgba(var(--bar-ink-rgb), 0.75);
 }
 .navbar .navbar-search-btn:hover,
 .navbar .navbar-theme-btn:hover {
-  background: #fdeeed;
+  background: linear-gradient(rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.36)), var(--cv-header-solid);
 }
 :root[data-bs-theme="dark"] .navbar .navbar-search-btn:hover,
 :root[data-bs-theme="dark"] .navbar .navbar-theme-btn:hover {
-  background: #4a3035;
+  background: linear-gradient(rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.24)), var(--cv-header-solid);
 }
 .navbar .navbar-notif-btn:hover {
   background: rgba(var(--bar-ink-rgb), 0.1);
 }
 .navbar .navbar-user-chip {
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(166, 29, 29, 0.18);
-  color: var(--bar-ink);
+  background: linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)), var(--cv-header-solid);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(0, 0, 0, 0.18);
+  color: #fff;
 }
 .navbar .navbar-user-chip:hover,
 .navbar .navbar-user-chip[aria-expanded="true"] {
-  background: #fdeeed;
-}
-:root[data-bs-theme="dark"] .navbar .navbar-user-chip {
-  background: #35262a;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.36)), var(--cv-header-solid);
 }
 :root[data-bs-theme="dark"] .navbar .navbar-user-chip:hover,
 :root[data-bs-theme="dark"] .navbar .navbar-user-chip[aria-expanded="true"] {
-  background: #4a3035;
+  background: linear-gradient(rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.24)), var(--cv-header-solid);
 }
-/* The photo (or initial) in a red ring, with a gap between them */
-.navbar .navbar-user-chip .user-avatar {
-  background: var(--brand-accent-fill);
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-accent-fill);
-}
+/* The photo (or initial) in one clean white ring with a soft lift; the
+   initial in the brand red on white. */
+.navbar .navbar-user-chip .user-avatar,
 :root[data-bs-theme="dark"] .navbar .navbar-user-chip .user-avatar {
-  box-shadow: 0 0 0 2px #1f2024, 0 0 0 4px var(--brand-accent-bright);
+  background: #fff;
+  color: var(--brand-accent) !important;
+  box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+/* Phones show the photo alone (no name), so the chip drops its frosted
+   pill: just the ringed photo, no second ring around it. */
+@media (max-width: 575.98px) {
+  .navbar .navbar-user-chip,
+  .navbar .navbar-user-chip:hover,
+  .navbar .navbar-user-chip[aria-expanded="true"],
+  :root[data-bs-theme="dark"] .navbar .navbar-user-chip,
+  :root[data-bs-theme="dark"] .navbar .navbar-user-chip:hover,
+  :root[data-bs-theme="dark"] .navbar .navbar-user-chip[aria-expanded="true"] {
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* The logo's red ball and stump tips, lifted off the red bar. */
+.navbar .navbar-logo {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 
 /* Account menu: the chosen language beside "Language". */

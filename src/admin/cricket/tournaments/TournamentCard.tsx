@@ -7,6 +7,7 @@ import { TournamentLogo } from "./TournamentLogo";
 import { TeamMark } from "../teams/TeamMark";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { SwipePanels } from "../../SwipePanels";
+import { EmptyAction, EmptyState, type EmptyTone } from "../../components/EmptyState";
 
 export type TournamentPhase = "setup" | "upcoming" | "ongoing" | "completed";
 
@@ -53,7 +54,7 @@ export function tournamentPhase(t: CricketTournament, matches?: CricketMatch[]):
 }
 
 // "12 – 20 Oct 2026", "28 Oct – 3 Nov 2026", or one day / one end of it.
-function dateRange(start: string | null, end: string | null) {
+export function dateRange(start: string | null, end: string | null) {
   const fmt = (value: string, parts: Intl.DateTimeFormatOptions) => new Date(value).toLocaleDateString(undefined, parts);
   const full = { day: "numeric", month: "short", year: "numeric" } as const;
   if (start && end) {
@@ -69,7 +70,7 @@ function dateRange(start: string | null, end: string | null) {
 }
 
 // Ground and city, once each ("Oval, Oval" → "Oval").
-function placeOf(t: CricketTournament) {
+export function placeOf(t: CricketTournament) {
   const parts = [t.ground, t.city].map((p) => p?.trim()).filter((p): p is string => Boolean(p));
   return parts.filter((p, i) => parts.findIndex((q) => q.toLowerCase() === p.toLowerCase()) === i).join(", ");
 }
@@ -108,7 +109,7 @@ export function TournamentCard({
   // Its matches (others' are ignored), so a decided champion shows it as
   // completed.
   matches?: CricketMatch[];
-  // Edit / delete buttons, top right of the banner.
+  // Edit / delete buttons, on the right of the banner's dark strip.
   actions?: ReactNode;
   // An extra strip at the bottom, e.g. <TeamFootnote />.
   footnote?: ReactNode;
@@ -137,9 +138,8 @@ export function TournamentCard({
           {phase === "ongoing" && <span className="cricket-live-dot" aria-hidden="true"></span>}
           {PHASE_LABELS[phase]}
         </span>
-        {actions && <div className="cricket-tour-card-actions">{actions}</div>}
         {/* The logo and name on a dark frosted strip along the banner's
-            bottom, so they read on any picture. */}
+            bottom, so they read on any picture; its actions on the right. */}
         <div className="cricket-tour-card-strip">
           <TournamentLogo tournament={tournament} className="cricket-tour-card-logo" />
           <div className="cricket-tour-card-titles">
@@ -153,6 +153,7 @@ export function TournamentCard({
               </>
             )}
           </div>
+          {actions && <div className="cricket-tour-card-actions">{actions}</div>}
         </div>
       </div>
 
@@ -200,6 +201,69 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "completed", label: "Completed" },
   { value: "setup", label: "Setting up" },
 ];
+
+// What an empty status chip says: why nothing is there and when it fills.
+// "all" only shows when there are no tournaments at all; its hint is the
+// board's own `empty` text.
+const EMPTY_COPY: Record<Filter, { icon: string; tone: EmptyTone; title: string; hint: string }> = {
+  all: { icon: "fa-trophy", tone: "brand", title: "No tournaments yet", hint: "" },
+  ongoing: {
+    icon: "fa-tower-broadcast",
+    tone: "live",
+    title: "Nothing live right now",
+    hint: "A tournament shows up here once its first match starts.",
+  },
+  upcoming: {
+    icon: "fa-calendar-days",
+    tone: "info",
+    title: "Nothing coming up",
+    hint: "Tournaments with a start date ahead will appear here.",
+  },
+  completed: {
+    icon: "fa-medal",
+    tone: "success",
+    title: "No finished tournaments yet",
+    hint: "When a tournament's final is played, it lands here with its champion.",
+  },
+  setup: {
+    icon: "fa-screwdriver-wrench",
+    tone: "warning",
+    title: "Nothing being set up",
+    hint: "Tournaments still adding teams and players show up here.",
+  },
+};
+
+function TournamentsEmpty({
+  filter,
+  hint,
+  total,
+  onShowAll,
+}: {
+  filter: Filter;
+  hint: ReactNode;
+  // Tournaments in every status, for the way back to them.
+  total: number;
+  onShowAll: () => void;
+}) {
+  const copy = EMPTY_COPY[filter];
+  return (
+    <EmptyState
+      icon={copy.icon}
+      tone={copy.tone}
+      title={copy.title}
+      action={
+        filter !== "all" &&
+        total > 0 && (
+          <EmptyAction onClick={onShowAll} count={total} countLabel={`${total} ${total === 1 ? "tournament" : "tournaments"}`}>
+            View all
+          </EmptyAction>
+        )
+      }
+    >
+      {filter === "all" ? hint : copy.hint}
+    </EmptyState>
+  );
+}
 
 // Parses a tournament name to check if it belongs to a recurring series (e.g. "KPL Season 1", "KPL Season 2")
 export function parseTournamentSeries(name: string): { seriesName: string; seasonLabel: string | null } {
@@ -344,6 +408,12 @@ export function TournamentsBoard({
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const swipeRef = useSwipeTabs(FILTERS.map((f) => f.value), filter, setFilter);
+  // How many tournaments each chip holds, shown on the chip.
+  const counts = useMemo(() => {
+    const byFilter: Record<Filter, number> = { all: tournaments.length, setup: 0, upcoming: 0, ongoing: 0, completed: 0 };
+    for (const t of tournaments) byFilter[tournamentPhase(t, matches)] += 1;
+    return byFilter;
+  }, [tournaments, matches]);
   // One list per tab, so a swipe brings the next one in beside it.
   const listFor = (filter: Filter) => {
     const visible = tournaments.filter((t) => filter === "all" || tournamentPhase(t, matches) === filter);
@@ -357,7 +427,12 @@ export function TournamentsBoard({
       grouped.get(key)!.items.push({ tournament: t, seasonLabel: seasonLabelOf(t, tournaments) });
     }
     return visible.length === 0 ? (
-      <div className="admin-empty-state">{tournaments.length === 0 ? empty : "No tournaments here."}</div>
+      <TournamentsEmpty
+        filter={tournaments.length === 0 ? "all" : filter}
+        hint={empty}
+        total={tournaments.length}
+        onShowAll={() => setFilter("all")}
+      />
     ) : (
       <div className="cricket-match-grid">
         {[...grouped.values()].map((group) =>
@@ -374,17 +449,19 @@ export function TournamentsBoard({
   return (
     <>
       <div className="cricket-squad-toolbar">
-        <div ref={swipeRef} className="admin-segmented cricket-tabs cricket-text-tabs is-justified" role="tablist" aria-label="Tournament status">
+        <div ref={swipeRef} className="cricket-status-chips" role="tablist" aria-label="Tournament status">
           {FILTERS.map((f) => (
             <button
               key={f.value}
               type="button"
               role="tab"
               aria-selected={filter === f.value}
-              className={filter === f.value ? "active" : ""}
+              className={`cricket-status-chip is-${f.value}${filter === f.value ? " active" : ""}`}
               onClick={() => setFilter(f.value)}
             >
+              {f.value !== "all" && <span className="cricket-status-chip-dot" aria-hidden="true" />}
               {f.label}
+              <span className="cricket-status-chip-count">{counts[f.value]}</span>
             </button>
           ))}
         </div>

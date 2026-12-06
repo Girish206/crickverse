@@ -6,7 +6,8 @@ import { PlayerLink } from "../players/PlayerProfileSheet";
 import { impactLine, matchAwards, points, type NameOf } from "../stats";
 import { PillSelect } from "../PillSelect";
 import { MvpBreakdownSheet } from "./MvpBreakdown";
-import { MvpPointsHelp } from "./MvpPointsGuide";
+import { MvpPointsHelp } from "./MvpPointsGuide";
+import { EmptyState } from "../../components/EmptyState";
 
 // The "MVP" tab: everyone who took part, ranked by MVP points, with where
 // their points came from.
@@ -18,7 +19,11 @@ export function MatchMvp({ match, nameOf }: { match: CricketMatch; nameOf: NameO
   const photoOf = (playerId: number) => players?.find((player) => player.id === playerId)?.photoUrl;
   const awards = matchAwards(match);
   if (awards.rows.length === 0) {
-    return <div className="admin-empty-state">The MVP ranking appears once the first ball is bowled.</div>;
+    return (
+      <EmptyState icon="fa-ranking-star" tone="warning" title="No MVP ranking yet">
+        The MVP ranking appears once the first ball is bowled.
+      </EmptyState>
+    );
   }
   const rows = awards.rows.filter((row) => team === null || row.team === team);
   const potmId = awards.playerOfMatch?.playerId ?? null;

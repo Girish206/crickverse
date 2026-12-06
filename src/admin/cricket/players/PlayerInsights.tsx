@@ -5,6 +5,7 @@ import { ShotGround, ShotLegend, type Shot } from "../matches/ShotMap";
 import { battingCard, bowlingCard, isFour, isSix, isWicket, onSide } from "../stats";
 import "./badges.css";
 import { InsightCard, Lead, Rest, Share, stagger, type SharePart } from "./InsightCard";
+import { EmptyState } from "../../components/EmptyState";
 
 // A player's career looked at closely (the full profile's Insights tab), in
 // the Badges tab's layout: a dark showcase up top with the headline figures
@@ -220,7 +221,11 @@ export function PlayerInsights({ player, matches }: { player: CricketPlayer; mat
   const taken = allBalls.filter((b) => b.bowlerId === id && b.wicketType !== null && BOWLER_OUTS.includes(b.wicketType));
 
   if (batting.length === 0 && bowling.length === 0) {
-    return <div className="admin-empty-state">Insights show up once they've batted or bowled in a match.</div>;
+    return (
+      <EmptyState icon="fa-lightbulb" tone="info" title="No insights yet">
+        Insights show up once they've batted or bowled in a match.
+      </EmptyState>
+    );
   }
 
   // ---- Scoring ----

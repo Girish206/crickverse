@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient, getAdminToken, setAdminToken } from "../../client";
 import { REFS, wholeMatches } from "./matchLists";
+import { getAllRows, getPages, uniqueById } from "../../pages";
 import type { ListedMatch } from "./matchStore";
 import type {
   ApiEnvelope,
@@ -101,8 +102,7 @@ export function useCricketPlayers() {
     // to sign in; the public page puts the match's own players here instead.
     enabled: getAdminToken() !== null,
     queryFn: async () => {
-      const { data } = await apiClient.get<ApiEnvelope<CricketPlayer[]>>("/admin/cricket/players");
-      return mergePlayerStyles(data.data);
+      return mergePlayerStyles(await getAllRows<CricketPlayer>("/admin/cricket/players", {}, 500));
     },
   });
 }
@@ -113,12 +113,14 @@ export function useCricketPlayerCareer(id: number) {
     // Under "cricket-matches" so scoring a match refreshes it.
     queryKey: ["cricket-matches", "player-career", id],
     queryFn: async () => {
-      const { data } = await apiClient.get<ApiEnvelope<{ matches: ListedMatch[]; tournaments: CricketTournament[] }>>(
+      // The matches come a page at a time; the tournaments whole on each.
+      const pages = await getPages<{ matches: ListedMatch[]; tournaments: CricketTournament[] }>(
         `/admin/cricket/players/${id}/career`,
-        { params: REFS },
+        REFS,
+        1000,
       );
-      const [matches] = await wholeMatches([data.data.matches]);
-      return { ...data.data, matches };
+      const [matches] = await wholeMatches([uniqueById(pages.flatMap((page) => page.matches))]);
+      return { tournaments: pages[0].tournaments, matches };
     },
   });
 }

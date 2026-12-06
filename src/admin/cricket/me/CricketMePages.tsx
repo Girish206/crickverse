@@ -30,6 +30,7 @@ import { TeamMark } from "../teams/TeamMark";
 import { BannerCount, FormLine, Scoreline, SummaryBanner, WinRing, type FormResult } from "./SummaryBanner";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { SwipePanels } from "../../SwipePanels";
+import { EmptyAction, EmptyState } from "../../components/EmptyState";
 
 // The main menu pages' titles: icon (as in the sidebar) and what each is for.
 type PageTitle = { title: string; icon: string; subtitle: string };
@@ -67,9 +68,8 @@ function useMyCricket(title: PageTitle): { me: CricketMe; fallback: null } | { m
       me: null,
       fallback: (
         <ListCard {...title} className="cv-me">
-          <div className="admin-empty-state">
-            <p className="mb-2">Your account isn't linked to a player yet.</p>
-            <p className="admin-hint mb-0">
+          <EmptyState icon="fa-link-slash" tone="warning" title="Your account isn't linked to a player yet">
+            <p className="mb-0">
               {me.accountMobile
                 ? `No player has your mobile number (${me.accountMobile}). `
                 : "Your account has no mobile number. "}
@@ -77,7 +77,7 @@ function useMyCricket(title: PageTitle): { me: CricketMe; fallback: null } | { m
                 ? "Add your mobile number to your Girish Creations account (Admin Accounts there) and to your player in Players — the same number links them."
                 : "Check the mobile number in My Profile, or ask the organiser to add it to your player."}
             </p>
-          </div>
+          </EmptyState>
         </ListCard>
       ),
     };
@@ -352,11 +352,18 @@ function HomeFeed({ me }: { me: CricketMe }) {
 
       <HomeSection title="Players you follow" icon="fa-solid fa-users" tone="following" link={{ to: "/following", label: "Manage" }} tour="following">
         {followedIds.length === 0 ? (
-          <div className="admin-empty-state">
-            Follow players to see their matches here. <Link to="/following">Find players to follow</Link>.
-          </div>
+          <EmptyState
+            icon="fa-users"
+            title="You don't follow any players yet"
+            compact
+            action={<EmptyAction to="/following">Find players to follow</EmptyAction>}
+          >
+            Follow players to see their matches here.
+          </EmptyState>
         ) : followedResults.length === 0 ? (
-          <div className="admin-empty-state">No results from the players you follow yet.</div>
+          <EmptyState icon="fa-baseball-bat-ball" tone="neutral" title="No results yet" compact>
+            Matches from the players you follow show up here.
+          </EmptyState>
         ) : (
           <HomeRail>{followedResults.map((m) => card(m))}</HomeRail>
         )}
@@ -399,9 +406,13 @@ function ShowSelect({ value, onChange, followingCount, organisingCount }: {
 }
 
 const nothingFollowed = (what: string) => (
-  <div className="admin-empty-state">
-    You don't follow any {what} yet. <Link to="/following">Find some to follow</Link>.
-  </div>
+  <EmptyState
+    icon="fa-heart"
+    title={`You don't follow any ${what} yet`}
+    action={<EmptyAction to="/following">Find some to follow</EmptyAction>}
+  >
+    Follow them to keep up with their matches and results.
+  </EmptyState>
 );
 
 // Matches of followed tournaments and teams plus followed players, once each, newest first.
@@ -901,14 +912,18 @@ const TEAM_FILTERS: { value: TeamFilter; label: string }[] = [
   { value: "following", label: "Following" },
 ];
 
-const NO_TEAMS: Record<TeamFilter, ReactNode> = {
-  mine: "You're not on a team yet — create one with Create Team.",
-  opponents: "Teams you play against show here.",
-  following: (
-    <>
-      You don't follow any teams yet — follow one from its ⚙ menu, or <Link to="/following">find some to follow</Link>.
-    </>
-  ),
+const NO_TEAMS: Record<TeamFilter, { icon: string; title: string; hint: ReactNode }> = {
+  mine: { icon: "fa-people-group", title: "You're not on a team yet", hint: "Create one with Create Team." },
+  opponents: { icon: "fa-shield-halved", title: "No opponents yet", hint: "Teams you play against show up here." },
+  following: {
+    icon: "fa-heart",
+    title: "You don't follow any teams yet",
+    hint: (
+      <>
+        Follow one from its ⚙ menu, or <Link to="/following">find some to follow</Link>.
+      </>
+    ),
+  },
 };
 
 export function MyCricketTeams() {
@@ -968,7 +983,9 @@ export function MyCricketTeams() {
       <SwipePanels swipe={swipeRef} values={TEAM_FILTERS.map((f) => f.value)} current={filter}>
         {(filter) =>
           lists[filter].length === 0 ? (
-            <div className="admin-empty-state">{NO_TEAMS[filter]}</div>
+            <EmptyState icon={NO_TEAMS[filter].icon} title={NO_TEAMS[filter].title}>
+              {NO_TEAMS[filter].hint}
+            </EmptyState>
           ) : (
             <div className="cv-team-grid">
               {lists[filter].map((team) => (
