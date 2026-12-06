@@ -49,6 +49,7 @@ import { FollowButton, useFollowMenuItem } from "../follow/FollowButton";
 import { SettingsMenu } from "../SettingsMenu";
 import { ScorersSheet } from "../ScorersSheet";
 import { TournamentShareSheet } from "./TournamentShareSheet";
+import { AwardBannersSheet } from "./AwardBannersSheet";
 import { useTips, type TipStep } from "../TipsTour";
 import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
@@ -218,6 +219,7 @@ export function CricketTournamentPage() {
   const [editing, setEditing] = useState(false);
   // The share sheet, opened from the settings sheet's Share row.
   const [sharing, setSharing] = useState(false);
+  const [makingBanners, setMakingBanners] = useState(false);
   const [pickingScorers, setPickingScorers] = useState(false);
   const [schedulingMatch, setSchedulingMatch] = useState(false);
   const [nrrCalcOpen, setNrrCalcOpen] = useState(false);
@@ -380,6 +382,12 @@ export function CricketTournamentPage() {
                   label: TOURNAMENT_SHARE_HEADINGS[shareTab],
                   description: "A picture of this tab, or the link",
                   onClick: () => setSharing(true),
+                },
+                {
+                  icon: "fa-solid fa-trophy",
+                  label: "Award banners",
+                  description: "MVP, best players, man of the match, winners — pick a size and download",
+                  onClick: () => setMakingBanners(true),
                 },
                 ...(followItem ? [followItem] : []),
                 { icon: "fa-solid fa-lightbulb", label: "Show tips", onClick: tips.start },
@@ -619,6 +627,11 @@ export function CricketTournamentPage() {
 
             {tab === "heroes" && (
               <ListCard>
+                <div className="cricket-award-banners-cta">
+                  <Button variant="outline" size="sm" onClick={() => setMakingBanners(true)}>
+                    <i className="fa-solid fa-trophy" aria-hidden="true"></i> Award banners
+                  </Button>
+                </div>
                 <TournamentHeroes matches={matches ?? []} />
               </ListCard>
             )}
@@ -662,6 +675,10 @@ export function CricketTournamentPage() {
           }
           onClose={() => setSharing(false)}
         />
+      )}
+
+      {makingBanners && (
+        <AwardBannersSheet tournament={tournament} matches={matches ?? []} onClose={() => setMakingBanners(false)} />
       )}
 
       {teamModal?.kind === "scan" && <ScanTeamSheet tournament={tournament} onClose={() => setTeamModal(null)} />}

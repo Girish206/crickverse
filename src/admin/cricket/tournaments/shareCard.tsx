@@ -152,10 +152,13 @@ interface ShareCardOptions {
 export function useShareCard({ shareTitle, what, fileName, text, draw }: ShareCardOptions) {
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
   const [failed, setFailed] = useState(false);
+  // A new picture is being drawn (the last one stays shown meanwhile).
+  const [drawing, setDrawing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     let url: string | null = null;
+    if (draw) setDrawing(true);
     draw?.()
       .then((blob) => {
         if (cancelled) return;
@@ -166,6 +169,9 @@ export function useShareCard({ shareTitle, what, fileName, text, draw }: ShareCa
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setDrawing(false);
       });
     return () => {
       cancelled = true;
@@ -194,7 +200,7 @@ export function useShareCard({ shareTitle, what, fileName, text, draw }: ShareCa
   }
 
   async function share() {
-    const file = image && new File([image.blob], fileName, { type: "image/png" });
+    const file = image && new File([image.blob], fileName, { type: image.blob.type || "image/png" });
     try {
       if (file && navigator.canShare?.({ files: [file] })) {
         // No title with a picture: some apps (WhatsApp) then drop the text.
@@ -209,7 +215,7 @@ export function useShareCard({ shareTitle, what, fileName, text, draw }: ShareCa
     }
   }
 
-  return { image, failed, copyText, download, share };
+  return { image, failed, drawing, copyText, download, share };
 }
 
 // In a card's place until it's drawn.

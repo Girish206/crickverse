@@ -77,7 +77,8 @@
 .cv-bottom-tab:active .app-icon {
   transform: scale(0.9);
 }
-/* Active tab: the icon rises into an amber circle above the bar. A ring in
+/* Active tab: the icon rises into a circle in the navbar's colour
+   (--cv-header-bg: red in the light, maroon in the dark) above the bar. A ring in
    the bar's colour joins it to the bar, so it reads right over any content. */
 .cv-bottom-tab.is-active {
   color: var(--bar-ink);
@@ -85,14 +86,20 @@
 .cv-bottom-tab.is-active .app-icon {
   padding: 11px;
   margin-top: -26px;
-  background: var(--primary-fill);
-  color: var(--on-primary);
+  background: var(--cv-header-bg);
+  color: #fff;
+  /* As defined as the dark one: a deep red edge on the circle, then the
+     ring in the bar's colour. */
   box-shadow:
+    inset 0 0 0 1.5px rgba(var(--brand-accent-rgb), 0.6),
     0 0 0 4px var(--bar-ring),
     0 6px 14px rgba(var(--brand-navy-rgb), 0.2);
 }
+/* Dark: the maroon circle gets a thin rose edge, so it doesn't blur into
+   the graphite ring round it. */
 :root[data-bs-theme="dark"] .cv-bottom-tab.is-active .app-icon {
   box-shadow:
+    inset 0 0 0 1.5px rgba(var(--brand-accent-bright-rgb), 0.6),
     0 0 0 4px var(--bar-ring),
     0 6px 14px rgba(0, 0, 0, 0.5);
 }

@@ -1,5 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
+// The tallest the menu gets (its CSS max-height too).
+const MENU_MAX = 280;
+
 // A compact pill-shaped dropdown in the app's own colours — a native
 // <select> opens the OS's list (blue highlight, light even in dark mode).
 // Keyboard: arrows / Home / End move, Enter or Space picks, Escape closes.
@@ -22,6 +25,10 @@ export function PillSelect<T extends string>({
   // The menu hangs from the pill's right edge; a pill near the left of the
   // screen flips it to hang from the left so it isn't cut off.
   const [alignLeft, setAlignLeft] = useState(false);
+  // Where the menu opens: above the pill when there isn't room for it below
+  // (in the window, or the sheet or list it scrolls in) and there's more
+  // above, and how tall it may be there.
+  const [place, setPlace] = useState<{ up: boolean; maxHeight: number } | null>(null);
   const menu = useRef<HTMLUListElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -44,6 +51,42 @@ export function PillSelect<T extends string>({
     }
     if (!alignLeft && (menu.current?.getBoundingClientRect().left ?? 0) < 8) setAlignLeft(true);
   }, [open, alignLeft]);
+
+  // Measured before the open menu is painted, so it never shows in the wrong
+  // place first.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const list = menu.current;
+    const pill = button.current;
+    if (!list || !pill) return;
+    let top = 0;
+    let bottom = window.innerHeight;
+    for (let el = root.current?.parentElement; el; el = el.parentElement) {
+      const { overflowY } = getComputedStyle(el);
+      if (overflowY === "visible") continue;
+      const box = el.getBoundingClientRect();
+      top = Math.max(top, box.top);
+      bottom = Math.min(bottom, box.bottom);
+    }
+    const at = pill.getBoundingClientRect();
+    const gap = 6 + 8;
+    const below = bottom - at.bottom - gap;
+    const above = at.top - top - gap;
+    const wanted = Math.min(MENU_MAX, list.scrollHeight);
+    const up = below < wanted && above > below;
+    setPlace({ up, maxHeight: Math.max(120, Math.min(MENU_MAX, up ? above : below)) });
+  }, [open]);
+
+  // Opened on the chosen option: the list scrolled to put it in the middle
+  // (once its height is settled above).
+  useLayoutEffect(() => {
+    const list = menu.current;
+    if (!open || !place || !list) return;
+    const chosen = list.children[selectedIndex] as HTMLElement | undefined;
+    if (chosen) list.scrollTop = chosen.offsetTop - (list.clientHeight - chosen.offsetHeight) / 2;
+    // Only when it opens, not as the highlight moves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, place]);
 
   function show() {
     setActive(selectedIndex);
@@ -105,7 +148,8 @@ export function PillSelect<T extends string>({
           id={listId}
           role="listbox"
           aria-label={label}
-          className={`cricket-pill-select-menu ${alignLeft ? "is-left" : ""}`.trim()}
+          className={`cricket-pill-select-menu ${alignLeft ? "is-left" : ""} ${place?.up ? "is-up" : ""}`.trim()}
+          style={place ? { maxHeight: place.maxHeight } : undefined}
         >
           {options.map((option, index) => (
             <li

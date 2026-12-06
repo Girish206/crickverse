@@ -123,17 +123,26 @@
   font-weight: 700;
   text-align: center;
 }
+/* The chosen one in the navbar's colour (red in the light, maroon with a
+   rose edge in the dark), white text. */
 .cricket-status-chip.active {
-  border-color: var(--primary-fill);
-  background: var(--primary-fill);
-  color: var(--on-primary);
+  border-color: transparent;
+  background: var(--cv-header-bg);
+  color: #fff;
+}
+/* Light: the same edge in the deep brand red. */
+:root:not([data-bs-theme="dark"]) .cricket-status-chip.active {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--brand-accent-rgb), 0.6);
+}
+:root[data-bs-theme="dark"] .cricket-status-chip.active {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--brand-accent-bright-rgb), 0.6);
 }
 .cricket-status-chip.active .cricket-status-chip-dot {
-  --chip-tone: var(--on-primary);
+  --chip-tone: #fff;
 }
 .cricket-status-chip.active .cricket-status-chip-count {
   background: rgba(255, 255, 255, 0.22);
-  color: var(--on-primary);
+  color: #fff;
 }
 @media (prefers-reduced-motion: reduce) {
   .cricket-status-chip-dot::after { animation: none !important; }

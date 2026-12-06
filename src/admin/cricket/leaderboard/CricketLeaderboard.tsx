@@ -316,6 +316,7 @@ export function TournamentHeroes({ matches }: { matches: CricketMatch[] }) {
               )
             }
             featured={isMvp}
+            compact
           />
         );
       })}

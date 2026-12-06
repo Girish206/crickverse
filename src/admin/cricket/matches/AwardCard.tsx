@@ -23,9 +23,19 @@ const AWARD_TONES: Record<string, string> = {
   "best economy": "economy",
 };
 
+// "4 ct" → 4 over "ct"; "avg 31.5" / "SR 142" / "best 3/20" → the number
+// over the word.
+function tileOf(part: string) {
+  const first = /^([\d.*/–-]+)\s+(.+)$/.exec(part);
+  if (first) return { value: first[1], label: first[2] };
+  const last = /^(.+?)\s+([\d.*/–-]+)$/.exec(part);
+  if (last) return { value: last[2], label: last[1] };
+  return { value: part, label: "" };
+}
+
 // One "hero" award (player of the match, best batter…): the winner's photo
-// with the award as a ribbon, then their name, team, figures and points.
-// Shared by match awards and tournament stats.
+// with the award as a ribbon, then their name, team and points, and their
+// figures as tiles. Shared by match awards and tournament stats.
 export function AwardCard({
   title,
   icon,
@@ -38,6 +48,7 @@ export function AwardCard({
   points,
   note,
   featured,
+  compact,
 }: {
   title: string;
   icon: string;
@@ -51,28 +62,70 @@ export function AwardCard({
   points: ReactNode;
   note?: string;
   featured?: boolean;
+  // The Heroes tab's row: a small photo, the award, name and figures, and
+  // the points at the end.
+  compact?: boolean;
 }) {
   const tone = AWARD_TONES[title.toLowerCase()];
+  // A plain line ("4 ct · 0 st · 0 ro") becomes one tile per figure; match
+  // figures (HeroFigures) come as their own pieces, one tile each.
+  const tiles =
+    typeof line === "string"
+      ? line.split(" · ").map((part, index) => {
+          const tile = tileOf(part);
+          return (
+            <span key={index} className="cricket-award-fig is-tile">
+              <b>{tile.value}</b>
+              {tile.label && <small>{tile.label}</small>}
+            </span>
+          );
+        })
+      : line;
+  if (compact) {
+    return (
+      <article className={`cricket-award is-compact ${tone ? `is-${tone}` : ""} ${featured ? "is-featured" : ""}`.trim()}>
+        <div className="cricket-award-photo">
+          <PlayerAvatar name={name} photoUrl={photoUrl} className="cricket-award-avatar" />
+        </div>
+        <div className="cricket-award-info">
+          <span className="cricket-award-title">
+            <i className={`fa-solid ${icon}`} aria-hidden="true"></i> {title}
+          </span>
+          <strong className="cricket-award-name">
+            <PlayerLink playerId={playerId}>{name}</PlayerLink>
+          </strong>
+          <span className="cricket-award-line">{line}</span>
+          {(team || note) && <small className="cricket-award-note">{[team, note].filter(Boolean).join(" · ")}</small>}
+        </div>
+        <span className="cricket-award-score">
+          <span className="cricket-award-points">{points}</span>
+          <span className="cricket-award-label">{pointsLabel}</span>
+        </span>
+      </article>
+    );
+  }
   return (
-    <article className={`cricket-award ${featured ? "is-featured" : ""}`}>
+    <article className={`cricket-award ${tone ? `is-${tone}` : ""} ${featured ? "is-featured" : ""}`.trim()}>
       <div className="cricket-award-photo">
         <PlayerAvatar name={name} photoUrl={photoUrl} className="cricket-award-avatar" />
-        <span className={`cricket-award-title ${tone ? `is-${tone}` : ""}`.trim()}>
+        <span className="cricket-award-title">
           <i className={`fa-solid ${icon}`} aria-hidden="true"></i> {title}
         </span>
       </div>
       <div className="cricket-award-body">
-        <strong className="cricket-award-name">
-          <PlayerLink playerId={playerId}>{name}</PlayerLink>
-        </strong>
-        <div className="cricket-award-meta">
-          <span className="cricket-award-team">{team ?? note ?? ""}</span>
-          <span className="cricket-award-label">{pointsLabel}</span>
+        <div className="cricket-award-head">
+          <div className="cricket-award-who">
+            <strong className="cricket-award-name">
+              <PlayerLink playerId={playerId}>{name}</PlayerLink>
+            </strong>
+            {(team ?? note) && <span className="cricket-award-team">{team ?? note}</span>}
+          </div>
+          <span className="cricket-award-score">
+            <span className="cricket-award-points">{points}</span>
+            <span className="cricket-award-label">{pointsLabel}</span>
+          </span>
         </div>
-        <div className="cricket-award-figures">
-          <span className="cricket-award-line">{line}</span>
-          <span className="cricket-award-points">{points}</span>
-        </div>
+        <div className="cricket-award-line">{tiles}</div>
         {team && note && <small className="cricket-award-note">{note}</small>}
       </div>
     </article>

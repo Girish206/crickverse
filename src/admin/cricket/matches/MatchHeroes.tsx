@@ -120,6 +120,7 @@ export function MatchHeroes({ match, nameOf }: { match: CricketMatch; nameOf: Na
             }
             note={card.note}
             featured={card.featured}
+            compact
           />
         ))}
     </div>

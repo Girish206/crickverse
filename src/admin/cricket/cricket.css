@@ -1463,19 +1463,25 @@
   transition: all 0.12s ease;
 }
 .cricket-tour-series-pill.active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-primary-solid);
+  /* The navbar's colour: red in the light, maroon in the dark. */
+  background: var(--cv-header-bg);
+  border-color: transparent;
+  color: #fff;
   font-weight: 700;
 }
 :root[data-bs-theme="dark"] .cricket-tour-series-pill {
   background: var(--adm-surface);
   border-color: rgba(255, 255, 255, 0.16);
 }
+/* Light: the same edge in the deep brand red. */
+:root:not([data-bs-theme="dark"]) .cricket-tour-series-pill.active {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--brand-accent-rgb), 0.6);
+}
 :root[data-bs-theme="dark"] .cricket-tour-series-pill.active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-primary-solid);
+  background: var(--cv-header-bg);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(var(--brand-accent-bright-rgb), 0.6);
+  color: #fff;
 }
 
 /* ===== Match hero (top of the match page) ===== */
@@ -1718,7 +1724,7 @@
     0 4px 14px rgba(185, 118, 63, 0.45);
 }
 .cricket-hero-row.is-won .cricket-hero-name::after {
-  content: "521"; /* fa-crown */
+  content: "\f521"; /* fa-crown */
   flex: none;
   font-family: "Font Awesome 7 Free", "Font Awesome 6 Free";
   font-weight: 900;
@@ -3395,6 +3401,11 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   right: auto;
   left: 0;
 }
+/* Opened upwards when there's no room below (PillSelect works it out). */
+.cricket-pill-select-menu.is-up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
 @keyframes cricket-pill-menu-in {
   from {
     opacity: 0;
@@ -4370,8 +4381,8 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   grid-auto-flow: column;
   grid-auto-columns: min(300px, 82%);
   gap: 12px;
-  margin: 0 -2px 12px;
-  padding: 2px 2px 8px;
+  margin: 0 0 12px;
+  padding: 0 0 8px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   /* Swipe to see more; no scrollbar strip under the cards. */
@@ -4380,19 +4391,15 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 .cricket-award-grid::-webkit-scrollbar {
   display: none;
 }
-/* The Heroes tab: the same cards as the Summary tab's row, one below the other
-   at full width. The photo keeps the same proportions (255 tall by 300 wide),
-   up to a height that still fits on a wide screen. */
+/* The Heroes tab: compact cards (AwardCard's `compact`), one below the
+   other, side by side where the screen is wide enough. */
 .cricket-heroes-grid {
-  container-type: inline-size;
   grid-auto-flow: row;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   grid-auto-columns: auto;
+  gap: 10px;
   overflow-x: visible;
   scroll-snap-type: none;
-}
-.cricket-heroes-grid .cricket-award-photo {
-  height: min(85cqw, 440px);
 }
 /* The signed-in player's own row on a leaderboard. */
 .cricket-board-list li.is-me,
@@ -4412,26 +4419,96 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   line-height: 1.4;
   vertical-align: middle;
 }
+/* AwardCard.tsx: the photo with the award as a ribbon, then the name and
+   points, and the figures as tiles. */
 .cricket-award {
+  --award-from: #8f1712;
+  --award-to: var(--primary-fill);
+  --award-ink: #8f1712;
+  --award-bright: #fca5a5;
+  --award-num: var(--award-ink);
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  /* A touch stronger than the usual hairline (towards the text colour, so
+     it stands out in dark mode too). */
+  border: 1px solid color-mix(in srgb, var(--border-color) 78%, var(--theme-text-dark));
+  border-radius: 18px;
+  background: var(--adm-surface, #fff);
   scroll-snap-align: start;
 }
+:root[data-bs-theme="dark"] .cricket-award {
+  --award-num: var(--award-bright);
+}
+/* A thicker border, inside the card, so nothing pokes past the row's edge. */
 .cricket-award.is-featured {
-  border-color: rgba(var(--primary-rgb), 0.45);
+  border: 2px solid var(--award-to);
+}
+/* A colour per award (AWARD_TONES in AwardCard.tsx): the ribbon, the photo's
+   backdrop, the tiles and the numbers. */
+.cricket-award.is-mvp {
+  --award-from: #713f12;
+  --award-to: #a16207;
+  --award-ink: #854d0e;
+  --award-bright: #fcd34d;
+}
+.cricket-award.is-fighter {
+  --award-from: #7c2d12;
+  --award-to: #c2410c;
+  --award-ink: #9a3412;
+  --award-bright: #fdba74;
+}
+.cricket-award.is-batting {
+  --award-from: #1e3a8a;
+  --award-to: #2563eb;
+  --award-ink: #1d4ed8;
+  --award-bright: #93c5fd;
+}
+.cricket-award.is-bowling {
+  --award-from: #14532d;
+  --award-to: #15803d;
+  --award-ink: #166534;
+  --award-bright: #86efac;
+}
+.cricket-award.is-fielding {
+  --award-from: #4c1d95;
+  --award-to: #7c3aed;
+  --award-ink: #5b21b6;
+  --award-bright: #c4b5fd;
+}
+.cricket-award.is-sixes {
+  --award-from: #312e81;
+  --award-to: #4f46e5;
+  --award-ink: #4338ca;
+  --award-bright: #a5b4fc;
+}
+.cricket-award.is-fours {
+  --award-from: #164e63;
+  --award-to: #0e7490;
+  --award-ink: #155e75;
+  --award-bright: #67e8f9;
+}
+.cricket-award.is-strike {
+  --award-from: #831843;
+  --award-to: #be185d;
+  --award-ink: #9d174d;
+  --award-bright: #f9a8d4;
+}
+.cricket-award.is-economy {
+  --award-from: #134e4a;
+  --award-to: #0f766e;
+  --award-ink: #115e59;
+  --award-bright: #5eead4;
 }
 /* A fixed height (not an aspect ratio, which a tall photo stretches) so
    every card in the row lines up; the photo is cropped to fit. */
 .cricket-award-photo {
   position: relative;
   flex: none;
-  height: 255px;
+  height: 190px;
   overflow: hidden;
-  background: rgba(var(--primary-rgb), 0.08);
+  background: linear-gradient(160deg, var(--award-from), var(--award-to));
 }
 .cricket-award-avatar,
 .cricket-award-avatar.cricket-avatar-img {
@@ -4441,92 +4518,60 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   align-items: center;
   justify-content: center;
   border-radius: 0;
+  box-shadow: none;
   object-fit: cover;
   object-position: center top;
-  color: #fff;
-  font-size: 4rem;
-  font-weight: 700;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 4.5rem;
+  font-weight: 800;
 }
 .cricket-award-title {
   position: absolute;
-  top: 0;
   left: 0;
+  bottom: 0;
   max-width: 85%;
-  padding: 7px 18px 7px 12px;
-  border-bottom-right-radius: var(--radius-lg);
-  --award-from: #8f1712;
-  --award-to: var(--primary-fill);
+  padding: 7px 16px 7px 14px;
+  border-top-right-radius: 14px;
   background: linear-gradient(135deg, var(--award-from), var(--award-to));
   color: #fff;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .cricket-award-title i {
   margin-right: 3px;
-  color: var(--brand-amber-bright);
-}
-/* A gradient per award (AWARD_TONES in AwardCard.tsx). The ribbon sits on a
-   photo, so these stay the same in dark mode. Both stops carry white text. */
-.cricket-award-title.is-mvp {
-  --award-from: #713f12;
-  --award-to: #a16207;
-}
-.cricket-award-title.is-fighter {
-  --award-from: #7c2d12;
-  --award-to: #c2410c;
-}
-.cricket-award-title.is-batting {
-  --award-from: #1e3a8a;
-  --award-to: #2563eb;
-}
-.cricket-award-title.is-bowling {
-  --award-from: #14532d;
-  --award-to: #15803d;
-}
-.cricket-award-title.is-fielding {
-  --award-from: #4c1d95;
-  --award-to: #7c3aed;
-}
-.cricket-award-title.is-sixes {
-  --award-from: #312e81;
-  --award-to: #4f46e5;
-}
-.cricket-award-title.is-fours {
-  --award-from: #164e63;
-  --award-to: #0e7490;
-}
-.cricket-award-title.is-strike {
-  --award-from: #831843;
-  --award-to: #be185d;
-}
-.cricket-award-title.is-economy {
-  --award-from: #134e4a;
-  --award-to: #0f766e;
 }
 .cricket-award-body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px 14px;
-  line-height: 1.25;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  line-height: 1.2;
+}
+.cricket-award-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cricket-award-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 .cricket-award-name {
   font-family: var(--cv-display);
-  font-size: 1.125rem;
+  font-size: 1.1875rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-transform: uppercase;
   color: var(--theme-text-dark);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.cricket-award-meta,
-.cricket-award-figures {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
 }
 .cricket-award-team {
   min-width: 0;
@@ -4534,57 +4579,155 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--fs-sm);
+  color: var(--muted-color);
+}
+.cricket-award-score {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+}
+.cricket-award-points {
+  font-size: 2.125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--award-num);
+}
+.cricket-award-label {
+  margin-top: 3px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted-color);
 }
-.cricket-award-label {
-  flex: none;
-  font-size: var(--fs-sm);
-  color: var(--muted-color);
-}
+/* The figures, one tile each, sharing the row. */
 .cricket-award-line {
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  font-size: var(--fs-md);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--theme-text-dark);
 }
-/* Every figure carries its divider on the left; the line is pulled left by
-   that much and clipped, so whichever figure starts a line (the first, or
-   one that wrapped) shows no divider or indent. */
-.cricket-award-figures {
-  overflow: hidden;
-}
-.cricket-award-line {
-  row-gap: 2px;
-}
-/* Only when it's made of figures; a plain line (e.g. "—") stays put. */
-.cricket-award-line:has(> .cricket-award-fig) {
-  margin-left: -17px;
-}
 .cricket-award-fig {
-  margin-left: 8px;
-  padding-left: 8px;
-  border-left: 1px solid var(--border-color);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 3px;
+  min-width: 0;
+  padding: 9px 6px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--award-to) 11%, transparent);
+  text-align: center;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+/* A leaderboard figure: the number over its word. */
+.cricket-award-fig.is-tile {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.cricket-award-fig b {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--award-num);
 }
 .cricket-award-fig small {
-  margin-right: 2px;
-  font-size: 0.7em;
-  font-weight: 500;
+  font-size: 0.6875rem;
+  font-weight: 600;
   color: var(--muted-color);
-}
-.cricket-award-points {
-  flex: none;
-  font-size: var(--fs-xl);
-  color: var(--primary);
 }
 .cricket-award-note {
   font-size: var(--fs-xs);
   color: var(--muted-color);
+}
+/* Compact (the Heroes tab): photo, then the award, name and figures, then
+   the points. */
+.cricket-award.is-compact {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 14px;
+}
+.cricket-award.is-compact .cricket-award-photo {
+  width: 76px;
+  height: 84px;
+  border-radius: 10px;
+}
+.cricket-award.is-compact .cricket-award-avatar {
+  font-size: 1.75rem;
+}
+.cricket-award-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  line-height: 1.2;
+}
+/* The award as a small coloured eyebrow over the name, no pill. */
+.cricket-award.is-compact .cricket-award-title {
+  position: static;
+  max-width: 100%;
+  padding: 0 0 0 7px;
+  border-radius: 0;
+  border-left: 3px solid var(--award-to);
+  background: none;
+  color: var(--award-num);
+  font-size: 0.65625rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.cricket-award.is-compact .cricket-award-name {
+  max-width: 100%;
+  font-size: 1rem;
+}
+.cricket-award.is-compact .cricket-award-line {
+  display: block;
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--muted-color);
+}
+/* Match figures run on one line here, a dot between them. */
+.cricket-award.is-compact .cricket-award-fig {
+  display: inline;
+  padding: 0;
+  background: none;
+  font-weight: 600;
+  color: var(--theme-text-dark);
+}
+.cricket-award.is-compact .cricket-award-fig {
+  white-space: nowrap;
+}
+.cricket-award.is-compact .cricket-award-fig small {
+  margin: 0 3px 0 1px;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+.cricket-award.is-compact .cricket-award-fig + .cricket-award-fig::before {
+  content: "·";
+  margin: 0 5px;
+  color: var(--muted-color);
+}
+.cricket-award.is-compact .cricket-award-score {
+  padding-right: 6px;
+}
+.cricket-award.is-compact .cricket-award-points {
+  font-size: 1.75rem;
+}
+.cricket-award.is-compact .cricket-award-label {
+  font-size: 0.625rem;
 }
 
 /* ===== Teams tab: team cards (CricketTournamentPage) ===== */
@@ -8837,4 +8980,115 @@ tbody tr:first-child .cricket-standings-rank {
 .cricket-add-row > i:last-child {
   color: var(--muted-color);
   font-size: var(--fs-xs);
+}
+
+/* Award banners: the dropdowns, the picture in a box of its shape (a
+   spinner over it while a new one is drawn), then the actions. */
+.cricket-award-banners {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cricket-award-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.cricket-award-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.cricket-award-filter.is-wide {
+  grid-column: 1 / -1;
+}
+.cricket-award-filter-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-color);
+}
+.cricket-award-filter .cricket-pill-select,
+.cricket-award-filter .cricket-pill-select-btn {
+  width: 100%;
+}
+.cricket-award-filter .cricket-pill-select-btn {
+  justify-content: space-between;
+}
+/* As tall as the sheet (88vh at most) has room for once the dropdowns and
+   buttons (about 270px) are in, so nothing scrolls; the print options line
+   takes about 60px more. The width follows from the shape. */
+.cricket-award-preview {
+  --award-max-h: clamp(150px, calc(88vh - 270px), 640px);
+  --award-max-h: clamp(150px, calc(88dvh - 270px), 640px);
+  position: relative;
+  width: min(100%, calc(var(--award-max-h) * var(--award-aspect, 1)));
+  max-height: var(--award-max-h);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: rgba(var(--primary-rgb), 0.08);
+  box-shadow: var(--shadow-card);
+}
+.cricket-award-preview.has-options {
+  --award-max-h: clamp(150px, calc(88vh - 330px), 640px);
+  --award-max-h: clamp(150px, calc(88dvh - 330px), 640px);
+}
+.cricket-award-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+.cricket-award-preview img.is-stale {
+  opacity: 0.45;
+  filter: blur(2px);
+}
+.cricket-award-preview-busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--theme-text-dark);
+}
+.cricket-award-preview-busy .cv-ball-spinner {
+  width: 34px;
+  height: 34px;
+}
+.cricket-award-print {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  min-height: 34px;
+}
+.cricket-award-banners-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cricket-award-actions {
+  display: flex;
+  gap: 10px;
+}
+.cricket-award-actions > * {
+  flex: 1;
+  min-height: 46px;
+  justify-content: center;
+}
+.cricket-award-banners-cta {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
 }

@@ -915,10 +915,19 @@ body.admin-page {
 .admin-segmented button:hover {
   color: var(--theme-text-dark);
 }
+/* The chosen one in the navbar's colour (red in the light, maroon with a
+   rose edge in the dark), white text. */
 .admin-segmented button.active {
-  background: var(--primary-fill);
-  color: var(--on-primary);
+  background: var(--cv-header-bg);
+  color: #fff;
   box-shadow: none;
+}
+/* Light: the same edge in the deep brand red. */
+:root:not([data-bs-theme="dark"]) .admin-segmented button.active {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--brand-accent-rgb), 0.6);
+}
+:root[data-bs-theme="dark"] .admin-segmented button.active {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--brand-accent-bright-rgb), 0.6);
 }
 
 /* ===== Admin Accounts list (AdminAccountsList) ===== */
@@ -957,8 +966,15 @@ body.admin-page {
 }
 .admin-filter-chips button.active {
   border-color: transparent;
-  background: var(--primary-fill);
-  color: var(--on-primary);
+  background: var(--cv-header-bg);
+  color: #fff;
+}
+/* Light: the same edge in the deep brand red. */
+:root:not([data-bs-theme="dark"]) .admin-filter-chips button.active {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--brand-accent-rgb), 0.6);
+}
+:root[data-bs-theme="dark"] .admin-filter-chips button.active {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--brand-accent-bright-rgb), 0.6);
 }
 .admin-filter-count {
   min-width: 20px;
