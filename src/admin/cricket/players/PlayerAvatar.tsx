@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { avatarColorFor } from "../avatarColor";
 import { ImageViewer, viewerTrigger } from "../ImageViewer";
 import { withoutRoleMark } from "../matches/matchUtils";
 
 // A player's photo, or their initial on a colour of their own when there's
-// no photo (or it fails to load). Size comes from the `className`.
+// no photo (or it fails to load) — or `fallback` in its place, such as a
+// default picture. Size comes from the `className`.
 // Tapping a photo opens it full size (the tap doesn't reach a card or button
 // it sits in); `viewable={false}` turns that off.
 export function PlayerAvatar({
@@ -13,6 +14,7 @@ export function PlayerAvatar({
   className = "",
   viewable = true,
   eager = false,
+  fallback,
 }: {
   name: string;
   photoUrl?: string | null;
@@ -20,6 +22,8 @@ export function PlayerAvatar({
   viewable?: boolean;
   // Load straight away (a sheet that has just opened), not when scrolled to.
   eager?: boolean;
+  // Shown instead of the initial when there's no photo.
+  fallback?: ReactNode;
 }) {
   // A match's "(c)" / "(wk)" isn't part of who they are.
   const plainName = withoutRoleMark(name);
@@ -51,6 +55,13 @@ export function PlayerAvatar({
           />
         )}
       </>
+    );
+  }
+  if (fallback) {
+    return (
+      <span className={className} aria-hidden="true">
+        {fallback}
+      </span>
     );
   }
   return (

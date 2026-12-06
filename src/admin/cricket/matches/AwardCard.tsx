@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { PlayerLink } from "../players/PlayerProfileSheet";
+import { DefaultPlayer } from "./DefaultPlayer";
 
 // Each award's ribbon colour, the same on match and tournament cards. Anything
 // not listed (player of the match / tournament) keeps the primary red.
@@ -32,6 +33,10 @@ function tileOf(part: string) {
   if (last) return { value: last[2], label: last[1] };
   return { value: part, label: "" };
 }
+
+// A name with a place to wrap before each bracket, so "Naveen(Gentleman)"
+// breaks as "Naveen / (Gentleman)", not mid-word.
+const wrappable = (name: string) => name.replace(/(\S)\(/g, "$1\u200b(");
 
 // One "hero" award (player of the match, best batter…): the winner's photo
 // with the award as a ribbon, then their name, team and points, and their
@@ -84,17 +89,26 @@ export function AwardCard({
   if (compact) {
     return (
       <article className={`cricket-award is-compact ${tone ? `is-${tone}` : ""} ${featured ? "is-featured" : ""}`.trim()}>
+        <span className="cricket-award-title">
+          <i className={`fa-solid ${icon}`} aria-hidden="true"></i> {title}
+        </span>
         <div className="cricket-award-photo">
-          <PlayerAvatar name={name} photoUrl={photoUrl} className="cricket-award-avatar" />
+          <PlayerAvatar name={name} photoUrl={photoUrl} className="cricket-award-avatar" fallback={<DefaultPlayer tone={tone} />} />
         </div>
         <div className="cricket-award-info">
-          <span className="cricket-award-title">
-            <i className={`fa-solid ${icon}`} aria-hidden="true"></i> {title}
-          </span>
           <strong className="cricket-award-name">
             <PlayerLink playerId={playerId}>{name}</PlayerLink>
           </strong>
-          <span className="cricket-award-line">{line}</span>
+          <span className="cricket-award-line">
+            {/* Each figure ("4 wkts") stays whole; lines break only between. */}
+            {typeof line === "string"
+              ? line.split(" · ").map((part, index) => (
+                  <span key={index} className="cricket-award-part">
+                    {part}
+                  </span>
+                ))
+              : line}
+          </span>
           {(team || note) && <small className="cricket-award-note">{[team, note].filter(Boolean).join(" · ")}</small>}
         </div>
         <span className="cricket-award-score">
@@ -107,7 +121,7 @@ export function AwardCard({
   return (
     <article className={`cricket-award ${tone ? `is-${tone}` : ""} ${featured ? "is-featured" : ""}`.trim()}>
       <div className="cricket-award-photo">
-        <PlayerAvatar name={name} photoUrl={photoUrl} className="cricket-award-avatar" />
+        <PlayerAvatar name={name} photoUrl={photoUrl} className="cricket-award-avatar" fallback={<DefaultPlayer tone={tone} />} />
         <span className="cricket-award-title">
           <i className={`fa-solid ${icon}`} aria-hidden="true"></i> {title}
         </span>
@@ -116,7 +130,7 @@ export function AwardCard({
         <div className="cricket-award-head">
           <div className="cricket-award-who">
             <strong className="cricket-award-name">
-              <PlayerLink playerId={playerId}>{name}</PlayerLink>
+              <PlayerLink playerId={playerId}>{wrappable(name)}</PlayerLink>
             </strong>
             {(team ?? note) && <span className="cricket-award-team">{team ?? note}</span>}
           </div>

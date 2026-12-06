@@ -627,17 +627,24 @@ export function CricketTournamentPage() {
 
             {tab === "heroes" && (
               <ListCard>
-                <div className="cricket-award-banners-cta">
-                  <Button variant="outline" size="sm" onClick={() => setMakingBanners(true)}>
-                    <i className="fa-solid fa-trophy" aria-hidden="true"></i> Award banners
-                  </Button>
-                </div>
                 <TournamentHeroes matches={matches ?? []} />
               </ListCard>
             )}
 
             {tab === "stats" && (
               <ListCard>
+                <button type="button" className="cricket-award-banners-cta" onClick={() => setMakingBanners(true)}>
+                  <span className="cricket-award-banners-cta-icon" aria-hidden="true">
+                    <i className="fa-solid fa-trophy"></i>
+                  </span>
+                  <span className="cricket-award-banners-cta-text">
+                    <strong>Award banners</strong>
+                    <small>MVP, top run scorer, wicket taker and more, ready to post. Pick a size and download.</small>
+                  </span>
+                  <span className="cricket-award-banners-cta-go">
+                    Make <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                  </span>
+                </button>
                 <LeaderboardGrid matches={matches ?? []} />
               </ListCard>
             )}

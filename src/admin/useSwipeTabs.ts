@@ -97,6 +97,35 @@ const clear = (els: HTMLElement[]) => {
   }
 };
 
+// The open tab's underline follows the finger toward the tab it's heading
+// for: the bar's CSS reads --tab-line (a transform) on the open tab.
+interface Line {
+  el: HTMLElement;
+  dx: number;
+  scale: number;
+}
+
+const lineOf = (entry: Entry, next: number): Line | null => {
+  const from = entry.el?.children[entry.current] as HTMLElement | undefined;
+  const to = entry.el?.children[next] as HTMLElement | undefined;
+  if (!from || !to) return null;
+  const a = from.getBoundingClientRect();
+  const b = to.getBoundingClientRect();
+  if (!a.width) return null;
+  return { el: from, dx: b.left + b.width / 2 - (a.left + a.width / 2), scale: b.width / a.width };
+};
+
+const setLine = (line: Line | undefined | null, p: number, transition: string) => {
+  if (!line) return;
+  line.el.style.setProperty("--tab-line", `translateX(${line.dx * p}px) scaleX(${1 + (line.scale - 1) * p})`);
+  line.el.style.setProperty("--tab-line-transition", transition);
+};
+
+const clearLine = (line: Line | undefined | null) => {
+  line?.el.style.removeProperty("--tab-line");
+  line?.el.style.removeProperty("--tab-line-transition");
+};
+
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 interface Drag {
@@ -109,6 +138,7 @@ interface Drag {
   entry?: Entry;
   next?: number;
   panels: HTMLElement[];
+  line?: Line | null;
   // Rows under the finger that scroll sideways, and where each started.
   scrollers: { el: HTMLElement; left: number }[];
 }
@@ -190,6 +220,7 @@ const onMove = (e: TouchEvent) => {
     drag.axis = "x";
     Object.assign(drag, picked);
     const { entry } = drag;
+    drag.line = entry ? lineOf(entry, drag.next!) : null;
     // The neighbour shows from the bottom of the tab bar (it may be pinned).
     if (entry?.pager) entry.pager.begin(dx < 0 ? 1 : -1, Math.max(entry.el!.getBoundingClientRect().bottom, 0));
   }
@@ -197,6 +228,8 @@ const onMove = (e: TouchEvent) => {
   if (e.cancelable) e.preventDefault();
   // Heading back past the start, or with no tab that way: resist.
   const free = drag.entry && Math.sign(dx) === (drag.next! > drag.entry.current ? -1 : 1);
+  const span = drag.entry?.pager?.root()?.clientWidth || window.innerWidth;
+  setLine(drag.line, free ? Math.min(Math.abs(dx) / span, 1) : 0, "none");
   if (drag.entry?.pager) {
     drag.entry.pager.move(free ? dx : dx * 0.15);
     return;
@@ -220,25 +253,36 @@ const onEnd = (e: TouchEvent) => {
       (Math.abs(dx) > window.innerWidth * 0.3 || (Math.abs(dx) > 40 && velocity > 0.4))
   );
   const entry = d.entry;
+  const line = d.line;
 
   if (entry?.pager) {
     animating = true;
+    setLine(line, commit ? 1 : 0, "transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1)");
     entry.pager.end(
       commit,
       () => entry.go(d.next!),
-      () => (animating = false)
+      () => {
+        // Only once the new tab is open, so the line never flicks back.
+        clearLine(line);
+        animating = false;
+      }
     );
     return;
   }
 
   if (!commit) {
     style(d.panels, "", "", "transform 0.2s ease, opacity 0.2s ease");
-    setTimeout(() => clear(d.panels), 220);
+    setLine(line, 0, "transform 0.2s ease");
+    setTimeout(() => {
+      clear(d.panels);
+      clearLine(line);
+    }, 220);
     return;
   }
 
   if (reducedMotion()) {
     clear(d.panels);
+    clearLine(line);
     entry!.go(d.next!);
     return;
   }
@@ -246,8 +290,10 @@ const onEnd = (e: TouchEvent) => {
   animating = true;
   const width = window.innerWidth;
   style(d.panels, `translate3d(${-dir * width * 0.35}px, 0, 0)`, "0", "transform 0.14s ease-in, opacity 0.14s ease-in");
+  setLine(line, 1, "transform 0.14s ease-in");
   setTimeout(() => {
     clear(d.panels);
+    clearLine(line);
     flushSync(() => entry!.go(d.next!));
     // The new tab's content comes in from the side the finger left.
     const scope = scopeOf(entry!) ?? (typeof entry!.scope === "function" ? entry!.scope() : null);

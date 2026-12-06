@@ -7,6 +7,7 @@ import type { CricketMatch, CricketTeam, CricketTournament } from "../../../api/
 import { ListCard } from "../../components/ListCard";
 import { usePlayerNames, usePlayerPhotos } from "../matches/matchUtils";
 import { AwardCard } from "../matches/AwardCard";
+import { AwardRail } from "../matches/AwardRail";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { PlayerLink } from "../players/PlayerProfileSheet";
 import { PillSelect } from "../PillSelect";
@@ -229,7 +230,7 @@ export function LeaderboardGrid({
           <h2 className="cricket-section-title">
             <i className="fa-solid fa-award" aria-hidden="true"></i> Heroes of the {scope}
           </h2>
-          <div className="cricket-award-grid">
+          <AwardRail>
             {headline.map((award) => (
               <AwardCard
                 key={award.title}
@@ -252,7 +253,7 @@ export function LeaderboardGrid({
                 featured={award.featured}
               />
             ))}
-          </div>
+          </AwardRail>
         </section>
       )}
       <StatsBoards rows={rows} matches={matches} />

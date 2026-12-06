@@ -1,6 +1,7 @@
 import { ballsPerOverOf, type CricketMatch } from "../../../api/types";
 import { impactLine, matchAwards, oversText, points, type ImpactRow, type NameOf } from "../stats";
 import { AwardCard } from "./AwardCard";
+import { AwardRail } from "./AwardRail";
 import { MvpPointsButton } from "./MvpBreakdown";
 import { usePlayerPhotos } from "./matchUtils";
 
@@ -85,7 +86,7 @@ export function MatchAwards({ match, nameOf }: { match: CricketMatch; nameOf: Na
       <h2 className="cricket-section-title">
         <i className="fa-solid fa-award" aria-hidden="true"></i> {finished ? "Heroes of the match" : "Top performers"}
       </h2>
-      <div className="cricket-award-grid">
+      <AwardRail>
         {cards
           .filter((card) => card.row)
           .map((card) => (
@@ -108,7 +109,7 @@ export function MatchAwards({ match, nameOf }: { match: CricketMatch; nameOf: Na
               featured={card.featured}
             />
           ))}
-      </div>
+      </AwardRail>
     </section>
   );
 }
