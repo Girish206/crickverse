@@ -94,11 +94,6 @@
   color: var(--adm-text-2);
   font-size: var(--fs-xs);
 }
-.cv-perf-log > li.is-picked > button {
-  background: rgba(var(--primary-rgb), 0.08);
-  border-radius: var(--radius-md);
-  padding-inline: 8px;
-}
 
 .cv-perf-log-text {
   flex: 1;
@@ -121,7 +116,6 @@
 }
 
 .cv-perf-score {
-  min-width: 64px;
   font-weight: 700;
   font-size: var(--fs-md, 1rem);
   font-variant-numeric: tabular-nums;
@@ -132,6 +126,23 @@
   font-size: var(--fs-xs);
   color: var(--adm-text-2);
 }
+/* In the innings and spell logs, the score sits in a tile: plain, gold
+   for 30+ (or a wicket), the accent for 50+ (or three). */
+.cv-perf-log > li > a > .cv-perf-score {
+  flex: none;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  border-radius: 12px;
+  background: var(--adm-hover);
+  line-height: 1.1;
+}
+.cv-perf-log > li > a > .cv-perf-score small {
+  margin: 1px 0 0;
+}
 .cv-perf-pick .cv-perf-score {
   min-width: 0;
   text-align: right;
@@ -139,14 +150,128 @@
 .cv-perf-score.is-good {
   color: rgb(var(--brand-amber-rgb));
 }
+.cv-perf-log > li > a > .cv-perf-score.is-good {
+  background: rgba(var(--brand-amber-rgb), 0.14);
+}
 .cv-perf-score.is-big {
   color: var(--primary-fill);
 }
+.cv-perf-log > li > a > .cv-perf-score.is-big {
+  background: rgba(var(--primary-rgb), 0.12);
+}
+.cv-perf-log > li > a:hover .cv-perf-log-text strong {
+  color: var(--primary-fill);
+}
 
-.cv-perf-avatar {
+/* ---------- Recent form ---------- */
+
+.cv-perf-form {
+  position: relative;
+  height: 150px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding-top: 20px;
+  border-bottom: 1px solid var(--adm-line-strong);
+}
+.cv-perf-form-col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  text-decoration: none;
+  animation: cv-rise 0.35s ease both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.cv-perf-form-bar {
+  position: relative;
+  width: 100%;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--adm-line-strong);
+  transform-origin: bottom;
+  animation: cv-perf-grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.1s + var(--i, 0) * 40ms);
+  transition: filter 0.15s ease;
+}
+.cv-perf-form-col:hover .cv-perf-form-bar,
+.cv-perf-form-col:focus-visible .cv-perf-form-bar {
+  filter: brightness(1.12);
+}
+.cv-perf-form-bar small {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 3px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--adm-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.cv-perf-form-col.is-notout .cv-perf-form-bar {
+  background: rgba(var(--primary-rgb), 0.35);
+}
+.cv-perf-form-col.is-good .cv-perf-form-bar {
+  background: rgb(var(--brand-amber-rgb));
+}
+.cv-perf-form-col.is-good small {
+  color: rgb(var(--brand-amber-rgb));
+}
+.cv-perf-form-col.is-big .cv-perf-form-bar {
+  background: var(--primary-fill);
+}
+.cv-perf-form-col.is-big small {
+  color: var(--primary-fill);
+}
+.cv-perf-form-avg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  border-top: 1px dashed var(--adm-text-2);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.cv-perf-form-avg small {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--adm-surface);
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--adm-text-2);
+}
+.cv-perf-form-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: -6px 0 0;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--adm-text-2);
+}
+@keyframes cv-perf-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-perf-form-col,
+  .cv-perf-form-bar {
+    animation: none;
+  }
+}
+
+.cricket-player-avatar.cv-perf-avatar {
   width: 36px;
   height: 36px;
   flex: none;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 /* ---------- Compare ---------- */
@@ -182,9 +307,25 @@
   font-size: var(--fs-xs);
   color: var(--adm-text-2);
 }
-.cv-perf-vs-avatar {
+/* Compare is a scoreboard: how many figures each is ahead on, big. */
+.cv-perf-vs-tally {
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--adm-text-2);
+}
+.cv-perf-vs-tally.is-ahead {
+  color: var(--primary-fill);
+}
+.cricket-player-avatar.cv-perf-vs-avatar {
   width: 56px;
   height: 56px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  font-size: 1.4rem;
+  box-shadow: 0 0 0 3px var(--adm-surface), 0 0 0 4px var(--adm-line);
 }
 .cv-perf-vs-mark {
   font-weight: 800;
@@ -259,6 +400,7 @@
 
 /* ---------- Face-off ---------- */
 
+/* Pills: which way round the duel is (and the list's side before picking). */
 .cv-perf-seg {
   display: flex;
   gap: 4px;
@@ -268,6 +410,7 @@
 }
 .cv-perf-seg button {
   flex: 1;
+  min-width: 0;
   padding: 7px 10px;
   border: 0;
   border-radius: 999px;
@@ -275,6 +418,9 @@
   color: var(--adm-text-2);
   font-size: var(--fs-sm);
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 .cv-perf-seg button.active {
@@ -282,26 +428,187 @@
   color: var(--primary-fill);
   box-shadow: var(--shadow-card);
 }
+.cv-perf-seg button small {
+  font-weight: 500;
+  opacity: 0.7;
+}
 
-.cv-perf-rival-head {
-  display: flex;
+/* The matchup: a dark pitch-side banner — batter left, bowler right,
+   the score between them in the middle. */
+.cv-perf-duelhead {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 12px 8px;
+  padding: 18px 14px 12px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(70% 90% at 0% 0%, rgba(var(--primary-rgb), 0.35), transparent 65%),
+    radial-gradient(70% 90% at 100% 100%, rgba(var(--brand-amber-rgb), 0.22), transparent 65%),
+    linear-gradient(150deg, #2a2b31, #16171b);
+  color: #fff;
+  box-shadow: var(--shadow-card);
+  animation: cv-rise 0.45s ease both;
 }
-.cv-perf-rival-head .cv-perf-more {
-  align-self: auto;
-}
-.cv-perf-duel {
+.cv-perf-duel-who {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  color: inherit;
+  text-decoration: none;
+}
+.cv-perf-duel-who strong {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+.cv-perf-duel-who strong i {
+  font-size: 0.6rem;
+  opacity: 0.7;
+}
+.cv-perf-duel-who small {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.65;
+}
+.cv-perf-duel-pic {
+  position: relative;
+  margin-bottom: 4px;
+}
+.cv-perf-duel-pic .cricket-player-avatar.cv-perf-vs-avatar {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+.cv-perf-duel-pic > i {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary-fill);
+  color: #fff;
+  font-size: 0.62rem;
+  box-shadow: 0 0 0 2px #1e1f24;
+}
+a.cv-perf-duel-who .cv-perf-duel-pic > i {
+  background: rgb(var(--brand-amber-rgb));
+}
+.cv-perf-duel-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 130px;
+  text-align: center;
+}
+.cv-perf-duel-score b {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.cv-perf-duel-score small {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+.cv-perf-duel-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
   padding-top: 10px;
-  border-top: 1px dashed var(--adm-line);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
-.cv-perf-duel .cv-ins-chip.is-ahead {
-  color: var(--primary-fill);
+.cv-perf-duel-foot small {
+  font-size: 0.7rem;
+  opacity: 0.65;
 }
-.cv-perf-duel .cv-ins-chip.is-behind {
-  color: rgb(var(--brand-amber-rgb));
+.cv-perf-duel-verdict {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.cv-perf-duel-verdict.is-ahead {
+  background: var(--primary-fill);
+}
+.cv-perf-duel-verdict.is-behind {
+  background: rgb(var(--brand-amber-rgb));
+  color: #1b1b1f;
+}
+.cv-perf-duel-foot button {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Ball by ball: each match's balls as scorer's chips. */
+.cv-perf-overs .cv-perf-log-text strong small {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--adm-text-2);
+}
+.cv-perf-balls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.cv-perf-ball {
+  min-width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 1px solid var(--adm-line);
+  background: var(--adm-surface);
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cv-perf-ball.is-dot {
+  color: var(--adm-text-2);
+}
+.cv-perf-ball.is-4 {
+  border-color: transparent;
+  background: var(--primary-fill);
+  color: var(--on-primary, #fff);
+}
+.cv-perf-ball.is-6 {
+  border-color: transparent;
+  background: rgb(var(--brand-amber-rgb));
+  color: #1b1b1f;
+}
+.cv-perf-ball.is-w {
+  border-color: transparent;
+  background: var(--danger, #dc3545);
+  color: #fff;
+}
+.cv-perf-ball.is-x {
+  border-style: dashed;
+  color: var(--adm-text-2);
+  font-size: 0.6rem;
 }

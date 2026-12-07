@@ -4093,7 +4093,9 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 }
 .cricket-match-tabs {
   position: sticky;
-  top: calc(var(--cv-header-h) + env(safe-area-inset-top));
+  /* 1px up under the header (drawn above it), so rounding on phones with
+     fractional pixel ratios can't open a sliver between the two on scroll. */
+  top: calc(var(--cv-header-h) + env(safe-area-inset-top) - 1px);
   z-index: 30;
   /* Sits closer to what's above and below than the page's usual section
      gap. Coloured like the PageHeader (PageHeader.css): red in the light,
@@ -4101,6 +4103,8 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   margin: -6px 0;
   padding: 0 4px;
   border: 1px solid var(--cv-header-line);
+  /* No pale line along the top, where it meets the header once pinned. */
+  border-top-color: transparent;
   border-radius: var(--radius-md);
   background: var(--cv-header-bg);
   box-shadow: var(--shadow-card);
@@ -4276,10 +4280,17 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 }
 
 /* ===== Stats: category tabs + board dropdown ===== */
-.cricket-stats-tabs {
-  margin-bottom: 12px;
-}
-.cricket-stats-head {
+/* Pinned under the header and the page's tab bar (its height measured in
+   StatsBoards), on the card's colour so the boards scroll under it. Tucked
+   1px under the tab bar (which sits above it) so no seam shows between them. */
+.admin-segmented.cricket-stats-tabs {
+  position: sticky;
+  top: calc(var(--cv-header-h) + env(safe-area-inset-top) + var(--cv-page-tabs-h, 0px) - 2px);
+  z-index: 20;
+  margin: -8px 0 4px;
+  padding: 8px 0;
+  background: var(--bs-card-bg, var(--bs-body-bg));
+}.cricket-stats-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5036,6 +5047,9 @@ img.cricket-award-default.is-fielding {
   color: var(--theme-text-dark);
 }
 .cricket-roster-who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted-color);
 }
 /* A tick beside a player's name once they've signed in to the app
@@ -6383,6 +6397,7 @@ span.cricket-slot-photo {
   background: rgba(var(--primary-rgb), 0.06);
 }
 .cricket-roster-who small.cricket-add-player-blocked {
+  white-space: normal;
   margin-top: 2px;
   color: var(--brand-crimson-deep);
 }

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { lookupCricketPlayer, useCreateCricketPlayer } from "../../../api/hooks/cricket/useCricketPlayers";
 import { messageFor } from "../../../api/mutationErrors";
@@ -29,12 +29,15 @@ export function AddPlayerByMobile({
   const [error, setError] = useState<string | null>(null);
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [looking, setLooking] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   function reset() {
     setMobile("");
     setName("");
     setLookup(null);
     setError(null);
+    // Cursor back in the field, ready for the next one.
+    boxRef.current?.querySelector("input")?.focus();
   }
 
   async function next() {
@@ -49,7 +52,6 @@ export function AddPlayerByMobile({
       // One who can't be added shows their card with why.
       if (!blockedReason(player.id)) {
         add(player);
-        toast.success(`${player.name} added`);
         return;
       }
       setLookup({ kind: "found", player });
@@ -93,7 +95,7 @@ export function AddPlayerByMobile({
   const foundRole = found && roleOf(found.role);
 
   return (
-    <div className="cricket-add-player">
+    <div ref={boxRef} className="cricket-add-player">
       <div className="cricket-add-player-row">
         <InputComp
           label="Add by mobile number"

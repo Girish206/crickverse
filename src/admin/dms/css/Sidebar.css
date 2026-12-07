@@ -936,3 +936,36 @@
     margin: 0;
   }
 }
+
+/* The profile card opens My Profile: a link stretched over the card, under
+   the QR button (which sits above it). */
+.sidebar-profile-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+.sidebar-profile-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+.sidebar-profile .sidebar-profile-qr {
+  z-index: 2;
+}
+.sidebar-profile-who {
+  pointer-events: none;
+}
+/* Items only the phone drawer needs (the navbar's account menu has them on
+   wider screens). */
+@media (min-width: 768px) {
+  .sidebar .sidebar-footer .sidebar-phone-only {
+    display: none !important;
+  }
+}
+/* Phone drawer: What's new and Language share a row, above Share and
+   Logout, so the footer is two rows, not three. */
+@media (max-width: 767.98px) {
+  .sidebar.sidebar-open .sidebar-footer .whats-new-btn {
+    grid-column: auto;
+  }
+}

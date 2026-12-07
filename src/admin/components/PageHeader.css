@@ -26,6 +26,11 @@
   --cv-header-art: #fff;
   --cv-header-art-opacity: 0.45;
 }
+/* With red tabs pinned under it (match, tournament, team pages…), the
+   hairline would show as a seam between the two, so it's dropped there. */
+body:has(.cricket-match-tabs) .cv-page-header {
+  border-bottom-color: transparent;
+}
 
 .cv-page-header-title {
   position: relative;

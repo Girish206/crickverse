@@ -1002,3 +1002,43 @@
   font-size: var(--fs-2xs);
   font-weight: 500;
 }
+
+/* Layout "E": on phones their photo on the left opens the menu drawer.
+   Search, create and theme on the right. */
+.navbar-left {
+  gap: 10px;
+  min-width: 0;
+}
+.navbar .navbar-drawer-avatar {
+  padding: 0;
+  flex-shrink: 0;
+}
+
+/* Light mode: a deeper shadow under the logo and name, so they lift off
+   the bright red bar. */
+:root:not([data-bs-theme="dark"]) .navbar .navbar-logo {
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.55));
+}
+:root:not([data-bs-theme="dark"]) .navbar .navbar-brand-name {
+  text-shadow: 0 3px 6px rgba(0, 0, 0, 0.7), 0 1px 1.5px rgba(0, 0, 0, 0.55);
+}
+:root:not([data-bs-theme="dark"]) .navbar .navbar-brand-name-gold {
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.5));
+}
+
+/* Dark mode: the same strong lift. */
+:root[data-bs-theme="dark"] .navbar .navbar-logo {
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.5));
+}
+:root[data-bs-theme="dark"] .navbar .navbar-brand-name {
+  text-shadow: 0 3px 6px rgba(0, 0, 0, 0.7), 0 1px 1.5px rgba(0, 0, 0, 0.5);
+}
+:root[data-bs-theme="dark"] .navbar .navbar-brand-name-gold {
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.5));
+}
+
+/* The photo on the left (phones): the same strong lift as the logo, both
+   themes, keeping its white ring. */
+:root .navbar .navbar-user-chip.navbar-drawer-avatar .user-avatar {
+  box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, 0.6), 0 0 2px 2px rgba(0, 0, 0, 0.3);
+}

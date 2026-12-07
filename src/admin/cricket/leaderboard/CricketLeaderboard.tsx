@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useCricketMatches } from "../../../api/hooks/cricket/useCricketMatches";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
@@ -40,7 +40,7 @@ import "../cricket.css";
 import { Loader } from "../../components/Loader";
 import { TeamMark } from "../teams/TeamMark";
 import { useSwipeTabs } from "../../useSwipeTabs";
-import { SwipePanels } from "../../SwipePanels";
+import { SwipePanels } from "../../SwipePanels";
 import { EmptyState } from "../../components/EmptyState";
 
 type Category = "overall" | "batting" | "bowling" | "fielding";
@@ -340,8 +340,21 @@ function StatsBoards({ rows, matches }: { rows: PlayerStats[]; matches: CricketM
   const canCompare = BOARDS[0].rank(rows).length >= 2;
   // Swipes on the boards change category; elsewhere they're the page's.
   const swipeRef = useSwipeTabs(CATEGORIES.map((c) => c.value), category, pickCategory, ".cricket-stats");
+  // The category chips stick under the page's own tab bar, if it has one.
+  const [pageTabsH, setPageTabsH] = useState(0);
+  useEffect(() => {
+    const tabs = document.querySelector<HTMLElement>(".cricket-match-tabs");
+    if (!tabs) return;
+    // Whole pixels: a fractional sticky offset jitters while scrolling on
+    // phones. The CSS tucks the chips under the bar, so rounding leaves no gap.
+    const measure = () => setPageTabsH(Math.floor(tabs.getBoundingClientRect().height));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(tabs);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <section className="cricket-stats">
+    <section className="cricket-stats" style={{ "--cv-page-tabs-h": `${pageTabsH}px` } as CSSProperties}>
       <div ref={swipeRef} className="admin-segmented cricket-tabs cricket-stats-tabs" role="tablist" aria-label="Stat category">
         {CATEGORIES.map((c) => (
           <button

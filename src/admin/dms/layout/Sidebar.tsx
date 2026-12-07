@@ -7,6 +7,7 @@ import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
 import { formatMobile } from "../../cricket/mobile";
 import { PlayerAvatar } from "../../cricket/players/PlayerAvatar";
 import { AppIcon, type AppIconName } from "../../AppIcon";
+import { LanguageSheet } from "./LanguageSheet";
 
 const Sidebar = ({
     activeSubItem,
@@ -37,6 +38,7 @@ const Sidebar = ({
     const navigate = useNavigate();
 
     const sidebarRef = useRef<HTMLDivElement | null>(null);
+    const [pickingLang, setPickingLang] = useState(false);
 
     // "My Cricket" for everyone with cricket access; super admins also manage it.
     const cricketMenuGroups = [
@@ -238,6 +240,14 @@ const Sidebar = ({
                 />
                 {isSidebarOpen && (
                     <>
+                        {/* Tapping the card opens My Profile (on phones the
+                            navbar has no account menu: its photo opens this drawer). */}
+                        <Link
+                            to="/profile"
+                            className="sidebar-profile-link"
+                            onClick={handleNavigate}
+                            aria-label="My Profile"
+                        ></Link>
                         <span className="sidebar-profile-who">
                             <strong>{profileName}</strong>
                             {me?.accountMobile && (
@@ -315,6 +325,15 @@ const Sidebar = ({
                     <AppIcon name="gift" className="icon" />
                     {isSidebarOpen && <span>What's new</span>}
                 </button>
+                {/* Phones: the account menu's Language, here in the drawer. */}
+                <button
+                    type="button"
+                    onClick={() => setPickingLang(true)}
+                    className="share-app-btn nav-link sidebar-phone-only"
+                >
+                    <i className="fa-solid fa-language icon" aria-hidden="true"></i>
+                    <span>Language</span>
+                </button>
                 <button
                     type="button"
                     onClick={onShareApp}
@@ -338,6 +357,7 @@ const Sidebar = ({
                 </Link>
                 {showSignature && <BrandSignature small />}
             </div>
+            {pickingLang && <LanguageSheet onClose={() => setPickingLang(false)} />}
         </div>
     );
 };

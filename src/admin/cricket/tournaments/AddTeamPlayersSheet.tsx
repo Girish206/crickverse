@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useCricketPlayers, useSearchKnownCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
 import { lookupCricketTeamPlayer, useAddCricketTeamPlayers } from "../../../api/hooks/cricket/useCricketTournaments";
 import { messageFor } from "../../../api/mutationErrors";
@@ -98,6 +98,7 @@ export function AddPlayersByMobileSheet({
   const [queued, setQueued] = useState<Queued[]>([]);
   const [scanning, setScanning] = useState(false);
   const [query, setQuery] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
   const { data: players } = useCricketPlayers();
   // One field takes a mobile number (looked up on Next) or a name (searched
   // among players whose number you have, once typing pauses).
@@ -123,14 +124,16 @@ export function AddPlayersByMobileSheet({
         player,
       },
     ]);
-    toast.success(`${player.name} added to the list`);
+    reset();
   }
 
+  // Clears the field and puts the cursor back in it, ready for the next one.
   function reset() {
     setMobile("");
     setName("");
     setLookup(null);
     setError(null);
+    formRef.current?.querySelector("input")?.focus();
   }
 
   function queue(entry: Queued) {
@@ -162,7 +165,6 @@ export function AddPlayersByMobileSheet({
           name: found.name,
           player: { ...found, mobile: number },
         });
-        toast.success(`${found.name} added to the list`);
         return;
       }
       setLookup({
@@ -274,14 +276,16 @@ export function AddPlayersByMobileSheet({
       }
     >
       {note && <p className="admin-hint">{note}</p>}
-      <form onSubmit={onSubmit} className="cricket-add-player">
+      <form ref={formRef} onSubmit={onSubmit} className="cricket-add-player">
         <div className="cricket-add-player-row">
           <InputComp
             label="Mobile number or name"
             floating
             autoComplete="off"
             autoFocus
-            enterKeyHint={isName ? "search" : "next"}
+            // Fixed: switching it mid-typing (number → name) restarts the
+            // Android keyboard, which drops the letter it was composing.
+            enterKeyHint="go"
             maxLength={100}
             value={mobile}
             error={lookup ? undefined : (error ?? undefined)}

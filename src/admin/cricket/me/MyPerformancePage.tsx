@@ -12,7 +12,8 @@ import { PillSelect } from "../PillSelect";
 import { SearchField } from "../SearchField";
 import { usePlayerNames, usePlayerPhotos } from "../matches/matchUtils";
 import { PlayerAvatar } from "../players/PlayerAvatar";
-import { InsightCard, Lead, Rest, stagger } from "../players/InsightCard";
+import { roleOf } from "../playerRoles";
+import { InsightCard, Lead, Rest, Share, stagger } from "../players/InsightCard";
 import {
   battingCard,
   bestBowling,
@@ -80,6 +81,7 @@ export function MyPerformancePage() {
   const scopeParam = params.get("scope") as Scope | null;
   const scope: Scope = scopeParam && SCOPES.some((s) => s.value === scopeParam) ? scopeParam : "all";
   const vs = Number(params.get("vs")) || null;
+  const rival = Number(params.get("rival")) || null;
 
   // Keeps the other settings in the link when one changes.
   const setParam = (key: string, value: string | null) => {
@@ -125,6 +127,20 @@ export function MyPerformancePage() {
           />
         }
       />
+      {/* Who they are, as on My Stats, without the numbers: photo, role, name. */}
+      <section className="cricket-home-hero hero-art-career cricket-profile-hero cv-hero-compact cv-perf-hero">
+        <div className="cricket-home-hero-top">
+          <PlayerAvatar
+            name={player.name}
+            photoUrl={player.photoUrl}
+            className="cricket-player-avatar cricket-home-hero-avatar"
+          />
+          <div className="cricket-home-hero-name">
+            <small>{roleOf(player.role)?.label ?? "Role not set"}</small>
+            <h2>{player.name}</h2>
+          </div>
+        </div>
+      </section>
       <div className="cricket-th-sticky">
         <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Performance sections">
           {TABS.map((t) => (
@@ -156,7 +172,14 @@ export function MyPerformancePage() {
                 onPick={(id) => setParam("vs", id === null ? null : String(id))}
               />
             )}
-            {tab === "faceoff" && <FaceOffTab playerId={player.id} matches={matches} />}
+            {tab === "faceoff" && (
+              <FaceOffTab
+                playerId={player.id}
+                matches={matches}
+                rival={rival}
+                onPick={(id) => setParam("rival", id === null ? null : String(id))}
+              />
+            )}
           </div>
         )}
       </SwipePanels>
@@ -250,6 +273,72 @@ function MoreList<T>({ items, render, className }: { items: T[]; render: (item: 
   );
 }
 
+// ---------- Recent form ----------
+
+const FORM = 10;
+
+interface FormBar {
+  match: CricketMatch;
+  value: number;
+  label: string;
+  tone: string;
+  title: string;
+}
+
+// The latest innings or spells as columns, oldest on the left, each one
+// opening its match; a dashed line marks the average.
+function FormChart({
+  index,
+  title,
+  sub,
+  bars: newestFirst,
+  average,
+  averageLabel,
+}: {
+  index: number;
+  title: string;
+  sub: string;
+  bars: FormBar[];
+  average: number | null;
+  averageLabel: string;
+}) {
+  const bars = [...newestFirst].reverse();
+  const top = Math.max(1, average ?? 0, ...bars.map((b) => b.value));
+  const height = (n: number) => `${Math.max(4, (n / top) * 100)}%`;
+  return (
+    <InsightCard icon="fa-chart-column" title={title} sub={sub} index={index}>
+      <div className="cv-perf-form" role="list">
+        {average !== null && average > 0 && (
+          <span className="cv-perf-form-avg" style={{ bottom: `${(average / top) * 100}%` }} aria-hidden="true">
+            <small>
+              {averageLabel} {average.toFixed(1)}
+            </small>
+          </span>
+        )}
+        {bars.map((b, i) => (
+          <Link
+            key={`${b.match.id}-${i}`}
+            role="listitem"
+            to={`/matches/${b.match.id}`}
+            className={`cv-perf-form-col ${b.tone}`.trim()}
+            title={b.title}
+            aria-label={b.title}
+            style={stagger(i)}
+          >
+            <span className="cv-perf-form-bar" style={{ height: height(b.value) }}>
+              <small>{b.label}</small>
+            </span>
+          </Link>
+        ))}
+      </div>
+      <p className="cv-perf-form-axis" aria-hidden="true">
+        <span>Older</span>
+        <span>Latest</span>
+      </p>
+    </InsightCard>
+  );
+}
+
 // ---------- Batting ----------
 
 function BattingTab({ playerId, matches }: { playerId: number; matches: CricketMatch[] }) {
@@ -327,8 +416,23 @@ function BattingTab({ playerId, matches }: { playerId: number; matches: CricketM
         />
       </InsightCard>
 
+      <FormChart
+        index={1}
+        title="Recent form"
+        sub={`Your last ${Math.min(FORM, innings.length)} innings · runs`}
+        average={outs ? runs / outs : null}
+        averageLabel="avg"
+        bars={innings.slice(0, FORM).map((b) => ({
+          match: b.match,
+          value: b.runs,
+          label: `${b.runs}${b.out ? "" : "*"}`,
+          tone: b.runs >= 50 ? "is-big" : b.runs >= 30 ? "is-good" : b.out ? "" : "is-notout",
+          title: `${b.runs}${b.out ? "" : "*"} (${b.balls}) vs ${b.opponent}, ${dateText(b.match)}`,
+        }))}
+      />
+
       {bands.length > 0 && (
-        <InsightCard icon="fa-list-ol" title="By batting position" index={1} sub="Where you came in">
+        <InsightCard icon="fa-list-ol" title="By batting position" index={2} sub="Where you came in">
           <table className="cv-perf-table">
             <thead>
               <tr>
@@ -354,7 +458,7 @@ function BattingTab({ playerId, matches }: { playerId: number; matches: CricketM
         </InsightCard>
       )}
 
-      <InsightCard icon="fa-clock-rotate-left" title="Innings by innings" index={2} sub="Newest first">
+      <InsightCard icon="fa-clock-rotate-left" title="Innings by innings" index={3} sub="Newest first">
         <MoreList
           className="cv-perf-log"
           items={innings}
@@ -439,7 +543,22 @@ function BowlingTab({ playerId, matches }: { playerId: number; matches: CricketM
         />
       </InsightCard>
 
-      <InsightCard icon="fa-clock-rotate-left" title="Spell by spell" index={1} sub="Newest first · overs–maidens–runs–wickets">
+      <FormChart
+        index={1}
+        title="Recent form"
+        sub={`Your last ${Math.min(FORM, spells.length)} spells · wickets`}
+        average={wickets / spells.length}
+        averageLabel="avg"
+        bars={spells.slice(0, FORM).map((s) => ({
+          match: s.match,
+          value: s.wickets,
+          label: `${s.wickets}/${s.runs}`,
+          tone: s.wickets >= 3 ? "is-big" : s.wickets > 0 ? "is-good" : "",
+          title: `${s.wickets}/${s.runs} in ${oversFrom(s.legalBalls)} overs vs ${s.opponent}, ${dateText(s.match)}`,
+        }))}
+      />
+
+      <InsightCard icon="fa-clock-rotate-left" title="Spell by spell" index={2} sub="Newest first · overs–maidens–runs–wickets">
         <MoreList
           className="cv-perf-log"
           items={spells}
@@ -533,7 +652,7 @@ function CompareTab({
   const row = (player: CricketPlayer, note: string, i: number) => (
     <li key={player.id} style={stagger(i)}>
       <button type="button" onClick={() => onPick(player.id)}>
-        <PlayerAvatar name={player.name} photoUrl={photoOf(player.id)} viewable={false} className="cv-perf-avatar" />
+        <PlayerAvatar name={player.name} photoUrl={photoOf(player.id)} viewable={false} className="cricket-player-avatar cv-perf-avatar" />
         <span className="cv-perf-log-text">
           <strong>{player.name}</strong>
           {note && <small>{note}</small>}
@@ -682,20 +801,21 @@ function CompareWith({
     }
   }
 
-  const head = (player: CricketPlayer, wins: number, label: string) => (
+  const head = (player: CricketPlayer, wins: number, label: string, ahead: boolean) => (
     <div className="cv-perf-vs-side">
-      <PlayerAvatar name={player.name} photoUrl={photoOf(player.id) ?? player.photoUrl} className="cv-perf-vs-avatar" />
+      <PlayerAvatar name={player.name} photoUrl={photoOf(player.id) ?? player.photoUrl} className="cricket-player-avatar cv-perf-vs-avatar" />
       <strong>{label}</strong>
-      <small>Ahead on {wins}</small>
+      <span className={`cv-perf-vs-tally ${ahead ? "is-ahead" : ""}`.trim()}>{wins}</span>
+      <small>figures ahead</small>
     </div>
   );
 
   return (
     <div className="cv-insights">
       <section className="cv-perf-vs">
-        {head(me, myWins, "You")}
+        {head(me, myWins, "You", myWins > theirWins)}
         <span className="cv-perf-vs-mark">VS</span>
-        {head(other, theirWins, other.name)}
+        {head(other, theirWins, other.name, theirWins > myWins)}
         <p className="cv-perf-vs-met">
           {met.together || met.against
             ? [met.together && `${met.together} matches together`, met.against && `${met.against} against each other`]
@@ -810,12 +930,23 @@ function duelsOf(matches: CricketMatch[], myId: number) {
 
 type Side = "batting" | "bowling";
 
-function FaceOffTab({ playerId, matches }: { playerId: number; matches: CricketMatch[] }) {
+// Pick a player from everyone I've met; once picked, the whole tab is the
+// two of us: the face-off card and every match we met in.
+function FaceOffTab({
+  playerId,
+  matches,
+  rival,
+  onPick,
+}: {
+  playerId: number;
+  matches: CricketMatch[];
+  rival: number | null;
+  onPick: (id: number | null) => void;
+}) {
   const nameOf = usePlayerNames();
   const photoOf = usePlayerPhotos();
   const duels = useMemo(() => duelsOf(matches, playerId), [matches, playerId]);
   const [side, setSide] = useState<Side>(duels.batting.size > 0 || duels.bowling.size === 0 ? "batting" : "bowling");
-  const [picked, setPicked] = useState<number | null>(null);
   const [search, setSearch] = useState("");
 
   if (duels.batting.size === 0 && duels.bowling.size === 0) {
@@ -830,25 +961,33 @@ function FaceOffTab({ playerId, matches }: { playerId: number; matches: CricketM
   const list = [...duels[side].values()]
     .filter((d) => !term || nameOf(d.otherId).toLowerCase().includes(term))
     .sort((a, b) => b.balls - a.balls || b.runs - a.runs);
-  const focus = picked ?? list[0]?.otherId ?? null;
+
+  if (rival !== null && (duels.batting.has(rival) || duels.bowling.has(rival))) {
+    const batting = duels.batting.get(rival);
+    const bowling = duels.bowling.get(rival);
+    return (
+      <div className="cv-insights">
+        <FaceOff
+          key={rival}
+          playerId={playerId}
+          otherId={rival}
+          matches={matches}
+          initialSide={side}
+          batting={batting}
+          bowling={bowling}
+          onChange={() => onPick(null)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="cv-insights">
-      {focus !== null && (
-        <Rivalry
-          otherId={focus}
-          name={nameOf(focus)}
-          photoUrl={photoOf(focus)}
-          batting={duels.batting.get(focus)}
-          bowling={duels.bowling.get(focus)}
-        />
-      )}
-
       <InsightCard
         icon="fa-people-arrows"
         title={side === "batting" ? "Bowlers you've faced" : "Batters you've bowled to"}
-        index={1}
-        sub={`${duels[side].size} players · tap one for the full face-off`}
+        index={0}
+        sub={`${duels[side].size} players · pick one for your face-off`}
       >
         <div className="cv-perf-seg" role="tablist" aria-label="Face-off side">
           {(["batting", "bowling"] as const).map((s) => (
@@ -858,10 +997,7 @@ function FaceOffTab({ playerId, matches }: { playerId: number; matches: CricketM
               role="tab"
               aria-selected={side === s}
               className={side === s ? "active" : ""}
-              onClick={() => {
-                setSide(s);
-                setPicked(null);
-              }}
+              onClick={() => setSide(s)}
             >
               {s === "batting" ? `My batting (${duels.batting.size})` : `My bowling (${duels.bowling.size})`}
             </button>
@@ -876,9 +1012,9 @@ function FaceOffTab({ playerId, matches }: { playerId: number; matches: CricketM
             className="cv-perf-log cv-perf-pick"
             items={list}
             render={(d, i) => (
-              <li key={d.otherId} style={stagger(i)} className={d.otherId === focus ? "is-picked" : ""}>
-                <button type="button" onClick={() => setPicked(d.otherId)} aria-pressed={d.otherId === focus}>
-                  <PlayerAvatar name={nameOf(d.otherId)} photoUrl={photoOf(d.otherId)} viewable={false} className="cv-perf-avatar" />
+              <li key={d.otherId} style={stagger(i)}>
+                <button type="button" onClick={() => onPick(d.otherId)}>
+                  <PlayerAvatar name={nameOf(d.otherId)} photoUrl={photoOf(d.otherId)} viewable={false} className="cricket-player-avatar cv-perf-avatar" />
                   <span className="cv-perf-log-text">
                     <strong>{nameOf(d.otherId)}</strong>
                     <small>
@@ -901,90 +1037,248 @@ function FaceOffTab({ playerId, matches }: { playerId: number; matches: CricketM
   );
 }
 
-// Me against one player, both ways round, and who's on top.
-function Rivalry({
+// ---------- One face-off ----------
+
+// The balls one batter faced from one bowler, a match at a time, newest
+// match first and in bowling order within it.
+function ballsBetween(matches: CricketMatch[], batterId: number, bowlerId: number) {
+  return matches
+    .map((match) => ({
+      match,
+      balls: match.innings.flatMap((innings) =>
+        innings.balls.filter(
+          (b) => !b.noDelivery && b.extraType !== "penalty" && b.batterId === batterId && b.bowlerId === bowlerId,
+        ),
+      ),
+    }))
+    .filter((m) => m.balls.length > 0);
+}
+
+// A ball as the scorer writes it: •, 1, 4, 6, W, wd, nb, lb.
+function ballChip(ball: CricketBall, batterId: number) {
+  if (ball.dismissedId === batterId && isWicket(ball)) {
+    return creditsBowler(ball) ? { text: "W", tone: "is-w" } : { text: "RO", tone: "is-x" };
+  }
+  if (ball.extraType === "wide") return { text: ball.extras > 1 ? `${ball.extras - 1}wd` : "wd", tone: "is-x" };
+  if (ball.extraType === "no-ball") return { text: ball.runs ? `${ball.runs}nb` : "nb", tone: "is-x" };
+  if (ball.extraType === "bye" || ball.extraType === "leg-bye") {
+    return { text: `${ball.extras}${ball.extraType === "bye" ? "b" : "lb"}`, tone: "is-dot" };
+  }
+  if (isSix(ball)) return { text: "6", tone: "is-6" };
+  if (isFour(ball)) return { text: "4", tone: "is-4" };
+  if (ball.runs === 0) return { text: "•", tone: "is-dot" };
+  return { text: String(ball.runs), tone: "" };
+}
+
+const OUTCOMES = [
+  { key: "w", label: "Wickets", color: "var(--danger, #dc3545)" },
+  { key: "dot", label: "Dots", color: "var(--adm-line-strong)" },
+  { key: "1", label: "Singles", color: "var(--series-slate)" },
+  { key: "23", label: "2s & 3s", color: "rgba(var(--primary-rgb), 0.45)" },
+  { key: "4", label: "Fours", color: "var(--primary-fill)" },
+  { key: "6", label: "Sixes", color: "rgb(var(--brand-amber-rgb))" },
+  { key: "x", label: "Extras", color: "var(--adm-text-2)" },
+] as const;
+
+function outcomeOf(ball: CricketBall, batterId: number): (typeof OUTCOMES)[number]["key"] {
+  if (ball.dismissedId === batterId && creditsBowler(ball)) return "w";
+  if (ball.extraType === "wide" || ball.extraType === "no-ball") return "x";
+  if (isSix(ball)) return "6";
+  if (isFour(ball)) return "4";
+  if (ball.runs === 0) return "dot";
+  if (ball.runs === 1) return "1";
+  return "23";
+}
+
+// Me against one player: who bats and who bowls (switched with the pills),
+// the score between us, every ball of it and how those balls went.
+function FaceOff({
+  playerId,
   otherId,
-  name,
-  photoUrl,
+  matches,
+  initialSide,
   batting,
   bowling,
+  onChange,
 }: {
+  playerId: number;
   otherId: number;
-  name: string;
-  photoUrl: string | null;
+  matches: CricketMatch[];
+  initialSide: Side;
   batting: Duel | undefined;
   bowling: Duel | undefined;
+  onChange: () => void;
 }) {
-  const verdict = (d: Duel, asBatter: boolean) => {
+  const nameOf = usePlayerNames();
+  const photoOf = usePlayerPhotos();
+  const name = nameOf(otherId);
+  const first = name.split(" ")[0];
+  const [shown, setShown] = useState<Side>(
+    (initialSide === "batting" ? batting : bowling) ? initialSide : batting ? "batting" : "bowling",
+  );
+  const duel = shown === "batting" ? batting : bowling;
+  const iBat = shown === "batting";
+  const batterId = iBat ? playerId : otherId;
+  const bowlerId = iBat ? otherId : playerId;
+  const byMatch = useMemo(() => ballsBetween(matches, batterId, bowlerId), [matches, batterId, bowlerId]);
+
+  const verdict = (d: Duel) => {
     if (d.balls < 6) return { text: "Too few balls to tell", tone: "" };
     const ballsPerOut = d.outs ? d.balls / d.outs : Infinity;
     const sr = (d.runs * 100) / d.balls;
-    // Batting: on top when scoring quickly and rarely out; bowling, the reverse.
+    // The batter's on top scoring quickly and rarely out; the bowler, the reverse.
     const batterAhead = ballsPerOut >= 18 && sr >= 100 ? true : ballsPerOut < 12 || sr < 80 ? false : null;
     if (batterAhead === null) return { text: "Evenly matched", tone: "" };
-    const meAhead = asBatter ? batterAhead : !batterAhead;
-    return meAhead ? { text: "You're on top", tone: "is-ahead" } : { text: `${name.split(" ")[0]} has the edge`, tone: "is-behind" };
+    return batterAhead === iBat ? { text: "You're on top", tone: "is-ahead" } : { text: `${first} has the edge`, tone: "is-behind" };
   };
 
-  const half = (d: Duel | undefined, asBatter: boolean) => {
-    if (!d) {
-      return (
-        <div className="cv-perf-duel is-empty">
-          <h3 className="cv-ins-label">{asBatter ? `You batting vs ${name}` : `You bowling to ${name}`}</h3>
-          <p className="cv-perf-hint">{asBatter ? "You haven't faced them yet." : "You haven't bowled to them yet."}</p>
-        </div>
-      );
-    }
-    const v = verdict(d, asBatter);
-    return (
-      <div className="cv-perf-duel">
-        <h3 className="cv-ins-label">
-          {asBatter ? `You batting vs ${name}` : `You bowling to ${name}`}
-          <span className={`cv-ins-chip ${v.tone}`.trim()}>{v.text}</span>
-        </h3>
-        <Lead
-          items={
-            asBatter
-              ? [
-                  ["Runs (balls)", `${d.runs} (${d.balls})`],
-                  ["Strike rate", strikeRate(d.runs, d.balls)],
-                  ["Times out", d.outs],
-                ]
-              : [
-                  ["Wickets", d.outs],
-                  ["Economy", rate(d.runs, d.balls)],
-                  ["Runs (balls)", `${d.runs} (${d.balls})`],
-                ]
-          }
-        />
-        <Rest
-          items={[
-            ["Dot balls", pct(d.dots, d.balls)],
-            ["4s / 6s", `${d.fours} / ${d.sixes}`],
-            [asBatter ? "Average" : "Balls a wicket", d.outs ? (asBatter ? (d.runs / d.outs).toFixed(1) : (d.balls / d.outs).toFixed(1)) : "–"],
-            ["Matches", d.matches.size],
-          ]}
-        />
-      </div>
+  const who = (id: number, role: "bat" | "ball") => {
+    const mine = id === playerId;
+    const body = (
+      <>
+        <span className="cv-perf-duel-pic">
+          <PlayerAvatar name={nameOf(id)} photoUrl={photoOf(id)} viewable={false} className="cricket-player-avatar cv-perf-vs-avatar" />
+          <i className={`fa-solid ${role === "bat" ? "fa-baseball-bat-ball" : "fa-baseball"}`} aria-hidden="true"></i>
+        </span>
+        <strong>
+          {mine ? "You" : first}
+          {!mine && <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>}
+        </strong>
+        <small>{role === "bat" ? "Batting" : "Bowling"}</small>
+      </>
+    );
+    return mine ? (
+      <div className="cv-perf-duel-who">{body}</div>
+    ) : (
+      <Link to={`/players/${id}`} className="cv-perf-duel-who" aria-label={`${name}'s profile`}>
+        {body}
+      </Link>
     );
   };
 
-  const lastMet = Math.max(batting?.lastMet ?? 0, bowling?.lastMet ?? 0);
+  const counts = new Map<string, number>();
+  for (const { balls } of byMatch) for (const b of balls) counts.set(outcomeOf(b, batterId), (counts.get(outcomeOf(b, batterId)) ?? 0) + 1);
+  const delivered = byMatch.reduce((n, m) => n + m.balls.length, 0);
+  const lastMet = duel?.lastMet ?? 0;
+  const v = duel ? verdict(duel) : null;
+
   return (
-    <InsightCard
-      icon="fa-bolt"
-      index={0}
-      title={`You vs ${name}`}
-      sub={lastMet ? `Last met ${new Date(lastMet).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}` : undefined}
-    >
-      <div className="cv-perf-rival-head">
-        <PlayerAvatar name={name} photoUrl={photoUrl} className="cv-perf-vs-avatar" />
-        <Link to={`/players/${otherId}`} className="cv-perf-more">
-          View profile <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
-        </Link>
+    <div className="cv-insights">
+      <div className="cv-perf-seg" role="tablist" aria-label={`You vs ${name}`}>
+        {(["batting", "bowling"] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            role="tab"
+            aria-selected={shown === s}
+            className={shown === s ? "active" : ""}
+            onClick={() => setShown(s)}
+          >
+            {s === "batting" ? `You bat · ${first} bowls` : `${first} bats · you bowl`}
+            {!(s === "batting" ? batting : bowling) && <small> · none</small>}
+          </button>
+        ))}
       </div>
-      {half(batting, true)}
-      {half(bowling, false)}
-    </InsightCard>
+
+      {/* The matchup: batter on the left, bowler on the right, the score
+          between them in the middle. */}
+      <section className="cv-perf-duelhead" style={stagger(0)}>
+        {who(batterId, "bat")}
+        <div className="cv-perf-duel-score">
+          {duel ? (
+            <>
+              <b>
+                {duel.runs}
+                {duel.outs ? `/${duel.outs}` : ""}
+              </b>
+              <small>
+                {duel.balls} ball{duel.balls === 1 ? "" : "s"} · {duel.matches.size} match{duel.matches.size === 1 ? "" : "es"}
+              </small>
+            </>
+          ) : (
+            <small>{iBat ? `You haven't faced ${first} yet` : `You haven't bowled to ${first} yet`}</small>
+          )}
+        </div>
+        {who(bowlerId, "ball")}
+        <div className="cv-perf-duel-foot">
+          {v && <span className={`cv-perf-duel-verdict ${v.tone}`.trim()}>{v.text}</span>}
+          {lastMet > 0 && (
+            <small>
+              Last met {new Date(lastMet).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+            </small>
+          )}
+          <button type="button" onClick={onChange}>
+            <i className="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Change player
+          </button>
+        </div>
+      </section>
+
+      {duel && (
+        <>
+          <InsightCard
+            icon="fa-chart-pie"
+            title="How the balls went"
+            index={1}
+            sub={`${delivered} deliveries, ${iBat ? `you facing ${first}` : `${first} facing you`}`}
+          >
+            <Lead
+              items={
+                iBat
+                  ? [
+                      ["Strike rate", strikeRate(duel.runs, duel.balls)],
+                      ["Dot balls", pct(duel.dots, duel.balls)],
+                      ["Average", duel.outs ? (duel.runs / duel.outs).toFixed(1) : "–"],
+                    ]
+                  : [
+                      ["Economy", rate(duel.runs, duel.balls)],
+                      ["Dot balls", pct(duel.dots, duel.balls)],
+                      ["Balls a wkt", duel.outs ? (duel.balls / duel.outs).toFixed(1) : "–"],
+                    ]
+              }
+            />
+            <Share
+              title="Every delivery"
+              summary={`${delivered} balls`}
+              parts={OUTCOMES.map((o) => ({ label: o.label, value: counts.get(o.key) ?? 0, color: o.color }))}
+            />
+          </InsightCard>
+
+          <InsightCard icon="fa-list-ol" title="Ball by ball" index={2} sub="Every ball between you, newest match first">
+            <MoreList
+              className="cv-perf-log cv-perf-overs"
+              items={byMatch}
+              render={({ match, balls }, i) => {
+                const runs = balls.reduce((n, b) => n + (iBat ? b.runs : conceded(b)), 0);
+                const legal = balls.filter((b) => (iBat ? b.extraType !== "wide" : isLegal(b))).length;
+                const outs = balls.filter((b) => b.dismissedId === batterId && creditsBowler(b)).length;
+                return (
+                  <li key={match.id} style={stagger(i)}>
+                    <Link to={`/matches/${match.id}`}>
+                      <span className="cv-perf-log-text">
+                        <strong>
+                          {dateText(match)} · {runs}
+                          {outs ? `/${outs}` : ""} <small>({legal})</small>
+                        </strong>
+                        <span className="cv-perf-balls">
+                          {balls.map((b, j) => {
+                            const chip = ballChip(b, batterId);
+                            return (
+                              <span key={j} className={`cv-perf-ball ${chip.tone}`.trim()}>
+                                {chip.text}
+                              </span>
+                            );
+                          })}
+                        </span>
+                      </span>
+                      <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </Link>
+                  </li>
+                );
+              }}
+            />
+          </InsightCard>
+        </>
+      )}
+    </div>
   );
 }

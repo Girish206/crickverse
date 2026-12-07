@@ -5,9 +5,9 @@ import { QuickCreate } from "../../cricket/QuickCreate";
 import { GlobalSearch } from "../../cricket/GlobalSearch";
 import { formatMobile } from "../../cricket/mobile";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
-import { BottomSheet } from "../../cricket/BottomSheet";
 import { LANGS } from "../../cricket/i18n";
-import { setScorerPref, useScorerPrefs } from "../../cricket/matches/scorerPrefs";
+import { useScorerPrefs } from "../../cricket/matches/scorerPrefs";
+import { LanguageSheet } from "./LanguageSheet";
 import "../css/Navbar.css";
 
 interface NavbarProps {
@@ -54,8 +54,7 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
         };
     }, [menuOpen]);
 
-    const initial = (admin?.name || admin?.email || "U").charAt(0).toUpperCase();
-    // Their player photo when they have one (else, or if it fails, the initial).
+    const initial = (admin?.name || admin?.email || "U").charAt(0).toUpperCase();    // Their player photo when they have one (else, or if it fails, the initial).
     const photoUrl = me?.player?.photoUrl ?? null;
     const [photoBroken, setPhotoBroken] = useState(false);
     useEffect(() => setPhotoBroken(false), [photoUrl]);
@@ -76,17 +75,23 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
         <>
             <nav className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
                 <div className="container-fluid d-flex justify-content-between align-items-center">
-                    {/* Left side: Menu Toggle + Logo */}
-                    <div className="d-flex align-items-center">
-                        {/* Sidebar toggle for mobile */}
-                        <Link
-                            className="navbar-theme-btn navbar-menu-btn d-md-none me-2"
-                            to="#"
+                    {/* Left side: on phones their photo (it opens the menu
+                        drawer, which holds the account items too), then the logo. */}
+                    <div className="navbar-left d-flex align-items-center">
+                        <button
+                            type="button"
+                            className="navbar-user-chip navbar-drawer-avatar d-md-none"
                             onClick={toggleSidebar}
                             aria-label="Menu"
+                            title="Menu"
                         >
-                            <i className="fa-solid fa-bars" aria-hidden="true"></i>
-                        </Link>
+                            <div
+                                className="user-avatar text-white rounded-circle d-flex align-items-center justify-content-center fw-bold"
+                                style={{ width: "36px", height: "36px", fontSize: "var(--fs-sm)", flexShrink: 0 }}
+                            >
+                                {avatar}
+                            </div>
+                        </button>
 
                         <div className="navbar-brand-container d-flex align-items-center">
                             {/* The logo mark with the name beside it. */}
@@ -97,8 +102,8 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
                         </div>
                     </div>
 
-                    {/* Right side: quick create, theme, and the account menu
-                        (profile + sign out) */}
+                    {/* Right side: search, quick create, theme, and (wider
+                        screens) the account menu */}
                     <div className="d-flex align-items-center gap-2">
                     <GlobalSearch />
                     {/* Anyone can create a match or tournament (and then manage it). */}
@@ -122,7 +127,7 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
                             <i className="fa-solid fa-moon" aria-hidden="true"></i>
                         )}
                     </button>
-                    <div className="navbar-user-menu" ref={menuRef} data-tour="account">
+                    <div className="navbar-user-menu d-none d-md-block" ref={menuRef} data-tour="account">
                         <button
                             type="button"
                             className="navbar-user-chip"
@@ -203,31 +208,7 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
                     </div>
                 </div>
             </nav>
-            {pickingLang && (
-                <BottomSheet title="Language" icon="fa-solid fa-language" onClose={() => setPickingLang(false)}>
-                    <p className="cricket-sheet-context">
-                        For the menus and tabs, the scoring pad and the spoken calls. Everything else stays in English for now.
-                    </p>
-                    <div className="cricket-settings-list">
-                        {LANGS.map((l) => (
-                            <button
-                                key={l.value}
-                                type="button"
-                                className="cricket-settings-item"
-                                role="radio"
-                                aria-checked={lang === l.value}
-                                onClick={() => {
-                                    setScorerPref("lang", l.value);
-                                    setPickingLang(false);
-                                }}
-                            >
-                                <span>{l.label}</span>
-                                {lang === l.value && <i className="fa-solid fa-check" aria-hidden="true"></i>}
-                            </button>
-                        ))}
-                    </div>
-                </BottomSheet>
-            )}
+            {pickingLang && <LanguageSheet onClose={() => setPickingLang(false)} />}
         </>
     );
 };

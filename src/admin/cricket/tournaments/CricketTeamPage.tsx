@@ -323,7 +323,9 @@ export function CricketTeamPage() {
                           player={playerById.get(playerId)}
                           tags={canManage ? [] : roleTagsFor(team, playerId)}
                           showLogin={canSeeContacts}
-                          roleOnRight
+                          // Managers get C / VC / WK chips on the right, so
+                          // the role moves under the name to leave the name room.
+                          roleOnRight={!canManage}
                           detail={mobiles?.get(playerId) ? formatMobile(mobiles.get(playerId)!) : undefined}
                         />
                         {canManage && (
