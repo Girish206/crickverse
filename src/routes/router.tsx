@@ -142,6 +142,11 @@ export const router = createBrowserRouter([
                     path: "players/:id",
                     lazy: page(() => import("../admin/cricket/players/PlayerProfilePage"), (m) => m.PlayerProfilePage),
                   },
+                  // Tournaments, players and records beyond the player's own.
+                  {
+                    path: "explore",
+                    lazy: page(() => import("../admin/cricket/explore/ExplorePage"), (m) => m.ExplorePage),
+                  },
                   // Everyone signed in compares players on the leaderboard.
                   {
                     path: "leaderboard",

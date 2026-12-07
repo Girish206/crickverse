@@ -1,6 +1,10 @@
-import { useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { toast } from "sonner";
-import { lookupCricketPlayer, useCreateCricketPlayer } from "../../../api/hooks/cricket/useCricketPlayers";
+import {
+  lookupCricketPlayer,
+  useCreateCricketPlayer,
+  useSearchKnownCricketPlayers,
+} from "../../../api/hooks/cricket/useCricketPlayers";
 import { messageFor } from "../../../api/mutationErrors";
 import type { CricketPlayer } from "../../../api/types";
 import InputComp from "../../dms/components/InputComp";
@@ -15,13 +19,17 @@ type Lookup = { kind: "found"; player: CricketPlayer } | { kind: "new"; mobile: 
 // is too long to show): enter a number and tap Next — a matching player is
 // added straight away (or their card shows why they can't be); an unknown
 // number asks for a name and creates the player. Not a <form>, so it can sit inside one (e.g. the team form).
+// `searchByName`: the field also takes a name, searched among players whose
+// number you already have (as the Add players sheets do).
 export function AddPlayerByMobile({
   blockedReason = () => null,
   onAdded,
+  searchByName = false,
 }: {
   // Why a found player can't be added here, if they can't.
   blockedReason?: (playerId: number) => string | null;
   onAdded: (player: CricketPlayer) => void;
+  searchByName?: boolean;
 }) {
   const createPlayer = useCreateCricketPlayer();
   const [mobile, setMobile] = useState("");
@@ -30,6 +38,17 @@ export function AddPlayerByMobile({
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [looking, setLooking] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  // A number is looked up on Next; a name is searched once typing pauses.
+  const typed = mobile.trim();
+  const isNumber = /^[\d\s+()-]+$/.test(typed) && /\d/.test(typed);
+  const isName = searchByName && typed.length > 0 && !isNumber;
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(isName ? typed : ""), 250);
+    return () => clearTimeout(timer);
+  }, [typed, isName]);
+  const searching = isName && query.length >= 2;
+  const results = useSearchKnownCricketPlayers(searching ? query : "");
 
   function reset() {
     setMobile("");
@@ -98,14 +117,17 @@ export function AddPlayerByMobile({
     <div ref={boxRef} className="cricket-add-player">
       <div className="cricket-add-player-row">
         <InputComp
-          label="Add by mobile number"
+          label={searchByName ? "Mobile number or name" : "Add by mobile number"}
           floating
-          type="tel"
-          inputMode="tel"
+          // A name needs letters, so no phone keypad then.
+          type={searchByName ? "text" : "tel"}
+          inputMode={searchByName ? "text" : "tel"}
+          enterKeyHint="go"
           autoComplete="off"
+          maxLength={100}
           value={mobile}
           error={lookup ? undefined : (error ?? undefined)}
-          onKeyDown={onEnter(() => void (lookup ? undefined : next()))}
+          onKeyDown={onEnter(() => void (lookup || isName ? undefined : next()))}
           // Changing the number starts the lookup over.
           onChange={(e: ChangeEvent<HTMLInputElement>) => {
             setMobile(e.target.value);
@@ -119,11 +141,52 @@ export function AddPlayerByMobile({
             Change
           </button>
         ) : (
-          <button type="button" className="cricket-add-player-btn" disabled={looking} onClick={next}>
-            Next <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
-          </button>
+          !isName && (
+            <button type="button" className="cricket-add-player-btn" disabled={looking} onClick={next}>
+              Next <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          )
         )}
       </div>
+
+      {isName &&
+        (!searching ? (
+          <p className="cricket-add-player-note">Keep typing to search…</p>
+        ) : results.isError ? (
+          <p className="cricket-add-player-note">{messageFor(results.error)}</p>
+        ) : !results.data ? (
+          <p className="cricket-add-player-note">Searching…</p>
+        ) : results.data.length === 0 ? (
+          <p className="cricket-add-player-note">
+            <i className="fa-solid fa-circle-info" aria-hidden="true"></i> No one by that name among players you've added
+            before — add them by mobile number.
+          </p>
+        ) : (
+          <ul className="cricket-add-player-results">
+            {results.data.map((player) => {
+              const reason = blockedReason(player.id);
+              const role = roleOf(player.role);
+              return (
+                <li key={player.id} className="cricket-add-player-card">
+                  <PlayerAvatar name={player.name} photoUrl={player.photoUrl} className="cricket-roster-avatar" />
+                  <span className="cricket-roster-who">
+                    <strong>{player.name}</strong>
+                    <small>
+                      {player.mobile && formatMobile(player.mobile)}
+                      {role && ` · ${role.label}`}
+                    </small>
+                    {reason && <small className="cricket-add-player-blocked">{reason}</small>}
+                  </span>
+                  {!reason && (
+                    <button type="button" className="cricket-add-player-btn" onClick={() => add(player)}>
+                      <i className="fa-solid fa-plus" aria-hidden="true"></i> Add
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ))}
 
       {found && (
         <div className="cricket-add-player-card">

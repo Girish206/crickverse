@@ -26,7 +26,7 @@ const Sidebar = ({
     toggleSidebar: () => void;
     setSidebarOpen: (open: boolean) => void;
     onShareApp: () => void;
-    // The player's own QR code (also under My Profile → settings).
+    // The player's own QR code (also under Account → settings).
     onShowQr: () => void;
     onWhatsNew: () => void;
     // The phone menu drawer ends with the Girish Creations signature.
@@ -48,8 +48,15 @@ const Sidebar = ({
                 ...(admin?.isSuperAdmin
                     ? []
                     : [{ id: "cricket-home", label: "Home", icon: "home" as AppIconName, link: "/", submenu: [] }]),
-                { id: "cricket-me", label: "My Stats", icon: "stats" as AppIconName, link: "/me", submenu: [] },
-                // Opens as its own screen, with a back button (as a match).
+                {
+                    id: "cricket-explore",
+                    label: "Explore",
+                    icon: "explore" as AppIconName,
+                    link: "/explore",
+                    submenu: [],
+                },
+                // These two open as their own screen, with a back button (as a match).
+                { id: "cricket-me", label: "My Cricket Profile", icon: "stats" as AppIconName, link: "/me", submenu: [] },
                 {
                     id: "cricket-performance",
                     label: "My Performance",
@@ -227,7 +234,7 @@ const Sidebar = ({
             <div className="sidebar-mobile-divider" aria-hidden="true"></div>
 
             {/* Who's signed in — photo, name, mobile, email — with their QR
-                code on the right (My Profile is in the navbar's user menu). */}
+                code on the right (Account is in the navbar's user menu). */}
             <div
                 className={`sidebar-profile ${!isSidebarOpen ? "is-collapsed" : ""}`.trim()}
                 title={!isSidebarOpen ? profileName : undefined}
@@ -240,13 +247,13 @@ const Sidebar = ({
                 />
                 {isSidebarOpen && (
                     <>
-                        {/* Tapping the card opens My Profile (on phones the
+                        {/* Tapping the card opens Account (on phones the
                             navbar has no account menu: its photo opens this drawer). */}
                         <Link
                             to="/profile"
                             className="sidebar-profile-link"
                             onClick={handleNavigate}
-                            aria-label="My Profile"
+                            aria-label="Account"
                         ></Link>
                         <span className="sidebar-profile-who">
                             <strong>{profileName}</strong>

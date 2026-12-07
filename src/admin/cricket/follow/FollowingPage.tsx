@@ -116,16 +116,16 @@ export function FollowingPage() {
 
   if (isLoading || !mine) {
     return (
-      <ListCard {...FOLLOWING_TITLE}>
+      <ListCard {...FOLLOWING_TITLE} page>
         <Loader />
       </ListCard>
     );
   }
   if (myId === null) {
     return (
-      <ListCard {...FOLLOWING_TITLE}>
+      <ListCard {...FOLLOWING_TITLE} page>
         <EmptyState icon="fa-link-slash" tone="warning" title="Your account isn't linked to a player yet">
-          You can't follow anyone until it is. Check the mobile number in My Profile.
+          You can't follow anyone until it is. Check the mobile number in Account.
         </EmptyState>
       </ListCard>
     );
@@ -255,7 +255,7 @@ export function FollowingPage() {
   };
 
   return (
-    <ListCard {...FOLLOWING_TITLE}>
+    <ListCard {...FOLLOWING_TITLE} page>
       <CricketKpis
         items={[
           { label: "Tournaments", value: followsKind("tournament").length, icon: "fa-trophy", tone: "total" },

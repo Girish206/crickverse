@@ -40,6 +40,7 @@ export function ReleaseNotesPage() {
       icon="fa-solid fa-bullhorn"
       subtitle="What people see in “What’s new”"
       plain
+      page
       action={
         <Button onClick={() => setEditing({})}>
           <i className="fa-solid fa-plus" aria-hidden="true"></i> New release

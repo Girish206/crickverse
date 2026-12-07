@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
-import { useSetCricketSquad } from "../../../api/hooks/cricket/useCricketTournaments";
+import { useSetCricketSquad, useTournamentPlayerMobiles } from "../../../api/hooks/cricket/useCricketTournaments";
+import { usePreviousSeasonPlayers } from "./previousSeason";
 import type { CricketTournament } from "../../../api/types";
 import { Button } from "../../components/Button";
 import { confirmAction } from "../../components/confirmDelete";
@@ -16,22 +17,137 @@ import { EmptyState } from "../../components/EmptyState";
 export function CricketSquadPicker({ tournament, busy }: { tournament: CricketTournament; busy: boolean }) {
   const setSquad = useSetCricketSquad();
   const [viewing, setViewing] = useState(false);
+  const [fromPrevious, setFromPrevious] = useState(false);
+  const previous = usePreviousSeasonPlayers(tournament);
   const count = tournament.playerIds.length;
 
   return (
     <>
-      <p className="admin-hint">
-        Add the players taking part by mobile number — they show up under Match Players to be matched.
-      </p>
       <AddPlayerByMobile
+        searchByName
         blockedReason={(id) => (tournament.playerIds.includes(id) ? "Already in the squad" : null)}
         onAdded={(player) => setSquad.mutate({ id: tournament.id, playerIds: [...tournament.playerIds, player.id] })}
       />
-      <Button variant="outline" className="mt-2" disabled={count === 0} onClick={() => setViewing(true)}>
-        <i className="fa-solid fa-users" aria-hidden="true"></i> View squad ({count})
-      </Button>
+      <div className="d-flex flex-wrap gap-2 mt-2">
+        {previous && previous.playerIds.length > 0 && (
+          <Button variant="outline" size="sm" onClick={() => setFromPrevious(true)}>
+            <i className="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> From {previous.label} (
+            {previous.playerIds.length})
+          </Button>
+        )}
+        <Button variant="outline" size="sm" disabled={count === 0} onClick={() => setViewing(true)}>
+          <i className="fa-solid fa-users" aria-hidden="true"></i> View squad ({count})
+        </Button>
+      </div>
       {viewing && <SquadSheet tournament={tournament} busy={busy} onClose={() => setViewing(false)} />}
+      {fromPrevious && previous && (
+        <PreviousSeasonSheet
+          tournament={tournament}
+          label={previous.label}
+          playerIds={previous.playerIds}
+          onClose={() => setFromPrevious(false)}
+        />
+      )}
     </>
+  );
+}
+
+// Picks players from the previous season, all ticked to start with; Add
+// puts the ticked ones in the squad.
+function PreviousSeasonSheet({
+  tournament,
+  label,
+  playerIds,
+  onClose,
+}: {
+  tournament: CricketTournament;
+  label: string;
+  playerIds: number[];
+  onClose: () => void;
+}) {
+  const { data: players } = useCricketPlayers();
+  const setSquad = useSetCricketSquad();
+  const [picked, setPicked] = useState<Set<number>>(() => new Set(playerIds));
+  const [search, setSearch] = useState("");
+  const playerById = new Map((players ?? []).map((player) => [player.id, player]));
+  const listed = playerIds.flatMap((id) => {
+    const player = playerById.get(id);
+    return player ? [player] : [];
+  });
+  const term = search.trim().toLowerCase();
+  const visible = term ? listed.filter((player) => player.name.toLowerCase().includes(term)) : listed;
+  const allPicked = listed.length > 0 && listed.every((player) => picked.has(player.id));
+
+  function toggle(id: number) {
+    setPicked((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function add() {
+    try {
+      await setSquad.mutateAsync({ id: tournament.id, playerIds: [...tournament.playerIds, ...picked] });
+      onClose();
+    } catch {
+      // Shown as a toast.
+    }
+  }
+
+  return (
+    <BottomSheet
+      title={`Players from ${label}`}
+      icon="fa-solid fa-clock-rotate-left"
+      onClose={onClose}
+      fullScreen
+      footer={
+        <button
+          type="button"
+          className="cricket-sheet-submit"
+          disabled={picked.size === 0 || setSquad.isPending}
+          onClick={add}
+        >
+          <i className="fa-solid fa-check" aria-hidden="true"></i>{" "}
+          {picked.size ? `Add ${picked.size} to the squad` : "Pick players to add"}
+        </button>
+      }
+    >
+      <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <p className="admin-hint mb-0">Not in this season's squad or on a team yet.</p>
+        <button
+          type="button"
+          className="admin-link-btn"
+          onClick={() => setPicked(allPicked ? new Set() : new Set(listed.map((player) => player.id)))}
+        >
+          {allPicked ? "Clear all" : "Select all"}
+        </button>
+      </div>
+      <input
+        type="search"
+        className="form-control shadow-none mb-3"
+        placeholder="Search players"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {visible.length === 0 ? (
+        <EmptyState icon="fa-magnifying-glass" tone="neutral" title="Nothing found" compact>
+          No players match "{search}".
+        </EmptyState>
+      ) : (
+        <div className="cricket-player-card-list is-grid">
+          {visible.map((player) => (
+            <PlayerCard
+              key={player.id}
+              player={player}
+              selected={picked.has(player.id)}
+              onClick={() => toggle(player.id)}
+            />
+          ))}
+        </div>
+      )}
+    </BottomSheet>
   );
 }
 
@@ -48,6 +164,7 @@ function SquadSheet({
 }) {
   const { data: players } = useCricketPlayers();
   const setSquad = useSetCricketSquad();
+  const { data: mobiles } = useTournamentPlayerMobiles(tournament.id);
   const [search, setSearch] = useState("");
   // Taken out this visit: still listed (unticked) so they can be ticked back.
   const [dropped, setDropped] = useState<number[]>([]);
@@ -59,7 +176,15 @@ function SquadSheet({
     const player = playerById.get(id);
     return player ? [player] : [];
   });
-  const visible = listed.filter((player) => player.name.toLowerCase().includes(search.trim().toLowerCase()));
+  // By name, or by mobile number (digits only, so "98765 43210" matches too).
+  const term = search.trim().toLowerCase();
+  const digits = term.replace(/\D/g, "");
+  const byNumber = digits.length >= 3 && /^[\d\s+()-]+$/.test(term);
+  const visible = listed.filter((player) => {
+    if (!term) return true;
+    if (byNumber) return (mobiles?.get(player.id) ?? player.mobile ?? "").replace(/\D/g, "").includes(digits);
+    return player.name.toLowerCase().includes(term);
+  });
   const saving = busy || setSquad.isPending;
 
   function save(playerIds: number[]) {
@@ -89,7 +214,7 @@ function SquadSheet({
       <input
         type="search"
         className="form-control shadow-none mb-3"
-        placeholder="Search players"
+        placeholder="Search by name or mobile number"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />

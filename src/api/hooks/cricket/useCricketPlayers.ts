@@ -382,7 +382,7 @@ export function useUpdateMyProfile() {
   });
 }
 
-// My Profile → Delete my account, confirmed with their password; keepName
+// Account → Delete my account, confirmed with their password; keepName
 // leaves their name on past matches instead of "Deleted player". The server
 // ends every session; the caller signs out here. accountKept: the sign-in
 // stays for the other tools, only RunMitra is gone.

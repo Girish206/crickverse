@@ -1,4 +1,4 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 
 // Running inside the Android app (Capacitor) rather than a browser. The app
 // loads this same build from the phone (https://localhost), so anything
@@ -47,4 +47,21 @@ export function withAbsoluteFileUrls<T>(data: T): T {
     return value;
   };
   return walk(data) as T;
+}
+
+// In the app: saves a picture to the phone's Pictures/RunMitra (the gallery),
+// through the app's own plugin (AppWindowPlugin.java). Rejects on an older
+// APK without it, or on Android 9 and below; callers then share it instead.
+const ImageSaver = registerPlugin<{
+  saveImage(options: { data: string; fileName: string; mimeType: string }): Promise<{ uri: string }>;
+}>("AppWindow");
+
+export async function saveImageToPhone(blob: Blob, fileName: string) {
+  const data = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+  await ImageSaver.saveImage({ data, fileName, mimeType: blob.type || "image/png" });
 }

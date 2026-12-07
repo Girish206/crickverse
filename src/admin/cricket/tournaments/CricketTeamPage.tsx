@@ -109,7 +109,8 @@ export function CricketTeamPage() {
   // leaves out the tournament (the Info tab still links to it).
   const fromMyTeams = (location.state as { from?: string } | null)?.from === "/my-teams";
   const requested = params.get("tab") as Tab | null;
-  const tab: Tab = requested && TABS.some((t) => t.value === requested) ? requested : "info";
+  // Opens on its players.
+  const tab: Tab = requested && TABS.some((t) => t.value === requested) ? requested : "players";
   const swipeRef = useSwipeTabs(TABS.map((t) => t.value), tab, (value) =>
     setParams({ tab: value }, { replace: true, state: location.state })
   );

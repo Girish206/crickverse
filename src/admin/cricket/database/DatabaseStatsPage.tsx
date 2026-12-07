@@ -48,6 +48,7 @@ export function DatabaseStatsPage() {
           : "MongoDB storage at a glance"
       }
       plain
+      page
       action={
         <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
           <i className={`fa-solid fa-rotate ${isFetching ? "fa-spin" : ""}`.trim()} aria-hidden="true"></i> Refresh

@@ -27,11 +27,13 @@ const BottomNav = ({ onMore }: { onMore: () => void }) => {
               { to: "/players", label: "Players", icon: "players" },
           ]
         : [
-              { to: "/", label: "Home", icon: "home" },
+              // Home in the middle, where the thumb rests.
               { to: "/my-matches", label: "Matches", icon: "matches" },
               { to: "/my-tournaments", label: "Tournaments", icon: "tournaments" },
+              { to: "/", label: "Home", icon: "home" },
               { to: "/my-teams", label: "My Teams", icon: "teams" },
-              { to: "/me", label: "My Stats", icon: "stats" },
+              // Opens as its own screen, with a back button (as My Performance).
+              { to: "/me", label: "My Profile", icon: "stats" },
           ];
 
     const { pathname } = useLocation();

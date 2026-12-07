@@ -1,5 +1,5 @@
 import { useState, type ReactElement, type ReactNode } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useMyFollows } from "../../../api/hooks/cricket/useCricketFollows";
 import { useTournamentsMatches } from "../../../api/hooks/cricket/useCricketMatches";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
@@ -7,6 +7,7 @@ import { useCricketTournaments } from "../../../api/hooks/cricket/useCricketTour
 import type { CricketMatch, CricketMe, CricketTournament } from "../../../api/types";
 import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { ListCard } from "../../components/ListCard";
+import { PageHeader } from "../../components/PageHeader";
 import { HomeRail, HomeSection, LiveCount } from "../HomeSection";
 import { PillSelect } from "../PillSelect";
 import { useTips, type TipStep } from "../TipsTour";
@@ -19,6 +20,7 @@ import { TeamFootnote, TournamentCard, TournamentsBoard, tournamentLine, tournam
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { HomeBadgeNews } from "../players/BadgeNews";
 import { roleOf } from "../playerRoles";
+import { myTeams, TeamCard, teamRecord, type MyTeam } from "./teamCards";
 import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
 import "../cricket.css";
@@ -26,7 +28,6 @@ import { Loader } from "../../components/Loader";
 import { Button } from "../../components/Button";
 import { BottomSheet } from "../BottomSheet";
 import { CreateSavedTeamForm } from "../teams/SavedTeamPage";
-import { TeamMark } from "../teams/TeamMark";
 import { BannerCount, FormLine, Scoreline, SummaryBanner, WinRing, type FormResult } from "./SummaryBanner";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { SwipePanels } from "../../SwipePanels";
@@ -36,7 +37,7 @@ import { EmptyAction, EmptyState } from "../../components/EmptyState";
 type PageTitle = { title: string; icon: string; subtitle: string };
 const TITLES = {
   home: { title: "Home", icon: "fa-solid fa-house", subtitle: "Live games, what's next and the players you follow" },
-  stats: { title: "My Stats", icon: "fa-solid fa-id-card", subtitle: "Your whole career: every tournament and friendly match" },
+  stats: { title: "My Cricket Profile", icon: "fa-solid fa-id-card", subtitle: "Your whole career: every tournament and friendly match" },
   matches: { title: "My Matches", icon: "fa-solid fa-baseball-bat-ball", subtitle: "Every game you've played, organised or followed" },
   tournaments: { title: "My Tournaments", icon: "fa-solid fa-medal", subtitle: "The tournaments you play in, run or follow" },
   teams: { title: "My Teams", icon: "fa-solid fa-people-group", subtitle: "The sides you've turned out for" },
@@ -75,7 +76,7 @@ export function useMyCricket(title: PageTitle): { me: CricketMe; fallback: null 
                 : "Your account has no mobile number. "}
               {admin?.isSuperAdmin
                 ? "Add your mobile number to your Girish Creations account (Admin Accounts there) and to your player in Players — the same number links them."
-                : "Check the mobile number in My Profile, or ask the organiser to add it to your player."}
+                : "Check the mobile number in Account, or ask the organiser to add it to your player."}
             </p>
           </EmptyState>
         </ListCard>
@@ -87,14 +88,27 @@ export function useMyCricket(title: PageTitle): { me: CricketMe; fallback: null 
 
 // My whole profile, as anyone sees it on /players/:id: stats, matches,
 // tournaments, insights and badges, a tab each.
+// My Cricket Profile: my own player profile, on its own screen (as My
+// Performance) with a back button to wherever it was opened from.
 export function MyCricketStats() {
   const { me, fallback } = useMyCricket(TITLES.stats);
-  if (!me) return fallback;
-  return (
-    <ListCard {...TITLES.stats} plain className="cv-me">
-      <PlayerProfileView player={me.player!} matches={me.matches} tournaments={me.tournaments} header={null} />
-    </ListCard>
+  const player = me?.player;
+  const header = (
+    <PageHeader
+      title={player?.name ?? TITLES.stats.title}
+      subtitle={TITLES.stats.title}
+      avatar={player && <PlayerAvatar name={player.name} photoUrl={player.photoUrl} className="cricket-player-avatar" />}
+    />
   );
+  if (!me) {
+    return (
+      <div className="cricket-page cv-me">
+        {header}
+        {fallback}
+      </div>
+    );
+  }
+  return <PlayerProfileView player={me.player!} matches={me.matches} tournaments={me.tournaments} header={header} />;
 }
 
 // The players I follow, and their lines in a match: "Asha: 23 (15) · Ravi".
@@ -173,8 +187,8 @@ function HomeHero({ me }: { me: CricketMe }) {
           <h1>{player.name}</h1>
           <FormLine form={formOf(me.matches, player.id)} label="Form" />
         </div>
-        <Link to="/me" className="cricket-home-hero-link" aria-label="My stats">
-          <span>My stats</span> <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        <Link to="/me" className="cricket-home-hero-link" aria-label="My cricket profile">
+          <span>My profile</span> <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
         </Link>
       </div>
       <Scoreline stats={numbers} />
@@ -186,7 +200,7 @@ const HOME_TIPS: TipStep[] = [
   {
     target: "hero",
     title: "Your cricket at a glance",
-    text: "Your matches, runs, wickets and Player of the Match awards. Tap My stats for the full numbers.",
+    text: "Your matches, runs, wickets and Player of the Match awards. Tap My profile for the full numbers.",
   },
   {
     target: "create",
@@ -213,7 +227,7 @@ const HOME_TIPS: TipStep[] = [
 // Home page: only what's happening with my cricket now — me, what's live,
 // my next fixtures, my last result, my running tournaments, and the latest
 // results of the players I follow. Creating things is in the + menu, my QR
-// on My Profile and my bests on My Stats, so they aren't repeated here.
+// on Account and my bests on My Profile, so they aren't repeated here.
 function HomeFeed({ me }: { me: CricketMe }) {
   const tips = useTips("home", HOME_TIPS);
   const { data: tournaments } = useCricketTournaments();
@@ -516,7 +530,7 @@ function MyMatchesFeed({ me }: { me: CricketMe }) {
     <ListCard
       {...TITLES.matches}
       plain
-      className="cv-me"
+      className="cv-me cv-sticky-filters"
       action={
         <ShowSelect
           value={show}
@@ -586,7 +600,7 @@ export function MyCricketTournaments() {
     <ListCard
       {...TITLES.tournaments}
       plain
-      className="cv-me"
+      className="cv-me cv-sticky-filters"
       action={
         <ShowSelect
           value={show}
@@ -641,102 +655,6 @@ export function MyCricketTournaments() {
       )}
     </ListCard>
   );
-}
-
-interface MyTeam {
-  key: string;
-  name: string;
-  // The tournament it plays in; null for friendly (one-off) match sides.
-  tournamentName: string | null;
-  // A team made outside any tournament (CricketSavedTeam).
-  saved?: boolean;
-  logoUrl: string | null;
-  role: string;
-  playerCount: number;
-  matches: CricketMatch[];
-  // The team's profile page.
-  link: string | null;
-}
-
-function roleIn(team: { captainId?: number | null; viceCaptainId?: number | null; keeperId?: number | null }, id: number) {
-  if (team.captainId === id) return "Captain";
-  if (team.viceCaptainId === id) return "Vice-captain";
-  if (team.keeperId === id) return "Wicket-keeper";
-  return "Player";
-}
-
-// Every team I've played for or am on, once each by teamKeyOf: tournament
-// teams (their rosters, plus sides I played tournament matches for), then
-// friendly sides. A one-off side picked from a tournament team counts as
-// that team.
-function myTeams(me: CricketMe, playerId: number, tournamentsById: Map<number, CricketTournament>): MyTeam[] {
-  const teams = new Map<string, MyTeam>();
-  // Off the roster (e.g. a substitute), the newest match's side gives the
-  // name, role and squad size.
-  const tournamentTeam = (tournamentId: number, index: number, side?: CricketMatch["teams"][number]): MyTeam => {
-    const tournament = tournamentsById.get(tournamentId);
-    const team = tournament?.teams[index];
-    const source = team?.playerIds.includes(playerId) || !side ? team : side;
-    return {
-      key: `t:${tournamentId}:${index}`,
-      name: team?.name ?? side?.name ?? "Team",
-      tournamentName: tournament?.name ?? "Tournament",
-      logoUrl: team?.logoUrl ?? side?.logoUrl ?? null,
-      role: source ? roleIn(source, playerId) : "Player",
-      playerCount: source?.playerIds.length ?? 0,
-      matches: [],
-      link: `/tournaments/${tournamentId}/teams/${index}`,
-    };
-  };
-  // Teams I made or play for outside any tournament, even before a match.
-  for (const team of me.savedTeams) {
-    teams.set(team.teamKey, {
-      key: team.teamKey,
-      name: team.name,
-      tournamentName: null,
-      saved: true,
-      logoUrl: team.logoUrl,
-      role: team.playerIds.includes(playerId) ? roleIn(team, playerId) : "Organiser",
-      playerCount: team.playerIds.length,
-      matches: [],
-      link: `/teams/saved/${team.id}`,
-    });
-  }
-  for (const tournament of me.tournaments) {
-    tournament.teams.forEach((team, index) => {
-      if (team.playerIds.includes(playerId)) {
-        teams.set(`t:${tournament.id}:${index}`, tournamentTeam(tournament.id, index));
-      }
-    });
-  }
-  const when = (m: CricketMatch) => m.scheduledAt ?? m.createdAt;
-  for (const match of [...me.matches].sort((a, b) => when(b).localeCompare(when(a)))) {
-    const slot = match.teams.findIndex((team) => onSide(team, playerId));
-    if (slot === -1) continue;
-    const side = match.teams[slot];
-    const key = teamKeyOf(match, slot);
-    let team = teams.get(key);
-    if (!team) {
-      const fromTournament = /^t:(\d+):(\d+)$/.exec(key);
-      team = fromTournament
-        ? tournamentTeam(Number(fromTournament[1]), Number(fromTournament[2]), side)
-        : {
-            key,
-            name: side.name,
-            tournamentName: null,
-            logoUrl: side.logoUrl ?? null,
-            // The newest match comes first, so it sets the role and squad size.
-            role: roleIn(side, playerId),
-            playerCount: side.playerIds.length,
-            matches: [],
-            link: `/teams/friendly/${encodeURIComponent(side.name.trim())}`,
-          };
-      teams.set(key, team);
-    }
-    team.matches.push(match);
-  }
-  const all = [...teams.values()];
-  return [...all.filter((t) => t.tournamentName !== null), ...all.filter((t) => t.tournamentName === null)];
 }
 
 // The other side in every match I played, once each by teamKeyOf, newest
@@ -799,85 +717,6 @@ function followedTeams(
       },
     ];
   });
-}
-
-// A team's completed matches, and how many it won and lost (by teamKeyOf).
-function teamRecord(team: MyTeam) {
-  const played = team.matches.filter((m) => m.status === "completed");
-  const won = played.filter((m) => m.winner !== null && teamKeyOf(m, m.winner) === team.key).length;
-  const lost = played.filter((m) => m.winner !== null && teamKeyOf(m, m.winner) !== team.key).length;
-  return { played: played.length, won, lost };
-}
-
-const LEAD_ROLES = ["Captain", "Vice-captain", "Wicket-keeper", "Organiser"];
-
-// A team's card: its badge, where it plays and my role in it, then its
-// record (players, matches, won, win rate) and a won / lost bar. An
-// opponent's shows my head-to-head against it instead.
-function TeamCard({ team }: { team: MyTeam }) {
-  const navigate = useNavigate();
-  const { played, won, lost } = teamRecord(team);
-  const opponent = team.role === "Opponent";
-  // An opponent's figures are mine against it.
-  const [mineWon, mineLost] = opponent ? [lost, won] : [won, lost];
-  // Back on the team / match page returns here.
-  const open = () => team.link && navigate(team.link, { state: { from: "/my-teams" } });
-  const stats = [
-    { label: "Players", value: team.playerCount },
-    { label: opponent ? "Met" : "Matches", value: team.matches.length },
-    { label: opponent ? "You won" : "Won", value: mineWon },
-    { label: "Win rate", value: played > 0 ? `${Math.round((mineWon / played) * 100)}%` : "–" },
-  ];
-  return (
-    <div
-      className="cv-team-card"
-      role="button"
-      tabIndex={0}
-      onClick={open}
-      onKeyDown={(e) => e.key === "Enter" && open()}
-    >
-      <div className="cv-team-card-head">
-        <TeamMark className="cv-team-card-logo" name={team.name} logoUrl={team.logoUrl} />
-        <span className="cv-team-card-name">
-          <h3>{team.name}</h3>
-          <small>
-            <i className={`fa-solid ${team.tournamentName ? "fa-trophy" : "fa-handshake"}`} aria-hidden="true"></i>
-            <span>{team.tournamentName ?? (team.saved ? "Your team" : "Friendly matches")}</span>
-          </small>
-        </span>
-        <span
-          className={`cv-team-role ${LEAD_ROLES.includes(team.role) ? "is-lead" : team.role === "Player" ? "" : "is-plain"}`.trim()}
-        >
-          {team.role === "Captain" && <i className="fa-solid fa-star" aria-hidden="true"></i>}
-          {team.role}
-        </span>
-      </div>
-      <dl className="cv-team-stats">
-        {stats.map((s) => (
-          <div key={s.label}>
-            <dt>{s.label}</dt>
-            <dd>{s.value}</dd>
-          </div>
-        ))}
-      </dl>
-      {played > 0 && (
-        <>
-          {/* Won, tied and lost as rounded pieces of one bar; a piece with
-              nothing in it is left out, so no empty gap shows. */}
-          <div className="cv-team-bar" role="img" aria-label={`${mineWon} won, ${mineLost} lost of ${played}`}>
-            {mineWon > 0 && <span className="is-won" style={{ flexGrow: mineWon }}></span>}
-            {played - mineWon - mineLost > 0 && <span className="is-tied" style={{ flexGrow: played - mineWon - mineLost }}></span>}
-            {mineLost > 0 && <span className="is-lost" style={{ flexGrow: mineLost }}></span>}
-          </div>
-          <div className="cv-team-bar-legend">
-            <span className="is-won">{mineWon} won</span>
-            {played - mineWon - mineLost > 0 && <span className="is-tied">{played - mineWon - mineLost} tied</span>}
-            <span className="is-lost">{mineLost} lost</span>
-          </div>
-        </>
-      )}
-    </div>
-  );
 }
 
 // My Teams' banner for the list on show: how many teams, their matches and
@@ -950,7 +789,7 @@ export function MyCricketTeams() {
     <ListCard
       {...TITLES.teams}
       plain
-      className="cv-me"
+      className="cv-me cv-sticky-filters"
       action={
         <Button variant="primary" onClick={() => setCreating(true)}>
           <i className="fa-solid fa-plus" aria-hidden="true"></i> Create Team
@@ -989,7 +828,7 @@ export function MyCricketTeams() {
           ) : (
             <div className="cv-team-grid">
               {lists[filter].map((team) => (
-                <TeamCard key={team.key} team={team} />
+                <TeamCard key={team.key} team={team} from="/my-teams" />
               ))}
             </div>
           )

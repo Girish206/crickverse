@@ -7414,18 +7414,297 @@ span.cricket-slot-photo {
   margin-top: 14px;
 }
 
-/* Add Teams: auto create, new team and existing team in one row (they
-   wrap only on the narrowest screens). Each label stays on one line. */
-.cricket-add-team-actions {
+/* Add Teams: one tool card per way of adding (the NRR tools' look), two a
+   row on wide screens and stacked on phones; the card title is the heading. */
+.cricket-standings-actions.cricket-add-team-actions {
+  margin-top: 0;
+}
+/* Create Teams (auto): a progress strip, numbered step cards and a sticky
+   bar with the Create button. */
+.cricket-build-progress {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cricket-build-progress li {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  color: var(--muted-color);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+/* The line joining each step to the next. */
+.cricket-build-progress li + li::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  right: calc(50% + 17px);
+  left: calc(-50% + 17px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--border-color);
+}
+.cricket-build-progress li.is-done + li::before {
+  background: var(--primary);
+}
+.cricket-build-progress-dot {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--border-color);
+  border-radius: 50%;
+  background: var(--bs-body-bg, #fff);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.cricket-build-progress li.is-done .cricket-build-progress-dot {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.cricket-build-progress li.is-current {
+  color: var(--primary);
+}
+.cricket-build-progress li.is-current .cricket-build-progress-dot {
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.12);
+}
+
+.cricket-build-step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.cricket-build-step-num {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  background: rgba(var(--primary-rgb), 0.12);
+  color: var(--primary);
+  font-weight: 800;
+}
+.cricket-build-step-num.is-done {
+  background: var(--primary);
+  color: #fff;
+}
+.cricket-build-step-title {
+  flex: 1;
+  min-width: 0;
+}
+.cricket-build-step-title h2 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+.cricket-build-step-title p {
+  margin: 2px 0 0;
+  color: var(--muted-color);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.cricket-build-step-chip {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(var(--primary-rgb), 0.08);
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* How many teams: − 4 + and the names they'll have. */
+.cricket-count-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: rgba(var(--primary-rgb), 0.03);
+}
+.cricket-count-stepper button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.cricket-count-stepper button:active {
+  transform: scale(0.94);
+}
+.cricket-count-stepper button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.cricket-count-stepper-value {
+  min-width: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.cricket-count-stepper-value strong {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.cricket-count-stepper-value small {
+  margin-top: 2px;
+  color: var(--muted-color);
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.cricket-count-names {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cricket-count-names li {
+  padding: 3px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+/* Made on Create. */
+.cricket-count-names li.is-new {
+  border-style: dashed;
+  color: var(--muted-color);
+}
+
+/* The sticky bar: what's ready on the left, Create on the right. */
+.cricket-build-bar {
+  justify-content: space-between;
+}
+.cricket-build-bar-summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-color);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cricket-build-bar-summary strong {
+  color: var(--theme-text-dark);
+}
+@media (max-width: 900px) {
+  .cricket-build-bar > .btn {
+    flex: none;
+  }
+}
+
+/* Preview teams sheet: a card per team, Shuffle again beside Create. */
+.cricket-preview-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+}
+.cricket-preview-team {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.cricket-preview-team header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(var(--primary-rgb), 0.06);
+  border-bottom: 1px solid var(--border-color);
+}
+.cricket-preview-team header strong {
+  font-size: 0.9rem;
+}
+.cricket-preview-team header small {
+  margin-left: auto;
+  color: var(--muted-color);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.cricket-preview-new {
+  padding: 1px 7px;
+  border: 1px dashed rgba(var(--primary-rgb), 0.5);
+  border-radius: 999px;
+  color: var(--primary);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+.cricket-preview-team ol {
+  margin: 0;
+  padding: 6px 12px 8px 30px;
+  font-size: 0.85rem;
+}
+.cricket-preview-team li {
+  padding: 3px 0;
+}
+.cricket-preview-team li .cricket-role-label {
+  margin-left: 6px;
+}
+.cricket-preview-actions {
+  display: flex;
   gap: 8px;
 }
-.cricket-add-team-actions .btn {
-  flex: 1 1 auto;
-  padding-inline: 10px;
+/* Smaller than the usual sheet button: two share the row. */
+.cricket-preview-actions > .btn,
+.cricket-preview-actions > .cricket-sheet-submit {
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 0 14px !important;
+  font-size: 0.82rem !important;
+  gap: 6px;
+}
+.cricket-preview-actions > .btn {
+  flex: none;
   margin: 0 !important;
-  white-space: nowrap;
+}
+.cricket-preview-actions > .cricket-sheet-submit {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Under the empty state, in the same card. */
+.app-empty + .cricket-add-team-actions {
+  margin-top: 12px;
+}
+/* Its own card under the teams, with a gap between them. */
+.card.cricket-add-teams-card {
+  margin-top: 14px;
+}
+/* The main way in: its icon filled. */
+.cricket-nrr-tool.is-featured .cricket-nrr-tool-icon {
+  background: var(--primary);
+  color: #fff;
+}
+.cricket-nrr-tool:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* The wicket sheet's out types: round icons four a row, the label under

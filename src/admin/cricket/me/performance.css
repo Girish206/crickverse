@@ -29,35 +29,6 @@
   cursor: pointer;
 }
 
-/* ---------- By batting position ---------- */
-
-.cv-perf-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-}
-.cv-perf-table th,
-.cv-perf-table td {
-  padding: 8px 4px;
-  border-bottom: 1px dashed var(--adm-line);
-  text-align: right;
-}
-.cv-perf-table th:first-child {
-  text-align: left;
-  font-weight: 600;
-}
-.cv-perf-table thead th {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--adm-text-2);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.cv-perf-table tbody tr:last-child > * {
-  border-bottom: 0;
-}
-
 /* ---------- Innings / spells / players lists ---------- */
 
 .cv-perf-log {
@@ -276,48 +247,6 @@
 
 /* ---------- Compare ---------- */
 
-.cv-perf-vs {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 10px 8px;
-  padding: 16px 14px;
-  border: 1px solid var(--adm-line);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(var(--primary-rgb), 0.12), transparent 70%),
-    var(--adm-surface);
-  box-shadow: var(--shadow-card);
-}
-.cv-perf-vs-side {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  text-align: center;
-}
-.cv-perf-vs-side strong {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cv-perf-vs-side small {
-  font-size: var(--fs-xs);
-  color: var(--adm-text-2);
-}
-/* Compare is a scoreboard: how many figures each is ahead on, big. */
-.cv-perf-vs-tally {
-  font-size: 1.9rem;
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--adm-text-2);
-}
-.cv-perf-vs-tally.is-ahead {
-  color: var(--primary-fill);
-}
 .cricket-player-avatar.cv-perf-vs-avatar {
   width: 56px;
   height: 56px;
@@ -326,23 +255,6 @@
   object-fit: cover;
   font-size: 1.4rem;
   box-shadow: 0 0 0 3px var(--adm-surface), 0 0 0 4px var(--adm-line);
-}
-.cv-perf-vs-mark {
-  font-weight: 800;
-  font-size: var(--fs-sm);
-  color: var(--primary-fill);
-  letter-spacing: 0.08em;
-}
-.cv-perf-vs-met {
-  grid-column: 1 / -1;
-  margin: 0;
-  text-align: center;
-  font-size: var(--fs-sm);
-  color: var(--adm-text-2);
-}
-.cv-perf-vs .cv-perf-more {
-  grid-column: 1 / -1;
-  justify-self: center;
 }
 
 .cv-perf-compare {
@@ -355,47 +267,96 @@
 }
 .cv-perf-compare > li {
   display: grid;
-  grid-template-columns: 64px 1fr 64px;
+  grid-template-columns: 56px 1fr 56px;
   align-items: center;
   gap: 8px;
 }
 .cv-perf-cmp-val {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  text-align: center;
+  text-align: left;
   color: var(--adm-text-2);
+}
+.cv-perf-cmp-val.is-them {
+  text-align: right;
 }
 .cv-perf-cmp-val.is-ahead {
   color: var(--primary-fill);
   font-weight: 800;
 }
+.cv-perf-cmp-val.is-them.is-ahead {
+  color: rgb(var(--brand-amber-rgb));
+}
 .cv-perf-cmp-mid {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 .cv-perf-cmp-mid small {
-  font-size: var(--fs-xs);
+  font-size: 0.68rem;
+  font-weight: 600;
   color: var(--adm-text-2);
 }
+/* Mirrored bars from the middle: yours grows left, theirs right. */
 .cv-perf-cmp-bar {
   width: 100%;
-  height: 6px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 3px;
 }
+.cv-perf-cmp-bar > span {
+  height: 6px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--adm-hover);
+}
+.cv-perf-cmp-bar > span:first-child {
+  justify-content: flex-end;
+}
 .cv-perf-cmp-bar i {
+  height: 100%;
   border-radius: 999px;
   background: var(--adm-line-strong);
-  min-width: 3px;
+  animation: cv-fill 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
 }
-.cv-perf-cmp-bar i.is-ahead {
+.cv-perf-cmp-bar > span:first-child i.is-ahead {
   background: var(--primary-fill);
 }
-.cv-perf-cmp-bar i.is-them.is-ahead {
+.cv-perf-cmp-bar > span:last-child i.is-ahead {
   background: rgb(var(--brand-amber-rgb));
+}
+.cv-perf-cmp-me {
+  color: var(--primary-fill) !important;
+}
+.cv-perf-cmp-them {
+  color: rgb(var(--brand-amber-rgb)) !important;
+}
+
+/* The scoreboard on top (Face-off's banner): you in the accent, them in gold. */
+.cv-perf-cmp .cv-perf-duel-score b {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.cv-perf-cmp .cv-perf-duel-score .is-me {
+  color: rgb(var(--primary-rgb));
+  filter: brightness(1.35);
+}
+.cv-perf-cmp .cv-perf-duel-score .is-them {
+  color: rgb(var(--brand-amber-rgb));
+}
+.cv-perf-cmp-dash {
+  font-size: 1rem;
+  opacity: 0.45;
+}
+.cv-perf-cmp .cv-perf-duel-who.is-me .cv-perf-vs-avatar {
+  box-shadow: 0 0 0 2px rgb(var(--primary-rgb));
+}
+.cv-perf-cmp .cv-perf-duel-who.is-them .cv-perf-vs-avatar {
+  box-shadow: 0 0 0 2px rgb(var(--brand-amber-rgb));
 }
 
 /* ---------- Face-off ---------- */
@@ -611,4 +572,516 @@ a.cv-perf-duel-who .cv-perf-duel-pic > i {
   border-style: dashed;
   color: var(--adm-text-2);
   font-size: 0.6rem;
+}
+
+/* ---------- Compact ----------
+   My Performance is a long read of many cards: everything here is tighter
+   than on the Insights tab it's built on — smaller gaps, headers, tiles and
+   rows, the figures sheet kept in two columns on phones. Only this page. */
+
+.cv-perf .cv-perf-panel .cv-insights {
+  gap: 10px;
+}
+.cv-perf .cv-ins-card {
+  gap: 9px;
+  padding: 11px 12px;
+}
+.cv-perf .cv-ins-head {
+  gap: 9px;
+}
+.cv-perf .cv-ins-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: var(--fs-xs);
+}
+.cv-perf .cv-ins-title {
+  gap: 0;
+}
+.cv-perf .cv-ins-title h2 {
+  font-size: 0.95rem;
+}
+.cv-perf .cv-ins-ring {
+  width: 40px;
+  height: 40px;
+}
+.cv-perf .cv-ins-ring > span {
+  width: 32px;
+  height: 32px;
+  font-size: 0.62rem;
+}
+.cv-perf .cv-ins-ring small {
+  max-width: 30px;
+  font-size: 0.4rem;
+}
+.cv-perf .cv-ins-lead {
+  gap: 6px;
+}
+.cv-perf .cv-ins-lead > div {
+  gap: 0;
+  padding: 7px 6px;
+  border-radius: 10px;
+}
+.cv-perf .cv-ins-lead dd {
+  font-size: 1.1rem;
+}
+.cv-perf .cv-ins-lead dt {
+  font-size: 0.62rem;
+}
+.cv-perf .cv-ins-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  padding-top: 2px;
+}
+.cv-perf .cv-ins-list > div {
+  padding: 5px 0;
+  font-size: var(--fs-xs);
+}
+.cv-perf .cv-ins-share {
+  gap: 6px;
+  padding-top: 9px;
+}
+.cv-perf .cv-ins-teams li {
+  padding: 7px 10px;
+}
+
+.cv-perf .cv-perf-log > li > a,
+.cv-perf .cv-perf-log > li > button {
+  gap: 10px;
+  padding: 7px 2px;
+}
+.cv-perf .cv-perf-log > li > a > .cv-perf-score {
+  width: 54px;
+  padding: 4px;
+  border-radius: 10px;
+  font-size: var(--fs-sm);
+}
+.cv-perf .cricket-player-avatar.cv-perf-avatar {
+  width: 30px;
+  height: 30px;
+}
+.cv-perf .cv-perf-more {
+  padding: 4px 12px;
+  font-size: var(--fs-xs);
+}
+
+.cv-perf .cv-perf-form {
+  height: 112px;
+  gap: 5px;
+  padding-top: 16px;
+}
+
+.cv-perf .cricket-player-avatar.cv-perf-vs-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 1.1rem;
+}
+.cv-perf .cv-perf-compare {
+  gap: 8px;
+  font-size: var(--fs-sm);
+}
+
+.cv-perf .cv-perf-seg button {
+  padding: 5px 10px;
+  font-size: var(--fs-xs);
+}
+.cv-perf .cv-perf-duelhead {
+  gap: 8px 6px;
+  padding: 12px 12px 9px;
+}
+.cv-perf .cv-perf-duel-score b {
+  font-size: 1.6rem;
+}
+.cv-perf .cv-perf-duel-foot {
+  padding-top: 8px;
+}
+.cv-perf .cv-perf-balls {
+  gap: 3px;
+  margin-top: 4px;
+}
+.cv-perf .cv-perf-ball {
+  min-width: 21px;
+  height: 21px;
+  font-size: 0.62rem;
+}
+
+/* ---------- The headline (PerfHero) ----------
+   The top of Batting and Bowling: a dark card as the Face-off banner — the
+   total big on the left, three figures beside it, the trend and the
+   milestones as pills under them. */
+
+.cv-perf-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 13px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(110% 85% at 100% 0%, rgba(var(--primary-rgb), 0.3), transparent 60%),
+    linear-gradient(150deg, #2a2b31, #16171b);
+  color: #fff;
+  box-shadow: var(--shadow-card);
+  animation: cv-rise 0.45s ease both;
+}
+.cv-perf-hero-art {
+  position: absolute;
+  right: -10px;
+  bottom: -14px;
+  font-size: 5.5rem;
+  opacity: 0.06;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+.cv-perf-hero-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cv-perf-hero-total {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-width: 78px;
+}
+.cv-perf-hero-total strong {
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.cv-perf-hero-total span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgb(var(--primary-rgb));
+  filter: brightness(1.35);
+}
+.cv-perf-hero-total small {
+  margin-top: 2px;
+  font-size: 0.64rem;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+.cv-perf-hero-tiles {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+}
+.cv-perf-hero-tiles > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+.cv-perf-hero-tiles dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.cv-perf-hero-tiles dt {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.58rem;
+  font-weight: 600;
+  opacity: 0.65;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-perf-hero-trend {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+.cv-perf-hero-trend i {
+  flex: none;
+  opacity: 0.7;
+}
+.cv-perf-hero-trend.is-up i {
+  color: rgb(var(--primary-rgb));
+  filter: brightness(1.35);
+  opacity: 1;
+}
+.cv-perf-hero-trend.is-down i {
+  color: rgb(var(--brand-amber-rgb));
+  opacity: 1;
+}
+.cv-perf-hero-pills {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-perf-hero-pills li {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+  animation: cv-rise 0.35s ease both;
+  animation-delay: calc(0.2s + var(--i, 0) * 40ms);
+}
+.cv-perf-hero-pills strong {
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Bars ---------- */
+
+.cv-perf-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-perf-bars > li {
+  display: grid;
+  grid-template-columns: minmax(70px, 34%) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-xs);
+  animation: cv-rise 0.35s ease both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.cv-perf-bars-label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.cv-perf-bars-label small {
+  overflow: hidden;
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--adm-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-perf-bars-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--adm-hover);
+}
+.cv-perf-bars-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--adm-text-2);
+  opacity: 0.55;
+  animation: cv-fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+}
+.cv-perf-bars > li > strong {
+  min-width: 28px;
+  text-align: right;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.cv-perf-bars > li.is-good .cv-perf-bars-track > span {
+  background: rgb(var(--brand-amber-rgb));
+  opacity: 1;
+}
+.cv-perf-bars > li.is-big .cv-perf-bars-track > span {
+  background: var(--primary-fill);
+  opacity: 1;
+}
+.cv-perf-bars > li.is-bad .cv-perf-bars-track > span {
+  background: var(--danger, #dc3545);
+  opacity: 0.8;
+}
+.cv-perf-bars > li.is-good > strong {
+  color: rgb(var(--brand-amber-rgb));
+}
+.cv-perf-bars > li.is-big > strong {
+  color: var(--primary-fill);
+}
+
+/* ---------- Phases: powerplay, middle, death side by side ---------- */
+
+.cv-perf-phases {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.cv-perf-phase {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: var(--adm-hover);
+  text-align: center;
+  animation: cv-rise 0.35s ease both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.cv-perf-phase.is-empty {
+  opacity: 0.55;
+}
+.cv-perf-phase-name {
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--adm-text-2);
+}
+.cv-perf-phase > strong {
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--theme-text-dark);
+}
+.cv-perf-phase > small:not(.cv-perf-phase-name) {
+  font-size: 0.6rem;
+  color: var(--adm-text-2);
+}
+.cv-perf-phase-meter {
+  width: 100%;
+  height: 4px;
+  margin: 4px 0 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--adm-line);
+}
+.cv-perf-phase-meter > span {
+  display: block;
+  width: calc(var(--fill, 0) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary-fill), rgb(var(--brand-amber-rgb)));
+}
+.cv-perf-phase > p {
+  margin: 0;
+  font-size: 0.64rem;
+  line-height: 1.25;
+  color: var(--adm-text-2);
+}
+.cv-perf-phase > dl {
+  width: 100%;
+  margin: 4px 0 0;
+  padding-top: 4px;
+  border-top: 1px dashed var(--adm-line);
+}
+.cv-perf-phase > dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+.cv-perf-phase dt {
+  color: var(--adm-text-2);
+}
+.cv-perf-phase dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Splits table, ranked list ---------- */
+
+.cv-perf-rank {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--adm-hover);
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--adm-text-2);
+}
+.cv-perf-log > li:first-child .cv-perf-rank {
+  background: rgb(var(--brand-amber-rgb));
+  color: #1b1b1f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-perf-hero,
+  .cv-perf-hero-pills li,
+  .cv-perf-bars > li,
+  .cv-perf-bars-track > span,
+  .cv-perf-phase {
+    animation: none;
+  }
+}
+
+/* ---------- Splits (SplitTable) ----------
+   One grid, its rows display: contents so the columns line up: the name
+   takes what's left, each figure its own width. No borders but a hairline
+   under each row; the column names small and muted, as the card's labels. */
+
+.cv-perf-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(var(--cols, 4), auto);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.cv-perf-split-row {
+  display: contents;
+}
+.cv-perf-split-row > span {
+  min-width: 0;
+  padding: 7px 0 7px 12px;
+  border-bottom: 1px solid var(--adm-line);
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--theme-text-dark);
+}
+.cv-perf-split-row > span:first-child {
+  padding-left: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+/* The innings count, quieter than the figures. */
+.cv-perf-split-row > span:nth-child(2) {
+  font-weight: 500;
+  color: var(--adm-text-2);
+}
+.cv-perf-split-row:last-child > span {
+  border-bottom: 0;
+}
+.cv-perf-split-row.is-head > span {
+  padding-top: 0;
+  padding-bottom: 5px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--adm-text-2);
 }

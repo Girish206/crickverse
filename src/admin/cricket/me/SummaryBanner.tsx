@@ -5,7 +5,7 @@ import "./me.css";
 export type ScoreStat = { label: string; value: ReactNode; title?: string };
 
 // A row of figures split by thin rules, like a broadcast scoreline — the
-// hero banners' numbers (Home, My Stats, My Matches, My Tournaments, My Teams).
+// hero banners' numbers (Home, My Profile, My Matches, My Tournaments, My Teams).
 export function Scoreline({ stats }: { stats: ScoreStat[] }) {
   return (
     <dl className="cv-scoreline" style={{ "--cols": stats.length } as CSSProperties}>

@@ -222,34 +222,45 @@ function FriendlyRows({ matches, onPick }: { matches: CricketMatch[]; onPick: ()
   );
 }
 
-// A player's row: opens their profile sheet.
-function PlayerRow({ player, onPick }: { player: CricketPlayer; onPick: () => void }) {
+// A player's row: opens their profile sheet; on a page (no onPick), or
+// outside the sheet's provider, a link to their profile page.
+function PlayerRow({ player, onPick }: { player: CricketPlayer; onPick?: () => void }) {
   const openProfile = useOpenPlayerProfile();
+  const row = (
+    <Row
+      badge={<PlayerAvatar name={player.name} photoUrl={player.photoUrl} className="cv-sheet-badge" viewable={false} />}
+      title={player.name}
+      sub={roleOf(player.role)?.label ?? "Player"}
+    />
+  );
+  if (!onPick || !openProfile) {
+    return (
+      <Link to={`/players/${player.id}`} className="cv-sheet-row" onClick={onPick}>
+        {row}
+      </Link>
+    );
+  }
   return (
     <button
       type="button"
       className="cv-sheet-row"
       onClick={() => {
         onPick();
-        openProfile?.(player.id);
+        openProfile(player.id);
       }}
     >
-      <Row
-        badge={<PlayerAvatar name={player.name} photoUrl={player.photoUrl} className="cv-sheet-badge" viewable={false} />}
-        title={player.name}
-        sub={roleOf(player.role)?.label ?? "Player"}
-      />
+      {row}
     </button>
   );
 }
 
-function FollowerRows({ playerId, onPick }: { playerId: number; onPick: () => void }) {
+export function FollowerRows({ playerId, onPick, empty }: { playerId: number; onPick?: () => void; empty?: ReactNode }) {
   const { data: lists, isLoading } = useFollowLists({ kind: "player", targetId: playerId, teamIndex: null });
   const { data: players } = useCricketPlayers();
   if (isLoading) return <Loader />;
   const byId = new Map((players ?? []).map((p) => [p.id, p]));
   const followers = (lists?.followers ?? []).flatMap((f) => byId.get(f.followerId) ?? []);
-  if (followers.length === 0) return <Empty>No followers yet.</Empty>;
+  if (followers.length === 0) return <Empty>{empty ?? "No followers yet."}</Empty>;
   return (
     <ul className="cv-sheet-list">
       {followers.map((p) => (
@@ -261,7 +272,7 @@ function FollowerRows({ playerId, onPick }: { playerId: number; onPick: () => vo
   );
 }
 
-function FollowingRows({ playerId, onPick }: { playerId: number; onPick: () => void }) {
+export function FollowingRows({ playerId, onPick, empty }: { playerId: number; onPick?: () => void; empty?: ReactNode }) {
   const { data: lists, isLoading } = useFollowLists({ kind: "player", targetId: playerId, teamIndex: null });
   const { data: players } = useCricketPlayers();
   const { data: tournaments } = useCricketTournaments();
@@ -296,7 +307,7 @@ function FollowingRows({ playerId, onPick }: { playerId: number; onPick: () => v
     );
   };
   const rows = (lists?.following ?? []).map((f) => [f.id, row(f)] as const).filter(([, node]) => node);
-  if (rows.length === 0) return <Empty>Not following anyone yet.</Empty>;
+  if (rows.length === 0) return <Empty>{empty ?? "Not following anyone yet."}</Empty>;
   return (
     <ul className="cv-sheet-list">
       {rows.map(([id, node]) => (

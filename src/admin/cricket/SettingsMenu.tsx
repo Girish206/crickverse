@@ -15,7 +15,7 @@ export interface SettingsMenuItem {
 // The header's settings (gear) button, opening its items in a sheet from the
 // bottom. Picking one closes the sheet first (it may open its own); hidden
 // when there's nothing to show. `children` go above the items and leave the
-// sheet open (a switch, e.g. My Profile's notifications).
+// sheet open (a switch, e.g. Account's notifications).
 export function SettingsMenu({
   title = "Settings",
   items,

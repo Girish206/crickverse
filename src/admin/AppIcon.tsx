@@ -139,6 +139,14 @@ const ICONS = {
       <path d="m8.7 10.8 6.6-4M8.7 13.2l6.6 4" />
     </>
   ),
+  // A compass: Explore.
+  explore: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path className={f} d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z" />
+      <path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z" />
+    </>
+  ),
   logout: (
     <>
       <path d="M10 4H6.5A2 2 0 0 0 4.5 6v12a2 2 0 0 0 2 2H10" />

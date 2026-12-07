@@ -20,6 +20,7 @@ import { QrScannerSheet, type ScanReply } from "../qr/QrScannerSheet";
 import type { QrTarget } from "../qr/qrLinks";
 import { TeamLogoField } from "../teams/TeamLogoField";
 import { useImagePick } from "./CricketTournamentForm";
+import { usePreviousSeasonPlayers } from "./previousSeason";
 import { NO_ROLES, rolesOf, rolesWithout, TeamRoleChips, type TeamRoles } from "./TeamRoleChips";
 import { EmptyState } from "../../components/EmptyState";
 
@@ -43,50 +44,55 @@ const teamOfPlayer = (tournament: CricketTournament) =>
   new Map(tournament.teams.flatMap((team, index) => team.playerIds.map((id) => [id, index] as const)));
 
 // "Automatically": pick how many generated teams, then the squad / matched
-// sets / generate steps fill them. Hand-built teams count towards the limit
-// but aren't touched.
-export function AutoTeamCount({ tournament }: { tournament: CricketTournament }) {
-  const addTeams = useAddCricketTeams();
-  const have = tournament.teams.filter(isGeneratedTeam).length;
-  const room = MAX_TEAMS - (tournament.teams.length - have);
-  const [count, setCount] = useState(Math.max(2, have));
-  const counts = Array.from({ length: Math.max(0, room - 1) }, (_, i) => i + 2).filter((n) => n >= Math.max(2, have));
+// sets / generate steps fill them. Nothing is created here: the teams are
+// made at the end, by Generate. Hand-built teams count towards the limit
+// but aren't touched. `minimum`: teams already generated, or the biggest
+// matched set — fewer couldn't take them.
+export function AutoTeamCount({
+  tournament,
+  count,
+  minimum,
+  onChange,
+}: {
+  tournament: CricketTournament;
+  count: number;
+  minimum: number;
+  onChange: (count: number) => void;
+}) {
+  const generated = tournament.teams.filter(isGeneratedTeam);
+  const room = MAX_TEAMS - (tournament.teams.length - generated.length);
+  // The teams it will end up with: those already made, then the new ones.
+  const names = [
+    ...generated.map((team) => team.name),
+    ...defaultTeamNames(tournament, Math.max(0, count - generated.length)),
+  ];
 
   return (
-    <div className="mb-2">
-      <p className="admin-hint">
-        How many generated teams? Then pick the squad, match players of equal strength, and generate — each matched set is
-        dealt out so every team gets one of each.
-      </p>
-      <div className="d-flex gap-2 flex-wrap align-items-center">
-        <div className="admin-segmented" role="radiogroup" aria-label="Number of teams">
-          {counts.map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={count === n}
-              className={count === n ? "active" : ""}
-              onClick={() => setCount(n)}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-        <Button
-          variant="primary"
-          disabled={addTeams.isPending || count <= have}
-          onClick={() =>
-            addTeams.mutate({
-              id: tournament.id,
-              teams: defaultTeamNames(tournament, count - have).map((name) => ({ name, playerIds: [] })),
-            })
-          }
+    <div className="cricket-count-picker">
+      <div className="cricket-count-stepper" role="group" aria-label="Number of teams">
+        <button
+          type="button"
+          aria-label="Fewer teams"
+          disabled={count <= minimum}
+          onClick={() => onChange(count - 1)}
         >
-          <i className="fa-solid fa-plus" aria-hidden="true"></i>{" "}
-          {have === 0 ? `Create ${count} teams` : `Add ${count - have} more`}
-        </Button>
+          <i className="fa-solid fa-minus" aria-hidden="true"></i>
+        </button>
+        <output className="cricket-count-stepper-value" aria-live="polite">
+          <strong>{count}</strong>
+          <small>teams</small>
+        </output>
+        <button type="button" aria-label="More teams" disabled={count >= room} onClick={() => onChange(count + 1)}>
+          <i className="fa-solid fa-plus" aria-hidden="true"></i>
+        </button>
       </div>
+      <ul className="cricket-count-names" aria-label="Teams to be created">
+        {names.map((name, index) => (
+          <li key={name} className={index >= generated.length ? "is-new" : ""}>
+            {name}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -113,6 +119,11 @@ export function TeamForm({
   const [roles, setRoles] = useState<TeamRoles>(existing ? rolesOf(existing) : NO_ROLES);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // A new season: last season's players not on a team here, listed on demand.
+  const previous = usePreviousSeasonPlayers(tournament);
+  const [showPrevious, setShowPrevious] = useState(false);
+  const previousIds = previous?.playerIds ?? [];
+  const fromPrevious = new Set(showPrevious ? previousIds : []);
 
   const onTeam = teamOfPlayer(tournament);
   // A player plays for one team in a tournament: anyone on another team is
@@ -123,7 +134,7 @@ export function TeamForm({
   };
   // The tournament's squad plus anyone picked (e.g. added by mobile number);
   // the whole player list is too long to show. Saving puts picks in the squad.
-  const listedIds = [...new Set([...tournament.playerIds, ...picked])].filter((id) => !onOtherTeam(id));
+  const listedIds = [...new Set([...tournament.playerIds, ...picked, ...fromPrevious])].filter((id) => !onOtherTeam(id));
   const hiddenCount = new Set([...tournament.playerIds, ...picked]).size - listedIds.length;
   const visible = (players ?? []).filter(
     (player) => listedIds.includes(player.id) && player.name.toLowerCase().includes(search.trim().toLowerCase()),
@@ -199,6 +210,23 @@ export function TeamForm({
         }}
         onAdded={(player) => setPicked((current) => [...current, player.id])}
       />
+      {previous && previousIds.length > 0 && (
+        <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <Button variant="outline" size="sm" onClick={() => setShowPrevious((shown) => !shown)}>
+            <i className="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>{" "}
+            {showPrevious ? `Hide ${previous.label} players` : `Show ${previous.label} players (${previousIds.length})`}
+          </Button>
+          {showPrevious && (
+            <button
+              type="button"
+              className="admin-link-btn"
+              onClick={() => setPicked((current) => [...new Set([...current, ...previousIds])])}
+            >
+              Select all {previousIds.length}
+            </button>
+          )}
+        </div>
+      )}
       <input
         type="search"
         className="form-control shadow-none my-2"
@@ -230,7 +258,14 @@ export function TeamForm({
           visible.map((player) => {
             const isPicked = picked.includes(player.id);
             return (
-              <PlayerCard key={player.id} player={player} selected={isPicked} onClick={() => toggle(player.id)}>
+              <PlayerCard
+                key={player.id}
+                player={player}
+                selected={isPicked}
+                // Not in this season yet: from last season's list.
+                tag={fromPrevious.has(player.id) && !tournament.playerIds.includes(player.id) ? previous?.label : undefined}
+                onClick={() => toggle(player.id)}
+              >
                 <TeamRoleChips roles={roles} playerId={player.id} playerName={player.name} onChange={setRoles} />
               </PlayerCard>
             );

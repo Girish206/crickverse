@@ -13,22 +13,40 @@ import { TeamFootnote, TournamentCard, TournamentsBoard } from "../tournaments/T
 import { BadgeShelf } from "./BadgeShelf";
 import { CricketPlayerProfile, PlayerHero } from "./CricketPlayerProfile";
 import { PlayerInsights } from "./PlayerInsights";
+import { PlayerConnections } from "./PlayerConnections";
+import { PlayerDetails } from "./PlayerDetails";
+import { PlayerTeams } from "./PlayerTeams";
+import { PlayerTrophies } from "./PlayerTrophies";
 import "../cricket.css";
 import { EmptyState } from "../../components/EmptyState";
 
-type Tab = "stats" | "matches" | "tournaments" | "insights" | "badges";
+type Tab =
+  | "matches"
+  | "stats"
+  | "trophies"
+  | "badges"
+  | "teams"
+  | "connections"
+  | "tournaments"
+  | "insights"
+  | "profile";
 
 const TABS: { value: Tab; label: string }[] = [
-  { value: "stats", label: "Stats" },
   { value: "matches", label: "Matches" },
+  { value: "stats", label: "Stats" },
+  { value: "trophies", label: "Trophies" },
+  { value: "badges", label: "Badges" },
+  { value: "teams", label: "Teams" },
+  { value: "connections", label: "Connections" },
   { value: "tournaments", label: "Tournaments" },
   { value: "insights", label: "Insights" },
-  { value: "badges", label: "Badges" },
+  { value: "profile", label: "Profile" },
 ];
 
 // /players/:id — a player's whole profile on its own page: who they are on
-// top, then their stats, matches, tournaments, insights and badges a tab
-// each (the tab is in the link, ?tab=insights, so it can be shared).
+// top, then a tab each for their matches, stats, trophies, badges, teams,
+// connections, tournaments, insights and profile details (the tab is in
+// the link, ?tab=insights, so it can be shared).
 export function PlayerProfilePage() {
   const id = Number(useParams().id);
   const { data: players, isLoading: loadingPlayers } = useCricketPlayers();
@@ -67,7 +85,7 @@ export function PlayerProfilePage() {
 }
 
 // The profile itself, under the given page header: who they are, then a tab
-// each (also My Stats, for the signed-in player's own).
+// each (also My Profile, for the signed-in player's own).
 export function PlayerProfileView({
   player,
   matches,
@@ -82,7 +100,7 @@ export function PlayerProfileView({
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const requested = params.get("tab") as Tab | null;
-  const tab: Tab = requested && TABS.some((t) => t.value === requested) ? requested : "stats";
+  const tab: Tab = requested && TABS.some((t) => t.value === requested) ? requested : "matches";
   const setTab = (value: Tab) => setParams({ tab: value }, { replace: true, state: location.state });
   const swipeRef = useSwipeTabs(TABS.map((t) => t.value), tab, setTab);
   const tournaments = allTournaments.filter((t) => t.playerIds.includes(player.id));
@@ -156,6 +174,10 @@ export function PlayerProfileView({
             )}
             {tab === "insights" && <PlayerInsights player={player} matches={matches} />}
             {tab === "badges" && <BadgeShelf playerId={player.id} />}
+            {tab === "trophies" && <PlayerTrophies player={player} tournaments={tournaments} matches={matches} />}
+            {tab === "teams" && <PlayerTeams player={player} tournaments={allTournaments} matches={matches} />}
+            {tab === "connections" && <PlayerConnections player={player} />}
+            {tab === "profile" && <PlayerDetails player={player} matches={matches} />}
           </div>
         )}
       </SwipePanels>

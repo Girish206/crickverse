@@ -52,6 +52,11 @@
   --on-primary-solid: var(--brand-on-accent);
   --hero-fill: radial-gradient(120% 150% at 100% 0%, rgba(198, 40, 40, 0.24) 0%, transparent 55%),
     linear-gradient(135deg, #2c2d33 0%, #1d1e22 65%);
+  /* Page hero cards, dark: deep maroon fading into graphite, with a red glow
+     top right. Backup = the graphite they used before (see index.css). */
+  --hero-card-fill-backup: var(--hero-fill);
+  --hero-card-fill: radial-gradient(120% 150% at 100% 0%, rgba(220, 50, 50, 0.34) 0%, transparent 55%),
+    linear-gradient(135deg, #3b1b1f 0%, #24171a 45%, #161619 100%);
   --secondary: #b3b2ad;
   --secondary-rgb: 179, 178, 173;
 

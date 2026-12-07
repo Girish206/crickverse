@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useAppNode } from "../cricket/appText";
+import { PageHeader } from "./PageHeader";
 
 export interface ListCardProps {
   // Left out (or "") when a tab already names the section; the header row
@@ -20,12 +21,25 @@ export interface ListCardProps {
   // Straight on the page with no .card around it — for pages that are a
   // grid of their own cards (match lists), so they aren't cards in a card.
   plain?: boolean;
+  // A screen of its own (not one of the bottom nav's): the title, subtitle
+  // and action go in a PageHeader with a back button, in place of the navbar.
+  page?: boolean;
 }
 
 // The .card wrapper + .admin-page-header (title + optional "+ New" button)
 // used at the top of every admin list page.
-export function ListCard({ title, icon, subtitle, action, children, className, bodyClassName, plain }: ListCardProps) {
+export function ListCard({ title, icon, subtitle, action, children, className, bodyClassName, plain, page }: ListCardProps) {
   const tr = useAppNode();
+  if (page) {
+    return (
+      <>
+        <PageHeader title={title ?? ""} subtitle={subtitle} actions={action} />
+        <ListCard className={className} bodyClassName={bodyClassName} plain={plain}>
+          {children}
+        </ListCard>
+      </>
+    );
+  }
   const body = (
     <>
       {(title || action) && (

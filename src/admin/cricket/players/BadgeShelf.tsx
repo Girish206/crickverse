@@ -803,7 +803,7 @@ export function BadgeShelf({ playerId }: { playerId: number }) {
   );
 }
 
-// A short line of badges for the profile (the sheet and My Stats): how many
+// A short line of badges for the profile (the sheet and My Profile): how many
 // are unlocked, the latest few, and a way to all of them on the full profile.
 export function BadgeSummary({ playerId }: { playerId: number }) {
   const { groups } = useBadgeItems(playerId);

@@ -17,7 +17,7 @@ import { logoFor } from "./tournamentArt";
 type AwardKey = "mvp" | "batter" | "bowler" | "fielder" | "motm" | "winners" | "runners";
 
 // The player awards: whoever leads that leaderboard, as on the Heroes tab.
-const PLAYER_AWARDS: { key: AwardKey; award: string; board: string; label: string }[] = [
+export const PLAYER_AWARDS: { key: AwardKey; award: string; board: string; label: string }[] = [
   { key: "mvp", award: "MVP", board: "MVP", label: "Pts" },
   { key: "batter", award: "Best Batter", board: "Most Runs", label: "Runs" },
   { key: "bowler", award: "Best Bowler", board: "Most Wickets", label: "Wickets" },
@@ -65,7 +65,7 @@ const byTime = (a: CricketMatch, b: CricketMatch) =>
 
 // The champion and runner-up once its format has decided them; a tournament
 // without a format, once it's marked finished, goes by its points table.
-function finalistsOf(t: CricketTournament, matches: CricketMatch[]): Finalists | null {
+export function finalistsOf(t: CricketTournament, matches: CricketMatch[]): Finalists | null {
   const own = matches.filter((match) => match.tournamentId === t.id);
   const format = t.format;
   if (!format || format.phases.length === 0) {

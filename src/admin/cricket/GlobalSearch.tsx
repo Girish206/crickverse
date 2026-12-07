@@ -37,10 +37,13 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 // The navbar's search: tournaments, teams and players by name. Also opens
 // on "/" or Ctrl/Cmd+K anywhere outside a text field.
-export function GlobalSearch() {
+// The navbar's search button, or `field`: a full-width search box (Explore)
+// that opens the same search. Only the navbar's listens for Ctrl+K and "/".
+export function GlobalSearch({ field = false }: { field?: boolean }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (field) return;
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const typing = target?.closest("input, textarea, select, [contenteditable='true']");
@@ -51,21 +54,28 @@ export function GlobalSearch() {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [field]);
 
   return (
     <>
-      <button
-        type="button"
-        className="navbar-search-btn"
-        onClick={() => setOpen(true)}
-        title="Search tournaments, teams and players"
-        aria-label="Search tournaments, teams and players"
-        data-tour="search"
-      >
-        <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <span className="navbar-search-label">Search</span>
-      </button>
+      {field ? (
+        <button type="button" className="cv-explore-search" onClick={() => setOpen(true)}>
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span>Search players, teams and tournaments</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="navbar-search-btn"
+          onClick={() => setOpen(true)}
+          title="Search tournaments, teams and players"
+          aria-label="Search tournaments, teams and players"
+          data-tour="search"
+        >
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span className="navbar-search-label">Search</span>
+        </button>
+      )}
       {open && (
         <BottomSheet title="Search" icon="fa-solid fa-magnifying-glass" onClose={() => setOpen(false)} wide fullScreen>
           <SearchResults onDone={() => setOpen(false)} />

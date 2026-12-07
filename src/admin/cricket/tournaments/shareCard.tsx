@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { CricketTournament } from "../../../api/types";
-import { isNativeApp } from "../../../app-shell/platform";
+import { isNativeApp, saveImageToPhone } from "../../../app-shell/platform";
 import { Loader } from "../../components/Loader";
 import { BottomSheet } from "../BottomSheet";
 import { logoFor } from "./tournamentArt";
@@ -188,11 +188,20 @@ export function useShareCard({ shareTitle, what, fileName, text, draw }: ShareCa
     }
   }
 
-  function download() {
+  async function download() {
     if (!image) return;
-    // The app's web view can't save a download: the phone's share sheet
-    // has "Save to device", Photos, Drive and the rest instead.
-    if (isNativeApp) return void share();
+    // The app's web view can't save a download: the app saves the picture to
+    // the phone's gallery itself. An older APK (or Android 9 and below) can't,
+    // so there it goes to the share sheet, which has "Save to device".
+    if (isNativeApp) {
+      try {
+        await saveImageToPhone(image.blob, fileName);
+        toast.success("Saved to your phone's Pictures");
+      } catch {
+        await share();
+      }
+      return;
+    }
     const link = document.createElement("a");
     link.href = image.url;
     link.download = fileName;

@@ -18,6 +18,15 @@
   /* The hero and score panels: graphite with an amber glow, white text on
      top. A gradient, so use it with `background`, not -color. */
   --hero-fill: var(--brand-hero);
+  /* The page hero cards (.cricket-home-hero: record, summary and KPI
+     banners). Light: a crimson panel with a soft highlight top right and a
+     deeper corner bottom left, white text on top. The graphite they used
+     before is kept as the backup: to go back, set
+     --hero-card-fill: var(--hero-card-fill-backup). */
+  --hero-card-fill-backup: var(--brand-hero);
+  --hero-card-fill: radial-gradient(110% 140% at 100% 0%, rgba(255, 255, 255, 0.2) 0%, transparent 50%),
+    radial-gradient(90% 120% at 0% 100%, rgba(84, 10, 10, 0.35) 0%, transparent 60%),
+    linear-gradient(135deg, #d8403a 0%, #b8261f 50%, #94191a 100%);
 
   /* Lighter shades (tints) */
   --primary-light-1: color-mix(in srgb, var(--primary) 88%, #fff);

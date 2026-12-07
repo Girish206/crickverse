@@ -70,7 +70,7 @@ export function AddTeamPlayersSheet({
 // card shows why they can't); an unknown number asks for a name. Or search
 // by name among the players whose number you already have (added before, or
 // in teams and tournaments you run) — they're added by that number. Or scan
-// players' QR codes (My Profile → My QR code), one after another. Nothing is saved until "Done", which creates the new
+// players' QR codes (Account → My QR code), one after another. Nothing is saved until "Done", which creates the new
 // players and adds everyone (through onSave).
 export function AddPlayersByMobileSheet({
   title,
@@ -372,8 +372,8 @@ export function AddPlayersByMobileSheet({
             <p className="cricket-add-player-note">Searching…</p>
           ) : results.data.length === 0 ? (
             <p className="cricket-add-player-note">
-              <i className="fa-solid fa-circle-info" aria-hidden="true"></i> No one you know by that name — try their
-              mobile number.
+              <i className="fa-solid fa-circle-info" aria-hidden="true"></i> No one by that name among players you've
+              added before — add them by mobile number.
             </p>
           ) : (
             <ul className="cricket-add-player-results">
@@ -463,7 +463,7 @@ export function AddPlayersByMobileSheet({
       {scanning && (
         <QrScannerSheet
           title="Scan Players"
-          hint="Point the camera at a player's QR code (their My Profile → My QR code)"
+          hint="Point the camera at a player's QR code (their Account → My QR code)"
           accept={["player"]}
           onScan={onScan}
           onClose={() => setScanning(false)}

@@ -4,10 +4,11 @@ import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { PlayerProfileProvider } from "../../cricket/players/PlayerProfileSheet";
 import "../../components/Loader.css";
 
-// The menu's own screens get the navbar and sidebar; every other screen
-// (a tournament, team, match or match setup) brings its own header with a
-// back button instead.
-const MAIN_SCREENS = ["/", "/me", "/my-matches", "/my-tournaments", "/my-teams", "/following", "/dashboard", "/tournaments", "/matches", "/players", "/leaderboard", "/database", "/release-notes"];
+// The bottom nav's screens (home, matches, tournaments, teams; a super
+// admin's players) get the navbar and sidebar; every other screen (the
+// menu's other pages, a tournament, team, match or match setup) is its own,
+// with a header and back button instead.
+const MAIN_SCREENS = ["/", "/my-matches", "/my-tournaments", "/my-teams", "/dashboard", "/tournaments", "/matches", "/players"];
 
 const LayoutWrapper = () => {
     const { admin } = useAdminAuth();
@@ -17,6 +18,7 @@ const LayoutWrapper = () => {
 
     const getActiveItem = () => {
         if (path.startsWith("/performance")) return "cricket-performance";
+        if (path.startsWith("/explore")) return "cricket-explore";
         if (path.startsWith("/my-matches")) return "cricket-my-matches";
         if (path.startsWith("/my-tournaments")) return "cricket-my-tournaments";
         if (path.startsWith("/my-teams")) return "cricket-my-teams";

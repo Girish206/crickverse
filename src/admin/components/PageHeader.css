@@ -92,6 +92,19 @@ body:has(.cricket-match-tabs) .cv-page-header {
     pointer-events: none;
   }
 }
+/* A photo before the title (a player's own screens): round, with a white
+   ring so it reads against the red. */
+.cv-page-header-avatar {
+  flex: none;
+  display: flex;
+}
+.cv-page-header-avatar > * {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 2px 8px rgba(0, 0, 0, 0.18);
+}
 .cv-page-header-title-row {
   display: flex;
   /* Centred, so a small badge after the title (a match's status) sits

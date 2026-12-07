@@ -656,7 +656,8 @@
   padding: 18px 20px;
   border-radius: var(--radius-lg);
   color: #fff;
-  background: var(--hero-fill);
+  /* Its own light and dark designs (index.css, dark.css). */
+  background: var(--hero-card-fill, var(--hero-fill));
   isolation: isolate;
 }
 :root[data-bs-theme="dark"] .cricket-home-hero {
@@ -3585,7 +3586,7 @@
   color: var(--theme-text-dark);
 }
 
-/* My Stats: the profile straight on the page, each part its own card. */
+/* My Profile: the profile straight on the page, each part its own card. */
 .cricket-stat-card {
   min-width: 0;
   padding: 14px 16px;
@@ -5320,7 +5321,7 @@
   background: var(--adm-surface, #fff);
 }
 
-/* A player's profile (My Stats, the profile sheet): the Home hero with a
+/* A player's profile (My Profile, the profile sheet): the Home hero with a
    Follow button and their tournaments, friendlies and follows below. */
 .cricket-profile-hero {
   margin-bottom: 14px;

@@ -1,0 +1,112 @@
+/* Explore (ExplorePage.tsx): a big search box, then Home-style sections. */
+
+.cv-explore {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Looks like a search field; opens the same search as the navbar's. */
+.cv-explore-search {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--adm-surface, #fff);
+  color: var(--muted-color);
+  font-size: var(--fs-base);
+  text-align: left;
+  cursor: text;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cv-explore-search:hover,
+.cv-explore-search:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.12);
+  outline: none;
+}
+
+/* Top performers: a small board each, side by side where there's room. */
+.cv-explore-boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.cv-explore-board {
+  padding: 12px 12px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--adm-surface, #fff);
+}
+.cv-explore-board h3 {
+  margin: 0 0 4px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--muted-color);
+}
+.cv-explore-board h3 i {
+  color: var(--primary);
+}
+.cv-explore-board ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-explore-board li + li {
+  border-top: 1px solid var(--border-color);
+}
+.cv-explore-board-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+.cv-explore-board-row:hover {
+  background: rgba(var(--primary-rgb), 0.07);
+  color: inherit;
+}
+.cv-explore-board-row .cv-sheet-badge {
+  width: 32px;
+  height: 32px;
+}
+.cv-explore-board-row > b {
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+}
+.cv-explore-rank {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(var(--primary-rgb), 0.08);
+  font-size: var(--fs-3xs);
+  font-weight: 800;
+}
+.cv-explore-rank.is-1 {
+  background: rgba(var(--brand-amber-rgb), 0.22);
+  color: rgb(var(--brand-amber-rgb));
+}
+
+/* Players to follow: the row opens the profile, Follow sits beside it. */
+.cv-explore-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cv-explore-person .cv-sheet-row {
+  flex: 1;
+  min-width: 0;
+}
+.cv-explore-person .cricket-follow-btn {
+  flex: none;
+}

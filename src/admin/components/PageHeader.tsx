@@ -13,6 +13,8 @@ export interface PageHeaderProps {
   // Defaults to the previous screen (home when there isn't one).
   back?: string | (() => void);
   backLabel?: string;
+  // A picture before the title (a player's photo on their own screens).
+  avatar?: ReactNode;
   // Icon buttons on the right (PageHeaderAction).
   actions?: ReactNode;
 }
@@ -21,7 +23,7 @@ export interface PageHeaderProps {
 // match, setup, profile): fixed to the top with a back button, the title and
 // the screen's own actions. Layout leaves the navbar out on these screens
 // and pads the page for it.
-export function PageHeader({ title, subtitle, titleAside, back, backLabel = "Back", actions }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, titleAside, back, backLabel = "Back", avatar, actions }: PageHeaderProps) {
   // Titles in the chosen language, where they're the app's own words.
   const tr = useAppNode();
   const navigate = useNavigate();
@@ -46,6 +48,7 @@ export function PageHeader({ title, subtitle, titleAside, back, backLabel = "Bac
       <button type="button" className="cv-page-header-btn" onClick={goBack} aria-label={backLabel} title={backLabel}>
         <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
       </button>
+      {avatar && <div className="cv-page-header-avatar">{avatar}</div>}
       <div className="cv-page-header-title">
         {subtitle && <small>{tr(subtitle)}</small>}
         <div className="cv-page-header-title-row">

@@ -41,7 +41,7 @@ export function MyProfilePage() {
 
   return (
     <div className="cricket-page cv-profile">
-      <PageHeader title="My Profile" subtitle="Account" actions={<ProfileSettings player={me?.player ?? null} />} />
+      <PageHeader title="Account" subtitle="Your details and settings" actions={<ProfileSettings player={me?.player ?? null} />} />
       {me ? (
         <ProfileForm me={me} />
       ) : (

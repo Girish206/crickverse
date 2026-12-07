@@ -289,7 +289,7 @@ export function ScorersSheet({
       {scanning && (
         <QrScannerSheet
           title={handOver ? "Scan Next Scorer" : "Scan Scorers"}
-          hint="Point the camera at the player's QR code (their My Profile → My QR code)"
+          hint="Point the camera at the player's QR code (their Account → My QR code)"
           accept={["player"]}
           onScan={onScan}
           onClose={() => setScanning(false)}

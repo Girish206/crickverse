@@ -21,9 +21,9 @@ const OUT_LABELS: Record<string, string> = {
   stumped: "Stumped",
   "hit-wicket": "Hit wicket",
 };
-const outLabel = (type: string) => OUT_LABELS[type] ?? type.charAt(0).toUpperCase() + type.slice(1).replace(/-/g, " ");
+export const outLabel = (type: string) => OUT_LABELS[type] ?? type.charAt(0).toUpperCase() + type.slice(1).replace(/-/g, " ");
 // Colours for the pieces of a share bar, in order: the accent, then quieter shades.
-const PALETTE = [
+export const PALETTE = [
   "var(--primary-fill)",
   "rgb(var(--brand-amber-rgb))",
   "var(--series-slate)",
@@ -39,7 +39,7 @@ const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // Counts of each kind, biggest first, as share-bar pieces.
-function parts(kinds: string[]): SharePart[] {
+export function parts(kinds: string[]): SharePart[] {
   const counts = new Map<string, number>();
   for (const kind of kinds) counts.set(kind, (counts.get(kind) ?? 0) + 1);
   return [...counts.entries()]

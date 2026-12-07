@@ -4,10 +4,10 @@ import { isAxiosError } from "axios";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  useAddCricketTeams,
   useCricketTournament,
   useCricketTournaments,
   useDeleteCricketTournament,
+  useRemoveCricketTeam,
   useSetCricketTournamentScorers,
   useUpdateCricketTournament,
 } from "../../../api/hooks/cricket/useCricketTournaments";
@@ -26,7 +26,7 @@ import { BottomSheet } from "../BottomSheet";
 import { CricketTournamentForm, tournamentInputOf } from "./CricketTournamentForm";
 import { confirmTournamentDelete } from "./confirmTournamentDelete";
 import { OrganisersSheet } from "./OrganisersSheet";
-import { defaultTeamNames, ExistingTeamPicker, MAX_TEAMS, ScanTeamSheet, TeamForm } from "./CricketTeamTools";
+import { ExistingTeamPicker, MAX_TEAMS, ScanTeamSheet, TeamForm } from "./CricketTeamTools";
 import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { canManageTournament } from "../canManage";
 import { useCricketMatches } from "../../../api/hooks/cricket/useCricketMatches";
@@ -97,12 +97,18 @@ function TeamCards({
   tournament,
   matches,
   showKind = false,
+  onRemove,
+  removing = false,
 }: {
   tournament: CricketTournament;
   matches: CricketMatch[];
   showKind?: boolean;
+  // Organisers: a delete button on teams that have no matches yet.
+  onRemove?: (teamIndex: number) => void;
+  removing?: boolean;
 }) {
   const record = new Map(pointsTable(tournament, matches).map((row) => [row.teamIndex, row]));
+  const withMatches = new Set(matches.flatMap((match) => match.teams.map((t) => t.teamIndex)));
   return (
     <div className="cricket-team-cards">
       {tournament.teams.map((team, teamIndex) => {
@@ -128,6 +134,23 @@ function TeamCards({
                 {row && row.played > 0 && ` · W${row.won} L${row.lost} · ${row.points} pts`}
               </small>
             </span>
+            {onRemove && !withMatches.has(teamIndex) && (
+              <button
+                type="button"
+                className="cricket-icon-btn text-danger"
+                title={`Delete ${team.name}`}
+                aria-label={`Delete ${team.name}`}
+                disabled={removing}
+                onClick={(e) => {
+                  // The card is a link: don't open the team.
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onRemove(teamIndex);
+                }}
+              >
+                <i className="fa-solid fa-trash" aria-hidden="true"></i>
+              </button>
+            )}
             <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
           </Link>
         );
@@ -136,11 +159,31 @@ function TeamCards({
   );
 }
 
-// Under the points table: a tappable card for each NRR tool — icon, name,
-// what it's for.
-function NrrToolCard({ icon, title, text, onClick }: { icon: string; title: string; text: string; onClick: () => void }) {
+// Under the points table (and under Add Teams): a tappable card for each
+// tool — icon, name, what it's for. `featured` fills the icon in.
+function NrrToolCard({
+  icon,
+  title,
+  text,
+  onClick,
+  disabled = false,
+  featured = false,
+}: {
+  icon: string;
+  title: string;
+  text: string;
+  onClick: () => void;
+  disabled?: boolean;
+  featured?: boolean;
+}) {
   return (
-    <button type="button" className="cricket-nrr-tool" title={text} onClick={onClick}>
+    <button
+      type="button"
+      className={`cricket-nrr-tool ${featured ? "is-featured" : ""}`.trim()}
+      title={text}
+      disabled={disabled}
+      onClick={onClick}
+    >
       <span className="cricket-nrr-tool-icon" aria-hidden="true">
         <i className={`fa-solid ${icon}`}></i>
       </span>
@@ -213,7 +256,7 @@ export function CricketTournamentPage() {
   const updateTournament = useUpdateCricketTournament();
   const deleteTournament = useDeleteCricketTournament();
   const [pickingOrganisers, setPickingOrganisers] = useState(false);
-  const addTeams = useAddCricketTeams();
+  const removeTeam = useRemoveCricketTeam();
   const [teamModal, setTeamModal] = useState<TeamModal | null>(null);
 
   const [editing, setEditing] = useState(false);
@@ -350,18 +393,66 @@ export function CricketTournamentPage() {
     }
   }
 
-  async function openTeamBuilder() {
-    const missing = 2 - generatedTeams.length;
-    if (missing > 0) {
-      const names = defaultTeamNames(tournament!, missing);
+  async function handleRemoveTeam(index: number) {
+    const team = tournament!.teams[index];
+    const players = team.playerIds.length;
+    if (
+      await confirmAction(
+        `Delete ${team.name}?`,
+        players ? `Its ${players} player${players === 1 ? "" : "s"} stay in the squad.` : "It has no players yet.",
+        "Yes, delete",
+      )
+    ) {
       try {
-        await addTeams.mutateAsync({ id: tournament!.id, teams: names.map((name) => ({ name, playerIds: [] })) });
+        await removeTeam.mutateAsync({ id: tournament!.id, index });
       } catch {
-        return; // Shown as a toast.
+        // Shown as a toast.
       }
     }
+  }
+
+  // Only opens the builder: the teams are made there, once the organiser
+  // picks how many and taps "Create N teams".
+  function openTeamBuilder() {
     navigate(`/tournaments/${tournament!.id}/create-teams`);
   }
+
+  // The ways to add a team: inside the empty Teams card, or as Add Teams.
+  const addTeamOptions = (
+    <div className="cricket-standings-actions cricket-add-team-actions">
+      {canAutoBuild && (
+        <NrrToolCard
+          featured
+          icon="fa-shuffle"
+          title={tournament.generatedAt ? "Team builder" : "Auto create"}
+          text="Balanced teams from matched players"
+          onClick={openTeamBuilder}
+        />
+      )}
+      <NrrToolCard
+        featured={!canAutoBuild}
+        icon="fa-plus"
+        title="New team"
+        text="Name it and pick its players"
+        disabled={teamCount >= MAX_TEAMS}
+        onClick={() => setTeamModal({ kind: "new" })}
+      />
+      <NrrToolCard
+        icon="fa-people-group"
+        title="Existing team"
+        text="Bring one in from another tournament"
+        disabled={teamCount >= MAX_TEAMS}
+        onClick={() => setTeamModal({ kind: "existing" })}
+      />
+      <NrrToolCard
+        icon="fa-qrcode"
+        title="Scan team QR"
+        text="Add a team from its QR code"
+        disabled={teamCount >= MAX_TEAMS}
+        onClick={() => setTeamModal({ kind: "scan" })}
+      />
+    </div>
+  );
 
   return (
     <div className="cricket-page">
@@ -520,12 +611,20 @@ export function CricketTournamentPage() {
 
             {tab === "teams" && canEdit && (
               <>
+              {/* No teams yet: the empty state and the ways to add them in one
+                  card. With teams: the teams, then Add Teams as its own card. */}
+              {teamCount === 0 && canAdd ? (
+                <ListCard>
+                  <EmptyState icon="fa-people-group" title="No teams yet" compact>
+                    Create them automatically or add them by hand.
+                  </EmptyState>
+                  {addTeamOptions}
+                </ListCard>
+              ) : (
               <ListCard>
                 {teamCount === 0 ? (
                   <EmptyState icon="fa-people-group" title="No teams yet">
-                    {canAdd
-                      ? "Create them automatically or add them by hand below."
-                      : "Teams added to this tournament show up here."}
+                    Teams added to this tournament show up here.
                   </EmptyState>
                 ) : (
                   <>
@@ -534,38 +633,22 @@ export function CricketTournamentPage() {
                         The matched sets have changed since the teams were generated. Open the team builder and regenerate to include the changes.
                       </div>
                     )}
-                    <TeamCards tournament={tournament} matches={matches ?? []} showKind />
+                    <TeamCards
+                      tournament={tournament}
+                      matches={matches ?? []}
+                      showKind
+                      onRemove={handleRemoveTeam}
+                      removing={removeTeam.isPending}
+                    />
                   </>
                 )}
               </ListCard>
+              )}
 
-              {canAdd && (
-              <ListCard title="Add Teams">
-                <p className="admin-hint">
-                  {canAutoBuild ? "Build balanced teams from matched players, make" : "Make"} a new team and pick its players, or
-                  bring in a team from another tournament — or scan a team's QR code.
-                </p>
-                <div className="cricket-add-team-actions">
-                  {canAutoBuild && (
-                    <Button variant="primary" disabled={addTeams.isPending} onClick={openTeamBuilder}>
-                      <i className="fa-solid fa-shuffle" aria-hidden="true"></i> {tournament.generatedAt ? "Team builder" : "Auto create"}
-                    </Button>
-                  )}
-                  <Button
-                    variant={canAutoBuild ? "outline" : "primary"}
-                    disabled={teamCount >= MAX_TEAMS}
-                    onClick={() => setTeamModal({ kind: "new" })}
-                  >
-                    <i className="fa-solid fa-plus" aria-hidden="true"></i> New team
-                  </Button>
-                  <Button variant="outline" disabled={teamCount >= MAX_TEAMS} onClick={() => setTeamModal({ kind: "existing" })}>
-                    <i className="fa-solid fa-people-group" aria-hidden="true"></i> Existing team
-                  </Button>
-                  <Button variant="outline" disabled={teamCount >= MAX_TEAMS} onClick={() => setTeamModal({ kind: "scan" })}>
-                    <i className="fa-solid fa-qrcode" aria-hidden="true"></i> Scan team QR
-                  </Button>
-                </div>
-              </ListCard>
+              {canAdd && teamCount > 0 && (
+                <ListCard title="Add Teams" className="cricket-add-teams-card">
+                  {addTeamOptions}
+                </ListCard>
               )}
               </>
             )}

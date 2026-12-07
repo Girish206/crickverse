@@ -1,11 +1,10 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useCricketPlayerCareer, useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
-import { ballsPerOverOf, type CricketBall, type CricketMatch, type CricketPlayer } from "../../../api/types";
+import { type CricketBall, type CricketMatch, type CricketPlayer } from "../../../api/types";
 import { PageHeader } from "../../components/PageHeader";
 import { useAppText } from "../appText";
 import { Loader } from "../../components/Loader";
-import { EmptyState } from "../../components/EmptyState";
 import { SwipePanels } from "../../SwipePanels";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { PillSelect } from "../PillSelect";
@@ -13,14 +12,11 @@ import { SearchField } from "../SearchField";
 import { usePlayerNames, usePlayerPhotos } from "../matches/matchUtils";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { roleOf } from "../playerRoles";
-import { InsightCard, Lead, Rest, Share, stagger } from "../players/InsightCard";
+import { InsightCard, Lead, Share, stagger } from "../players/InsightCard";
 import {
-  battingCard,
   bestBowling,
-  bowlingCard,
   conceded,
   creditsBowler,
-  dismissalText,
   isFour,
   isLegal,
   isSix,
@@ -33,6 +29,9 @@ import {
   type PlayerStats,
 } from "../stats";
 import { useMyCricket } from "./CricketMePages";
+import { BattingTab } from "./BattingTab";
+import { BowlingTab } from "./BowlingTab";
+import { dateText, MoreList, NoData, pct, when } from "./PerfParts";
 import "../cricket.css";
 import "./me.css";
 import "./performance.css";
@@ -64,12 +63,6 @@ const SCOPES: { value: Scope; label: string }[] = [
 const inScope = (scope: Scope) => (m: CricketMatch) =>
   scope === "all" || (scope === "tournament" ? m.tournamentId !== null : m.tournamentId === null);
 
-const when = (m: CricketMatch) => new Date(m.scheduledAt ?? m.createdAt).getTime();
-const dateText = (m: CricketMatch) =>
-  new Date(when(m)).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "2-digit" });
-const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "–");
-const oversFrom = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
-const SHOWN = 10;
 
 export function MyPerformancePage() {
   const { me, fallback } = useMyCricket(TITLE);
@@ -103,7 +96,7 @@ export function MyPerformancePage() {
   if (!me) {
     return (
       <div className="cricket-page cv-me cv-perf">
-        <PageHeader title={TITLE.title} back="/me" backLabel="My stats" />
+        <PageHeader title={TITLE.title} back="/me" backLabel="My profile" />
         {fallback}
       </div>
     );
@@ -112,11 +105,16 @@ export function MyPerformancePage() {
 
   return (
     <div className="cricket-page cv-me cv-perf">
+      {/* Who they are in the header itself: their photo, the page and their
+          role above, their name as the title. */}
       <PageHeader
-        title={TITLE.title}
-        subtitle={player.name}
+        title={player.name}
+        subtitle={`${tr(TITLE.title)} · ${roleOf(player.role)?.label ?? "Role not set"}`}
+        avatar={
+          <PlayerAvatar name={player.name} photoUrl={player.photoUrl} className="cricket-player-avatar" />
+        }
         back="/me"
-        backLabel="My stats"
+        backLabel="My profile"
         actions={
           <PillSelect
             label="Matches"
@@ -127,20 +125,6 @@ export function MyPerformancePage() {
           />
         }
       />
-      {/* Who they are, as on My Stats, without the numbers: photo, role, name. */}
-      <section className="cricket-home-hero hero-art-career cricket-profile-hero cv-hero-compact cv-perf-hero">
-        <div className="cricket-home-hero-top">
-          <PlayerAvatar
-            name={player.name}
-            photoUrl={player.photoUrl}
-            className="cricket-player-avatar cricket-home-hero-avatar"
-          />
-          <div className="cricket-home-hero-name">
-            <small>{roleOf(player.role)?.label ?? "Role not set"}</small>
-            <h2>{player.name}</h2>
-          </div>
-        </div>
-      </section>
       <div className="cricket-th-sticky">
         <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Performance sections">
           {TABS.map((t) => (
@@ -161,7 +145,7 @@ export function MyPerformancePage() {
       <SwipePanels swipe={swipeRef} values={TABS.map((t) => t.value)} current={tab}>
         {(tab) => (
           <div className="cv-profile-panel cv-perf-panel">
-            {tab === "batting" && <BattingTab playerId={player.id} matches={matches} />}
+            {tab === "batting" && <BattingTab player={player} matches={matches} />}
             {tab === "bowling" && <BowlingTab playerId={player.id} matches={matches} />}
             {tab === "compare" && (
               <CompareTab
@@ -183,404 +167,6 @@ export function MyPerformancePage() {
           </div>
         )}
       </SwipePanels>
-    </div>
-  );
-}
-
-// ---------- Innings and spells ----------
-
-interface BatInnings {
-  match: CricketMatch;
-  position: number;
-  runs: number;
-  balls: number;
-  dots: number;
-  fours: number;
-  sixes: number;
-  out: boolean;
-  outBall: CricketBall | null;
-  opponent: string;
-}
-
-interface Spell {
-  match: CricketMatch;
-  legalBalls: number;
-  runs: number;
-  wickets: number;
-  maidens: number;
-  dots: number;
-  wides: number;
-  noBalls: number;
-  opponent: string;
-}
-
-function battingInnings(matches: CricketMatch[], playerId: number): BatInnings[] {
-  return matches.flatMap((match) =>
-    match.innings.flatMap((innings) => {
-      const card = battingCard(innings);
-      const index = card.findIndex((r) => r.playerId === playerId);
-      if (index === -1) return [];
-      const row = card[index];
-      return [
-        {
-          match,
-          position: index + 1,
-          runs: row.runs,
-          balls: row.balls,
-          dots: row.dots,
-          fours: row.fours,
-          sixes: row.sixes,
-          out: row.outBall !== null && isWicket(row.outBall),
-          outBall: row.outBall,
-          opponent: match.teams[1 - innings.battingTeam]?.name ?? "",
-        },
-      ];
-    }),
-  );
-}
-
-function bowlingSpells(matches: CricketMatch[], playerId: number): Spell[] {
-  return matches.flatMap((match) =>
-    match.innings.flatMap((innings) => {
-      const row = bowlingCard(innings, ballsPerOverOf(match)).find((r) => r.playerId === playerId);
-      if (!row || row.legalBalls + row.wides + row.noBalls === 0) return [];
-      return [{ match, ...row, opponent: match.teams[innings.battingTeam]?.name ?? "" }];
-    }),
-  );
-}
-
-function NoData({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
-  return (
-    <EmptyState icon={icon} tone="info" title={title}>
-      {children}
-    </EmptyState>
-  );
-}
-
-// A list that shows the first ten and the rest on asking.
-function MoreList<T>({ items, render, className }: { items: T[]; render: (item: T, i: number) => ReactNode; className: string }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? items : items.slice(0, SHOWN);
-  return (
-    <>
-      <ul className={className}>{shown.map(render)}</ul>
-      {items.length > SHOWN && (
-        <button type="button" className="cv-perf-more" onClick={() => setAll(!all)}>
-          {all ? "Show fewer" : `Show all ${items.length}`}
-        </button>
-      )}
-    </>
-  );
-}
-
-// ---------- Recent form ----------
-
-const FORM = 10;
-
-interface FormBar {
-  match: CricketMatch;
-  value: number;
-  label: string;
-  tone: string;
-  title: string;
-}
-
-// The latest innings or spells as columns, oldest on the left, each one
-// opening its match; a dashed line marks the average.
-function FormChart({
-  index,
-  title,
-  sub,
-  bars: newestFirst,
-  average,
-  averageLabel,
-}: {
-  index: number;
-  title: string;
-  sub: string;
-  bars: FormBar[];
-  average: number | null;
-  averageLabel: string;
-}) {
-  const bars = [...newestFirst].reverse();
-  const top = Math.max(1, average ?? 0, ...bars.map((b) => b.value));
-  const height = (n: number) => `${Math.max(4, (n / top) * 100)}%`;
-  return (
-    <InsightCard icon="fa-chart-column" title={title} sub={sub} index={index}>
-      <div className="cv-perf-form" role="list">
-        {average !== null && average > 0 && (
-          <span className="cv-perf-form-avg" style={{ bottom: `${(average / top) * 100}%` }} aria-hidden="true">
-            <small>
-              {averageLabel} {average.toFixed(1)}
-            </small>
-          </span>
-        )}
-        {bars.map((b, i) => (
-          <Link
-            key={`${b.match.id}-${i}`}
-            role="listitem"
-            to={`/matches/${b.match.id}`}
-            className={`cv-perf-form-col ${b.tone}`.trim()}
-            title={b.title}
-            aria-label={b.title}
-            style={stagger(i)}
-          >
-            <span className="cv-perf-form-bar" style={{ height: height(b.value) }}>
-              <small>{b.label}</small>
-            </span>
-          </Link>
-        ))}
-      </div>
-      <p className="cv-perf-form-axis" aria-hidden="true">
-        <span>Older</span>
-        <span>Latest</span>
-      </p>
-    </InsightCard>
-  );
-}
-
-// ---------- Batting ----------
-
-function BattingTab({ playerId, matches }: { playerId: number; matches: CricketMatch[] }) {
-  const nameOf = usePlayerNames();
-  const innings = useMemo(() => battingInnings(matches, playerId), [matches, playerId]);
-  if (innings.length === 0) {
-    return (
-      <NoData icon="fa-baseball-bat-ball" title="No batting yet">
-        Your innings show up here once you've batted in a match.
-      </NoData>
-    );
-  }
-
-  const sum = (pick: (b: BatInnings) => number) => innings.reduce((n, b) => n + pick(b), 0);
-  const runs = sum((b) => b.runs);
-  const balls = sum((b) => b.balls);
-  const fours = sum((b) => b.fours);
-  const sixes = sum((b) => b.sixes);
-  const dots = sum((b) => b.dots);
-  const outs = innings.filter((b) => b.out).length;
-  const best = innings.reduce((top, b) => (b.runs > top.runs || (b.runs === top.runs && !b.out) ? b : top), innings[0]);
-  const thirties = innings.filter((b) => b.runs >= 30 && b.runs < 50).length;
-  const fifties = innings.filter((b) => b.runs >= 50 && b.runs < 100).length;
-  const hundreds = innings.filter((b) => b.runs >= 100).length;
-  const ducks = innings.filter((b) => b.runs === 0 && b.out).length;
-  const boundaryRuns = fours * 4 + sixes * 6;
-
-  // By where they came in: openers (1–2), top order (3–4), middle (5–7), lower (8+).
-  const bands = [
-    { label: "Opening (1–2)", test: (p: number) => p <= 2 },
-    { label: "Top order (3–4)", test: (p: number) => p >= 3 && p <= 4 },
-    { label: "Middle (5–7)", test: (p: number) => p >= 5 && p <= 7 },
-    { label: "Lower (8+)", test: (p: number) => p >= 8 },
-  ]
-    .map((band) => {
-      const own = innings.filter((b) => band.test(b.position));
-      const r = own.reduce((n, b) => n + b.runs, 0);
-      const bf = own.reduce((n, b) => n + b.balls, 0);
-      const o = own.filter((b) => b.out).length;
-      return { label: band.label, innings: own.length, runs: r, average: o ? (r / o).toFixed(1) : "–", sr: strikeRate(r, bf) };
-    })
-    .filter((band) => band.innings > 0);
-
-  return (
-    <div className="cv-insights">
-      <InsightCard
-        icon="fa-baseball-bat-ball"
-        title="Batting"
-        index={0}
-        sub={
-          <>
-            <strong>{runs}</strong> runs in {innings.length} innings
-          </>
-        }
-        ring={runs ? { share: boundaryRuns / runs, label: "in 4s & 6s" } : undefined}
-      >
-        <Lead
-          items={[
-            ["Runs", runs],
-            ["Average", outs ? (runs / outs).toFixed(2) : "–"],
-            ["Strike rate", strikeRate(runs, balls)],
-          ]}
-        />
-        <Rest
-          items={[
-            ["Innings", innings.length],
-            ["Not outs", innings.length - outs],
-            ["Highest", `${best.runs}${best.out ? "" : "*"}`],
-            ["Balls faced", balls],
-            ["30s / 50s / 100s", `${thirties} / ${fifties} / ${hundreds}`],
-            ["4s / 6s", `${fours} / ${sixes}`],
-            ["Dot balls", pct(dots, balls)],
-            ["Ducks", ducks],
-          ]}
-        />
-      </InsightCard>
-
-      <FormChart
-        index={1}
-        title="Recent form"
-        sub={`Your last ${Math.min(FORM, innings.length)} innings · runs`}
-        average={outs ? runs / outs : null}
-        averageLabel="avg"
-        bars={innings.slice(0, FORM).map((b) => ({
-          match: b.match,
-          value: b.runs,
-          label: `${b.runs}${b.out ? "" : "*"}`,
-          tone: b.runs >= 50 ? "is-big" : b.runs >= 30 ? "is-good" : b.out ? "" : "is-notout",
-          title: `${b.runs}${b.out ? "" : "*"} (${b.balls}) vs ${b.opponent}, ${dateText(b.match)}`,
-        }))}
-      />
-
-      {bands.length > 0 && (
-        <InsightCard icon="fa-list-ol" title="By batting position" index={2} sub="Where you came in">
-          <table className="cv-perf-table">
-            <thead>
-              <tr>
-                <th scope="col">Position</th>
-                <th scope="col">Inns</th>
-                <th scope="col">Runs</th>
-                <th scope="col">Avg</th>
-                <th scope="col">SR</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bands.map((band) => (
-                <tr key={band.label}>
-                  <th scope="row">{band.label}</th>
-                  <td>{band.innings}</td>
-                  <td>{band.runs}</td>
-                  <td>{band.average}</td>
-                  <td>{band.sr}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </InsightCard>
-      )}
-
-      <InsightCard icon="fa-clock-rotate-left" title="Innings by innings" index={3} sub="Newest first">
-        <MoreList
-          className="cv-perf-log"
-          items={innings}
-          render={(b, i) => (
-            <li key={`${b.match.id}-${i}`} style={stagger(i)}>
-              <Link to={`/matches/${b.match.id}`}>
-                <span className={`cv-perf-score ${b.runs >= 50 ? "is-big" : b.runs >= 30 ? "is-good" : ""}`.trim()}>
-                  {b.runs}
-                  {b.out ? "" : "*"}
-                  <small>({b.balls})</small>
-                </span>
-                <span className="cv-perf-log-text">
-                  <strong>vs {b.opponent}</strong>
-                  <small>
-                    {dateText(b.match)} · #{b.position} · SR {strikeRate(b.runs, b.balls)}
-                    {b.out && b.outBall ? ` · ${dismissalText(b.outBall, nameOf)}` : " · not out"}
-                  </small>
-                </span>
-                <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
-              </Link>
-            </li>
-          )}
-        />
-      </InsightCard>
-    </div>
-  );
-}
-
-// ---------- Bowling ----------
-
-function BowlingTab({ playerId, matches }: { playerId: number; matches: CricketMatch[] }) {
-  const spells = useMemo(() => bowlingSpells(matches, playerId), [matches, playerId]);
-  if (spells.length === 0) {
-    return (
-      <NoData icon="fa-baseball" title="No bowling yet">
-        Your spells show up here once you've bowled in a match.
-      </NoData>
-    );
-  }
-
-  const sum = (pick: (s: Spell) => number) => spells.reduce((n, s) => n + pick(s), 0);
-  const balls = sum((s) => s.legalBalls);
-  const runs = sum((s) => s.runs);
-  const wickets = sum((s) => s.wickets);
-  const best = spells.reduce(
-    (top, s) => (s.wickets > top.wickets || (s.wickets === top.wickets && s.runs < top.runs) ? s : top),
-    spells[0],
-  );
-  const wicketSpells = spells.filter((s) => s.wickets > 0).length;
-
-  return (
-    <div className="cv-insights">
-      <InsightCard
-        icon="fa-baseball"
-        title="Bowling"
-        index={0}
-        sub={
-          <>
-            <strong>{wickets}</strong> wickets in {spells.length} innings
-          </>
-        }
-        ring={{ share: wicketSpells / spells.length, label: "with a wkt" }}
-      >
-        <Lead
-          items={[
-            ["Wickets", wickets],
-            ["Economy", rate(runs, balls)],
-            ["Average", wickets ? (runs / wickets).toFixed(2) : "–"],
-          ]}
-        />
-        <Rest
-          items={[
-            ["Innings", spells.length],
-            ["Overs", oversFrom(balls)],
-            ["Best", `${best.wickets}/${best.runs}`],
-            ["Strike rate", wickets ? (balls / wickets).toFixed(1) : "–"],
-            ["Maidens", sum((s) => s.maidens)],
-            ["Dot balls", pct(sum((s) => s.dots), balls)],
-            ["Wides / no-balls", `${sum((s) => s.wides)} / ${sum((s) => s.noBalls)}`],
-            ["3+ wicket hauls", spells.filter((s) => s.wickets >= 3).length],
-          ]}
-        />
-      </InsightCard>
-
-      <FormChart
-        index={1}
-        title="Recent form"
-        sub={`Your last ${Math.min(FORM, spells.length)} spells · wickets`}
-        average={wickets / spells.length}
-        averageLabel="avg"
-        bars={spells.slice(0, FORM).map((s) => ({
-          match: s.match,
-          value: s.wickets,
-          label: `${s.wickets}/${s.runs}`,
-          tone: s.wickets >= 3 ? "is-big" : s.wickets > 0 ? "is-good" : "",
-          title: `${s.wickets}/${s.runs} in ${oversFrom(s.legalBalls)} overs vs ${s.opponent}, ${dateText(s.match)}`,
-        }))}
-      />
-
-      <InsightCard icon="fa-clock-rotate-left" title="Spell by spell" index={2} sub="Newest first · overs–maidens–runs–wickets">
-        <MoreList
-          className="cv-perf-log"
-          items={spells}
-          render={(s, i) => (
-            <li key={`${s.match.id}-${i}`} style={stagger(i)}>
-              <Link to={`/matches/${s.match.id}`}>
-                <span className={`cv-perf-score ${s.wickets >= 3 ? "is-big" : s.wickets > 0 ? "is-good" : ""}`.trim()}>
-                  {s.wickets}/{s.runs}
-                </span>
-                <span className="cv-perf-log-text">
-                  <strong>vs {s.opponent}</strong>
-                  <small>
-                    {dateText(s.match)} · {oversFrom(s.legalBalls)}–{s.maidens}–{s.runs}–{s.wickets} · Econ{" "}
-                    {rate(s.runs, s.legalBalls)}
-                  </small>
-                </span>
-                <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
-              </Link>
-            </li>
-          )}
-        />
-      </InsightCard>
     </div>
   );
 }
@@ -801,72 +387,126 @@ function CompareWith({
     }
   }
 
-  const head = (player: CricketPlayer, wins: number, label: string, ahead: boolean) => (
-    <div className="cv-perf-vs-side">
-      <PlayerAvatar name={player.name} photoUrl={photoOf(player.id) ?? player.photoUrl} className="cricket-player-avatar cv-perf-vs-avatar" />
-      <strong>{label}</strong>
-      <span className={`cv-perf-vs-tally ${ahead ? "is-ahead" : ""}`.trim()}>{wins}</span>
-      <small>figures ahead</small>
-    </div>
-  );
+  const first = other.name.split(" ")[0];
+  const lead = (a: number, b: number) => (a > b ? "is-ahead" : a < b ? "is-behind" : "");
+  const leadText = (a: number, b: number) => (a > b ? "You're ahead" : a < b ? `${first} is ahead` : "All square");
+  const winner = (a: number | null, b: number | null, better: Better) =>
+    better === "none" || a === null || b === null || a === b ? 0 : (better === "more") === a > b ? 1 : -1;
+  // Figures neither has (no stumpings either side, say) are left out.
+  const shownSections = sections
+    .map((section) => ({ ...section, rows: section.rows.filter(([, a, b]) => !!a || !!b) }))
+    .filter((section) => section.rows.length > 0 || (section.title === "Bowling" && (myBest !== "–" || theirBest !== "–")));
+
+  const side = (player: CricketPlayer, label: string, mine: boolean) => {
+    const body = (
+      <>
+        <span className="cv-perf-duel-pic">
+          <PlayerAvatar name={player.name} photoUrl={photoOf(player.id) ?? player.photoUrl} viewable={false} className="cricket-player-avatar cv-perf-vs-avatar" />
+        </span>
+        <strong>
+          {label}
+          {!mine && <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>}
+        </strong>
+      </>
+    );
+    return mine ? (
+      <div className="cv-perf-duel-who is-me">{body}</div>
+    ) : (
+      <Link to={`/players/${player.id}`} className="cv-perf-duel-who is-them" aria-label={`${player.name}'s profile`}>
+        {body}
+      </Link>
+    );
+  };
 
   return (
-    <div className="cv-insights">
-      <section className="cv-perf-vs">
-        {head(me, myWins, "You", myWins > theirWins)}
-        <span className="cv-perf-vs-mark">VS</span>
-        {head(other, theirWins, other.name, theirWins > myWins)}
-        <p className="cv-perf-vs-met">
-          {met.together || met.against
-            ? [met.together && `${met.together} matches together`, met.against && `${met.against} against each other`]
-                .filter(Boolean)
-                .join(" · ")
-            : "You haven't played in the same match yet"}
-        </p>
-        <button type="button" className="cv-perf-more" onClick={onChange}>
-          <i className="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Change player
-        </button>
+    <div className="cv-insights cv-perf-cmp">
+      {/* A scoreboard, as Face-off's: you on the left, them on the right, how
+          many figures each is ahead on between. */}
+      <section className="cv-perf-duelhead" style={stagger(0)}>
+        {side(me, "You", true)}
+        <div className="cv-perf-duel-score">
+          <b>
+            <span className="is-me">{myWins}</span>
+            <span className="cv-perf-cmp-dash">–</span>
+            <span className="is-them">{theirWins}</span>
+          </b>
+          <small>figures ahead</small>
+        </div>
+        {side(other, first, false)}
+        <div className="cv-perf-duel-foot">
+          <span className={`cv-perf-duel-verdict ${lead(myWins, theirWins)}`.trim()}>{leadText(myWins, theirWins)}</span>
+          <small>
+            {met.together || met.against
+              ? [met.together && `${met.together} together`, met.against && `${met.against} against`].filter(Boolean).join(" · ")
+              : "Never in the same match"}
+          </small>
+          <button type="button" onClick={onChange}>
+            <i className="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Change
+          </button>
+        </div>
       </section>
 
-      {sections.map((section, index) => (
-        <InsightCard key={section.title} icon={section.icon} title={section.title} index={index + 1}>
-          <ul className="cv-perf-compare">
-            {section.rows.map(([label, a, b, better, show]) => {
-              const text = (n: number | null) => (n === null ? "–" : show ? show(n) : String(n));
-              const iWin = better !== "none" && a !== null && b !== null && a !== b && (better === "more") === a > b;
-              const theyWin = better !== "none" && a !== null && b !== null && a !== b && !iWin;
-              // Bars: each side's share of the two together (lower-is-better figures flipped).
-              const av = a ?? 0;
-              const bv = b ?? 0;
-              const total = av + bv;
-              const myShare = total > 0 ? (better === "less" ? bv / total : av / total) : 0.5;
-              return (
-                <li key={label}>
-                  <span className={`cv-perf-cmp-val ${iWin ? "is-ahead" : ""}`.trim()}>{text(a)}</span>
-                  <span className="cv-perf-cmp-mid">
-                    <small>{label}</small>
-                    <span className="cv-perf-cmp-bar" aria-hidden="true">
-                      <i style={{ flexGrow: myShare }} className={iWin ? "is-ahead" : ""}></i>
-                      <i style={{ flexGrow: 1 - myShare }} className={theyWin ? "is-ahead is-them" : "is-them"}></i>
+      {shownSections.map((section, index) => {
+        let a = 0;
+        let b = 0;
+        for (const [, x, y, better] of section.rows) {
+          const w = winner(x, y, better);
+          if (w > 0) a += 1;
+          else if (w < 0) b += 1;
+        }
+        return (
+          <InsightCard
+            key={section.title}
+            icon={section.icon}
+            title={section.title}
+            index={index + 1}
+            sub={
+              <>
+                You <strong className="cv-perf-cmp-me">{a}</strong> – <strong className="cv-perf-cmp-them">{b}</strong> {first}
+              </>
+            }
+          >
+            <ul className="cv-perf-compare">
+              {section.rows.map(([label, x, y, better, show]) => {
+                const text = (n: number | null) => (n === null ? "–" : show ? show(n) : String(n));
+                const w = winner(x, y, better);
+                // Each side's bar as long as its figure against the bigger of the two.
+                const top = Math.max(x ?? 0, y ?? 0);
+                const width = (n: number | null) => `${top > 0 && n ? Math.max(4, (n / top) * 100) : 0}%`;
+                return (
+                  <li key={label}>
+                    <span className={`cv-perf-cmp-val ${w > 0 ? "is-ahead" : ""}`.trim()}>{text(x)}</span>
+                    <span className="cv-perf-cmp-mid">
+                      <small>{label}</small>
+                      <span className="cv-perf-cmp-bar" aria-hidden="true">
+                        <span>
+                          <i style={{ width: width(x) }} className={w > 0 ? "is-ahead" : ""}></i>
+                        </span>
+                        <span>
+                          <i style={{ width: width(y) }} className={w < 0 ? "is-ahead" : ""}></i>
+                        </span>
+                      </span>
                     </span>
+                    <span className={`cv-perf-cmp-val is-them ${w < 0 ? "is-ahead" : ""}`.trim()}>{text(y)}</span>
+                  </li>
+                );
+              })}
+              {section.title === "Bowling" && (
+                <li>
+                  <span className="cv-perf-cmp-val">{myBest}</span>
+                  <span className="cv-perf-cmp-mid">
+                    <small>Best figures</small>
                   </span>
-                  <span className={`cv-perf-cmp-val ${theyWin ? "is-ahead" : ""}`.trim()}>{text(b)}</span>
+                  <span className="cv-perf-cmp-val is-them">{theirBest}</span>
                 </li>
-              );
-            })}
-            {section.title === "Bowling" && (
-              <li>
-                <span className="cv-perf-cmp-val">{myBest}</span>
-                <span className="cv-perf-cmp-mid">
-                  <small>Best figures</small>
-                </span>
-                <span className="cv-perf-cmp-val">{theirBest}</span>
-              </li>
-            )}
-          </ul>
-        </InsightCard>
-      ))}
-      <p className="cv-perf-hint">Highlighted figures are the better of the two{scope === "all" ? "" : `, over ${scope === "tournament" ? "tournament matches" : "friendlies"} only`}.</p>
+              )}
+            </ul>
+          </InsightCard>
+        );
+      })}
+      <p className="cv-perf-hint">
+        Highlighted figures are the better of the two{scope === "all" ? "" : `, over ${scope === "tournament" ? "tournament matches" : "friendlies"} only`}.
+      </p>
     </div>
   );
 }

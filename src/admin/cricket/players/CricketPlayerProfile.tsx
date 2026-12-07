@@ -8,7 +8,7 @@ import { battingAverage, bestBowling, impactPerMatch, playerStats, points, rate,
 import { Loader } from "../../components/Loader";
 import { Scoreline } from "../me/SummaryBanner";
 import { StatSectionCard, type StatSection } from "../me/StatSectionCard";
-import { ProfileCounts } from "./ProfileCounts";
+import { ProfileCounts } from "./ProfileCounts";
 import { EmptyState } from "../../components/EmptyState";
 
 // Anyone viewing a player's profile (loads that player's matches).
@@ -19,7 +19,7 @@ export function CricketPlayerProfileLoader({ player }: { player: CricketPlayer }
 }
 
 // Career stats over the given matches (all of the player's). `cards` lays
-// it out straight on the page (My Stats) — the header and each section as
+// it out straight on the page (My Profile) — the header and each section as
 // its own card, like the match lists — rather than inside a sheet or card.
 // `hero` and `badges` off: the full profile page shows those itself.
 export function CricketPlayerProfile({
@@ -50,7 +50,7 @@ export function CricketPlayerProfile({
     </dl>
   );
 
-  // On My Stats each section is a card led by its main figures (see
+  // On My Profile each section is a card led by its main figures (see
   // StatSectionCard); in a sheet, a plain heading over every figure.
   const section = (part: StatSection, index: number) =>
     cards ? (

@@ -150,14 +150,20 @@ export function useSetCricketSquad() {
   );
 }
 
+// `teamCount`: the team builder's count, whose teams aren't made yet.
 export function useSetCricketMatchSets() {
-  return useTournamentMutation(({ id, sets }: { id: number; sets: number[][] }) =>
-    apiClient.put(`/admin/cricket/tournaments/${id}/match-sets`, { sets }),
+  return useTournamentMutation(({ id, sets, teamCount }: { id: number; sets: number[][]; teamCount?: number }) =>
+    apiClient.put(`/admin/cricket/tournaments/${id}/match-sets`, { sets, teamCount }),
   );
 }
 
+// `newTeams`: generated teams to create first, named, then fill.
+// `rosters`: the previewed line-up to keep (one per generated team, in order).
 export function useGenerateCricketTeams() {
-  return useTournamentMutation((id: number) => apiClient.post(`/admin/cricket/tournaments/${id}/generate`));
+  return useTournamentMutation(
+    ({ id, newTeams = [], rosters }: { id: number; newTeams?: string[]; rosters?: number[][] }) =>
+      apiClient.post(`/admin/cricket/tournaments/${id}/generate`, { newTeams, rosters }),
+  );
 }
 
 export function useSwapCricketPlayers() {

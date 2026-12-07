@@ -1,6 +1,6 @@
-/* The main menu pages (Home, My Stats, My Matches, My Tournaments, My
+/* The main menu pages (Home, My Profile, My Matches, My Tournaments, My
    Teams): a page title, scoreline banners on the hero panel, plain
-   Home sections, team cards with their record, and My Stats' section cards.
+   Home sections, team cards with their record, and My Profile' section cards.
    Selectors start under .cricket-module where they must outrank the shared
    page-title rules in cricket-matches.css whatever order the files load in. */
 
@@ -37,6 +37,27 @@
   }
   .cricket-module .cv-me .admin-page-title-text p {
     font-size: var(--fs-xs);
+  }
+}
+
+/* ---------- Status filter: pinned under the top bar ---------- */
+/* My Matches, My Tournaments and My Teams: the status chips stay put under
+   the fixed 64px navbar while the cards scroll under them, on the page's own
+   colour. Tucked 1px under the navbar so no seam opens on scroll. */
+.cv-sticky-filters > .cricket-squad-toolbar {
+  position: sticky;
+  top: calc(64px + env(safe-area-inset-top) - 1px);
+  z-index: 20;
+  margin-top: -8px;
+  padding-block: 8px;
+  background: var(--adm-bg);
+}
+/* On phones the page has 15px side padding: run the bar edge to edge so
+   cards don't peek past its sides. */
+@media (max-width: 769px) {
+  .cv-sticky-filters > .cricket-squad-toolbar {
+    margin-inline: -15px;
+    padding-inline: 15px;
   }
 }
 
@@ -543,7 +564,7 @@ span.cv-win-ring small {
   opacity: 0.75;
 }
 
-/* ---------- My Stats' section cards ---------- */
+/* ---------- My Profile' section cards ---------- */
 
 .cv-stat-cards {
   display: grid;
@@ -551,7 +572,7 @@ span.cv-win-ring small {
   align-items: start;
   gap: 14px;
 }
-/* ---------- Compact player hero (Home, My Stats) ----------
+/* ---------- Compact player hero (Home, My Profile) ----------
    One row — photo, name with the role and form or counts, the action —
    then the four figures as a slim line under a rule. */
 
@@ -819,4 +840,84 @@ span.cv-win-ring small {
 }
 .cv-sheet-list li.is-live .cv-sheet-row:hover {
   background: rgba(var(--danger-rgb), 0.1);
+}
+
+/* ---------- Profile tabs: Trophies and Profile ---------- */
+
+/* A trophy's medal: gold for a title or award, silver for runners-up. */
+.cv-trophy-medal {
+  font-size: var(--fs-base);
+}
+.cv-trophy-medal.is-gold {
+  background: rgba(var(--brand-amber-rgb), 0.16);
+  color: rgb(var(--brand-amber-rgb));
+}
+.cv-trophy-medal.is-silver {
+  background: rgba(148, 163, 184, 0.2);
+  color: #64748b;
+}
+:root[data-bs-theme="dark"] .cv-trophy-medal.is-silver {
+  color: #cbd5e1;
+}
+.cv-trophy-logo {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.cv-profile-panel .cv-banner + .card,
+.cv-profile-panel .card + .card {
+  margin-top: 12px;
+}
+.cv-trophy-count {
+  flex: none;
+  margin-right: 4px;
+  font-size: var(--fs-md);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--brand-amber-rgb));
+}
+li.cv-sheet-row {
+  cursor: default;
+}
+li.cv-sheet-row:hover {
+  background: none;
+}
+
+/* The Profile tab: one row per detail, label left and value right. */
+.cv-detail-list {
+  margin: 0;
+}
+.cv-detail-list > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+}
+.cv-detail-list > div + div {
+  border-top: 1px solid var(--border-color);
+}
+.cv-detail-list dt {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--muted-color);
+}
+.cv-detail-list dd {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  text-align: right;
+}
+.cv-detail-list dd small {
+  font-size: var(--fs-3xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted-color);
 }

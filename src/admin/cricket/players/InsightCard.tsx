@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import "./insights.css";
 
-// The cards of a player's Stats and Insights tabs (and My Stats): a header
+// The cards of a player's Stats and Insights tabs (and My Profile): a header
 // with an icon, title, a line under it and an optional ring; the lead
 // figures as tiles; a bar of how a total splits; the rest as a sheet.
 

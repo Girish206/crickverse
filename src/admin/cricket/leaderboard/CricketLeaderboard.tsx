@@ -839,6 +839,7 @@ export function CricketLeaderboardPage() {
       title="Leaderboard"
       icon="fa-solid fa-ranking-star"
       subtitle="Top run-scorers, wicket-takers and award winners"
+      page
     >
       {/* Pills, as on My Matches; each one's first option clears it. */}
       <div className="cricket-leaderboard-filters">

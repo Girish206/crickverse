@@ -1,5 +1,12 @@
 package in.runmitra.app;
 
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -9,10 +16,12 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.WindowManager;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.OutputStream;
 
 // The colour behind the status bar and the navigation buttons: the web
 // view's parent, which MainActivity pads by them. The page sets it from its
@@ -99,5 +108,51 @@ public class AppWindowPlugin extends Plugin {
             }
             call.resolve();
         });
+    }
+
+    // "Download" on a picture (share cards, award banners, trophy labels):
+    // saves it to the phone's Pictures/RunMitra, where the gallery shows it.
+    // Android 10 and up only, which needs no storage permission; older phones
+    // are rejected and the page shares the picture instead.
+    @PluginMethod
+    public void saveImage(PluginCall call) {
+        String data = call.getString("data");
+        String fileName = call.getString("fileName", "runmitra.png");
+        String mimeType = call.getString("mimeType", "image/png");
+        if (data == null) {
+            call.reject("No picture");
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            call.unavailable("Saving pictures needs Android 10");
+            return;
+        }
+        new Thread(() -> {
+            ContentResolver resolver = getContext().getContentResolver();
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
+            values.put(MediaStore.Images.Media.MIME_TYPE, mimeType);
+            values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/RunMitra");
+            values.put(MediaStore.Images.Media.IS_PENDING, 1);
+            Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) {
+                call.reject("Couldn't save the picture");
+                return;
+            }
+            try (OutputStream out = resolver.openOutputStream(uri)) {
+                if (out == null) throw new java.io.IOException("No output stream");
+                out.write(Base64.decode(data, Base64.DEFAULT));
+            } catch (Exception e) {
+                resolver.delete(uri, null, null);
+                call.reject("Couldn't save the picture", e);
+                return;
+            }
+            values.clear();
+            values.put(MediaStore.Images.Media.IS_PENDING, 0);
+            resolver.update(uri, values, null, null);
+            JSObject result = new JSObject();
+            result.put("uri", uri.toString());
+            call.resolve(result);
+        }).start();
     }
 }

@@ -29,7 +29,7 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
     const { lang } = useScorerPrefs();
 
     const { logout, admin } = useAdminAuth();
-    // The token has no mobile number; /me (cached, shared with My Profile) does.
+    // The token has no mobile number; /me (cached, shared with Account) does.
     const { data: me } = useCricketMe();
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 50);
@@ -160,7 +160,7 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
                                     <span className="navbar-user-dropdown-icon">
                                         <i className="fa-solid fa-user" aria-hidden="true"></i>
                                     </span>
-                                    <span className="navbar-user-dropdown-label">My Profile</span>
+                                    <span className="navbar-user-dropdown-label">Account</span>
                                     <i className="fa-solid fa-chevron-right navbar-user-dropdown-chevron" aria-hidden="true"></i>
                                 </Link>
                                 <button
