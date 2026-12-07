@@ -27,8 +27,11 @@ export function useAdminTheme() {
     const root = document.documentElement;
     root.setAttribute("data-bs-theme", theme.isDark ? "dark" : "light");
     // The status bar (and the browser's own bar on a phone) carries on from
-    // the top bar: the ends of its brand gradient (brand.css / dark.css).
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.isDark ? "#1f2024" : "#ffffff");
+    // the red top bar (--cv-header-solid, brand.css), and the app's strip
+    // behind the navigation buttons from the bottom tab bar (--bar-bg-center,
+    // brand.css / dark.css).
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.isDark ? "#4a181c" : "#cf342f");
+    document.querySelector('meta[name="navigation-bar-color"]')?.setAttribute("content", theme.isDark ? "#1f2024" : "#ffffff");
     return () => root.removeAttribute("data-bs-theme");
   }, [theme.isDark]);
 

@@ -1,10 +1,10 @@
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { BadgeFigure } from "./BadgeFigure";
 
 // RunMitra's badge medal, drawn as one SVG: a coin-edged rim in its metal
 // (bronze up to diamond), a graphite band carrying "RUNMITRA" over the top
 // and the badge's category under it, and a face in the category's colour
-// with light rays and the category's player in silhouette under the number. The
+// with light rays and the badge's player (a Heroes picture) under the number. The
 // biggest (the viewer's) hangs on red and gold ribbon tails too.
 
 export type MedalSize = "xs" | "sm" | "md" | "lg" | "xl";
@@ -26,17 +26,120 @@ const METAL_STOPS: Record<string, string[]> = {
   locked: ["#a9b0b8", "#e3e7eb", "#b4bbc3", "#eef1f4", "#a9b0b8"],
 };
 
-// Each category's face: its light and deep colour, and the figure's colour.
-export const THEMES: Record<string, { light: string; deep: string; ink: string }> = {
-  runs: { light: "#e8453d", deep: "#8e1414", ink: "#ffffff" },
-  fours: { light: "#3a8ef0", deep: "#163f86", ink: "#ffffff" },
-  sixes: { light: "#a057d0", deep: "#45195f", ink: "#ffffff" },
-  wickets: { light: "#25b06f", deep: "#0b5233", ink: "#ffffff" },
-  fielding: { light: "#17b2b4", deep: "#065857", ink: "#ffffff" },
-  matches: { light: "#f39233", deep: "#9a4508", ink: "#ffffff" },
+// Each category's face: its light and deep colour, the figure's colour, and
+// the player picture's: its body in a dark shade of the face and its fine
+// lines in a pale tint (gold with dark lines on the graphite one).
+export const THEMES: Record<string, { light: string; deep: string; ink: string; body: string; line: string }> = {
+  runs: { light: "#e8453d", deep: "#8e1414", ink: "#ffffff", body: "#4a0808", line: "#ffd9d4" },
+  fours: { light: "#3a8ef0", deep: "#163f86", ink: "#ffffff", body: "#0a2250", line: "#d8e9ff" },
+  sixes: { light: "#a057d0", deep: "#45195f", ink: "#ffffff", body: "#260b38", line: "#efdcff" },
+  wickets: { light: "#25b06f", deep: "#0b5233", ink: "#ffffff", body: "#04301c", line: "#d4f6e4" },
+  fielding: { light: "#17b2b4", deep: "#065857", ink: "#ffffff", body: "#023432", line: "#d0f7f6" },
+  matches: { light: "#f39233", deep: "#9a4508", ink: "#ffffff", body: "#522402", line: "#ffe6cc" },
   // The app's own colours: graphite with gold.
-  honours: { light: "#3a3b42", deep: "#101114", ink: "#f3c75f" },
+  honours: { light: "#3a3b42", deep: "#101114", ink: "#f3c75f", body: "#f3c75f", line: "#3a2a05" },
 };
+
+// An SVG filter recolouring a Heroes picture (black body, white lines) to
+// `body` and `line`: each channel mapped straight from black to white.
+function ToneFilter({ id, body, line }: { id: string; body: string; line: string }) {
+  const channel = (hex: string, at: number) => (parseInt(hex.slice(1 + at * 2, 3 + at * 2), 16) / 255).toFixed(3);
+  const table = (at: number) => `${channel(body, at)} ${channel(line, at)}`;
+  return (
+    <filter id={id} colorInterpolationFilters="sRGB">
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues={table(0)} />
+        <feFuncG type="table" tableValues={table(1)} />
+        <feFuncB type="table" tableValues={table(2)} />
+      </feComponentTransfer>
+    </filter>
+  );
+}
+
+// The player on the face: one of the Heroes cards' pictures
+// (public/heroes/<picture>.webp), by the badge's pose (badges.ts POSES) or
+// its category's: a black silhouette with fine white lines, backlit.
+type HeroPicture = "batting" | "fighter" | "bowling" | "fielding" | "mvp";
+const HERO_OF: Record<string, HeroPicture> = {
+  // Categories.
+  runs: "batting",
+  fours: "batting",
+  sixes: "fighter",
+  wickets: "bowling",
+  fielding: "fielding",
+  matches: "batting",
+  honours: "mvp",
+  // Badges' own poses.
+  run: "batting",
+  walkout: "batting",
+  quickfire: "fighter",
+  "ball-up": "bowling",
+  bowled: "bowling",
+  catch: "fielding",
+  keeper: "fielding",
+  raise: "mvp",
+  hundred: "mvp",
+  celebrate: "mvp",
+  allrounder: "mvp",
+  captain: "mvp",
+  star: "mvp",
+  trophy: "mvp",
+  medal: "mvp",
+};
+// Where each picture sits in the 100-unit face (r 33 round 50,50): standing
+// on the face's bottom edge, the dive centred as it spans the frame.
+const HERO_BOX: Record<HeroPicture, { x: number; y: number; w: number; h: number; align: string }> = {
+  batting: { x: 22, y: 28, w: 56, h: 58, align: "xMidYMax meet" },
+  fighter: { x: 20, y: 28, w: 60, h: 58, align: "xMidYMax meet" },
+  bowling: { x: 22, y: 26, w: 56, h: 60, align: "xMidYMax meet" },
+  fielding: { x: 17, y: 36, w: 66, h: 44, align: "xMidYMid meet" },
+  mvp: { x: 18, y: 34, w: 64, h: 52, align: "xMidYMax meet" },
+};
+
+// The picture in its place, scaled from the face's middle line by `scale`
+// and lowered by `drop` (under a number or icon); the drawn figure
+// (BadgeFigure) should the picture not load.
+function HeroOnFace({
+  pose,
+  scale,
+  drop,
+  ink,
+  detail,
+  filter,
+}: {
+  pose: string;
+  scale: number;
+  drop: number;
+  ink: string;
+  detail: string;
+  // The ToneFilter's id, to colour it like its face.
+  filter: string;
+}) {
+  const [broken, setBroken] = useState(false);
+  const picture = HERO_OF[pose] ?? "batting";
+  const box = HERO_BOX[picture];
+  const transform = `translate(50 ${50 + drop}) scale(${scale}) translate(-50 -50)`;
+  if (broken) {
+    return (
+      <g fill={ink} color={ink} transform={transform}>
+        <BadgeFigure pose={pose} detail={detail} />
+      </g>
+    );
+  }
+  return (
+    <image
+      href={`/heroes/${picture}.webp`}
+      x={box.x}
+      y={box.y}
+      width={box.w}
+      height={box.h}
+      preserveAspectRatio={box.align}
+      filter={`url(#${filter})`}
+      transform={transform}
+      onError={() => setBroken(true)}
+    />
+  );
+}
 
 // A coin edge: points round the circle, in and out.
 function edgePath(cx: number, cy: number, outer: number, inner: number, teeth: number) {
@@ -178,6 +281,12 @@ export function BadgeMedal({
           <clipPath id={`c${id}`}>
             <circle cx="50" cy="50" r="33" />
           </clipPath>
+          <ToneFilter id={`h${id}`} body={t.body} line={t.line} />
+          {/* The light behind the player, as on the Heroes cards. */}
+          <radialGradient id={`l${id}`} cx="50%" cy="58%" r="50%">
+            <stop offset="0" stopColor="#fff3dc" stopOpacity="0.7" />
+            <stop offset="1" stopColor="#fff3dc" stopOpacity="0" />
+          </radialGradient>
         </defs>
 
         {ribbon && (
@@ -227,15 +336,12 @@ export function BadgeMedal({
               <path key={i} d="M50 50 L46 0 L54 0 Z" transform={`rotate(${i * 30} 50 50)`} />
             ))}
           </g>
-          {/* The category's player, mid-shot (under the figure or icon, when there is one). */}
+          {/* The badge's player, backlit (under the figure or icon, when there is one). */}
           {!(tiny && (figure || icon)) && (
-            <g
-              fill={t.ink}
-              color={t.ink}
-              transform={topped ? "translate(50 62) scale(0.54) translate(-50 -50)" : "translate(50 52) scale(0.62) translate(-50 -50)"}
-            >
-              <BadgeFigure pose={pose ?? theme} detail={t.deep} />
-            </g>
+            <>
+              <circle cx="50" cy={topped ? 62 : 54} r="30" fill={`url(#l${id})`} />
+              <HeroOnFace pose={pose ?? theme} scale={topped ? 0.82 : 1} drop={topped ? 8 : 0} ink={t.ink} detail={t.deep} filter={`h${id}`} />
+            </>
           )}
           <ellipse cx="38" cy="30" rx="22" ry="12" fill="#ffffff" opacity="0.18" />
         </g>
@@ -314,9 +420,13 @@ export function CategoryCrest({ theme, size = 48, className = "" }: { theme: str
           </g>
           {/* The ground they stand on, a shade lighter. */}
           <ellipse cx="50" cy="104" rx="62" ry="18" fill="#ffffff" opacity="0.12" />
-          <g fill={t.ink} color={t.ink} transform="translate(50 53) scale(0.86) translate(-50 -50)">
-            <BadgeFigure pose={theme} detail={t.deep} />
-          </g>
+          <radialGradient id={`l${id}`} cx="50%" cy="60%" r="50%">
+            <stop offset="0" stopColor="#fff3dc" stopOpacity="0.7" />
+            <stop offset="1" stopColor="#fff3dc" stopOpacity="0" />
+          </radialGradient>
+          <ToneFilter id={`h${id}`} body={t.body} line={t.line} />
+          <circle cx="50" cy="60" r="46" fill={`url(#l${id})`} />
+          <HeroOnFace pose={theme} scale={1.3} drop={8} ink={t.ink} detail={t.deep} filter={`h${id}`} />
           <ellipse cx="34" cy="16" rx="40" ry="20" fill="#ffffff" opacity="0.16" />
         </g>
         <rect x="4" y="4" width="92" height="92" rx="24" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="2" />

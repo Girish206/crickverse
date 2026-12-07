@@ -55,7 +55,7 @@ function PlayerHome() {
 }
 
 // Loads the signed-in player, or explains why there isn't one.
-function useMyCricket(title: PageTitle): { me: CricketMe; fallback: null } | { me: null; fallback: ReactElement } {
+export function useMyCricket(title: PageTitle): { me: CricketMe; fallback: null } | { me: null; fallback: ReactElement } {
   const { data: me, isLoading } = useCricketMe();
   const { admin } = useAdminAuth();
   if (isLoading || !me) {

@@ -135,7 +135,7 @@ function BadgeDeck({ slides }: { slides: { key: string; node: ReactNode }[] }) {
   const count = slides.length;
   const deck = useDeck(count);
   return (
-    <div className="cv-deck" aria-roledescription="carousel">
+    <div className="cv-deck" aria-roledescription="carousel" data-no-swipe>
       <div className={`cv-deck-pile ${count > 2 ? "has-3" : count > 1 ? "has-2" : ""}`.trim()}>
         {slides.map((slide, i) => {
           const depth = deck.depthOf(i);

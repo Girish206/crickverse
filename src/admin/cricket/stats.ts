@@ -1441,8 +1441,27 @@ export interface MvpLock {
 // A match's heroes: its awards, the top of the MVP ranking, and the best at
 // each stat. Strike rate and economy need enough balls to mean something, which
 // depends on the length of the match.
-export function matchHeroes(match: CricketMatch) {
-  const awards = matchAwards(match);
+// `team` (0 or 1): that side's best at each thing instead. The match's own
+// awards (player and fighter of the match) stay only if they went to it.
+export function matchHeroes(match: CricketMatch, team: number | null = null) {
+  const all = matchAwards(match);
+  const ours = (row: ImpactRow | null) => (row && row.team === team ? row : null);
+  const awards: MatchAwards =
+    team === null
+      ? all
+      : (() => {
+          const rows = all.rows.filter((row) => row.team === team);
+          const { bestBatter, bestBowler, bestFielder } = awardWinners(match, rows);
+          return {
+            ...all,
+            rows,
+            playerOfMatch: ours(all.playerOfMatch),
+            fighterOfMatch: ours(all.fighterOfMatch),
+            bestBatter,
+            bestBowler,
+            bestFielder,
+          };
+        })();
   const { rows } = awards;
   const perOver = ballsPerOverOf(match);
   const overs = match.scheduledOvers ?? match.overs;

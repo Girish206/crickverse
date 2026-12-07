@@ -454,7 +454,11 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
   }, [overEndPending, incomingDue, innings.balls.length, innings.strikerId, availableBatters.length, batterPromptSeen, batterKey, pickerFor, busy, burstPlaying]);
   // Closed without a pick, the strip keeps showing the finished over (all
   // its balls); once the next bowler is in, it starts empty for the new one.
-  const showOver = !overJustEnded || holdForBurst || (overEndPending && overPromptSeen === overKey) ? thisOver : undefined;
+  // A wide or no-ball to start the next over leaves the legal count where the
+  // last over ended, but the new over has begun: show it.
+  const newOverStarted = thisOver !== undefined && thisOver.number === Math.floor(legal.length / perOver);
+  const showOver =
+    !overJustEnded || newOverStarted || holdForBurst || (overEndPending && overPromptSeen === overKey) ? thisOver : undefined;
   const [prevOversOpen, setPrevOversOpen] = useState(false);
   const [ballsOverflow, setBallsOverflow] = useState({ left: false, right: false });
 
@@ -911,9 +915,9 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
                     <span className="cricket-crease-meta-line">
                       <span>Dots {dots}</span>
                       <span className="cricket-crease-dot-sep">·</span>
-                      <span>4s {fours}</span>
+                      <span className={`cricket-crease-stat is-4${fours ? " has" : ""}`}>4s <b>{fours}</b></span>
                       <span className="cricket-crease-dot-sep">·</span>
-                      <span>6s {sixes}</span>
+                      <span className={`cricket-crease-stat is-6${sixes ? " has" : ""}`}>6s <b>{sixes}</b></span>
                       <span className="cricket-crease-dot-sep">·</span>
                       <span className="cricket-crease-sr">SR {sr}</span>
                     </span>
@@ -1033,9 +1037,9 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
                     <>
                       <span>Dots {bDots}</span>
                       <span className="cricket-crease-dot-sep">·</span>
-                      <span>4s {bFours}</span>
+                      <span className={`cricket-crease-stat is-4${bFours ? " has" : ""}`}>4s <b>{bFours}</b></span>
                       <span className="cricket-crease-dot-sep">·</span>
-                      <span>6s {bSixes}</span>
+                      <span className={`cricket-crease-stat is-6${bSixes ? " has" : ""}`}>6s <b>{bSixes}</b></span>
                       {bWides + bNoBalls > 0 && (
                         <>
                           <span className="cricket-crease-dot-sep">·</span>
@@ -1059,12 +1063,22 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
             </span>
             <span className="cricket-crease-bowler-figs-col">
               <strong className="cricket-crease-bowler-figs">
-                {bowlerRow ? `${oversText(bowlerRow.legalBalls, perOver)}-${bowlerRow.maidens}-${bowlerRow.runs}-${bowlerRow.wickets}` : "0.0-0-0-0"}
+                {bowlerRow ? `${oversText(bowlerRow.legalBalls, perOver)}-${bowlerRow.maidens}-${bowlerRow.runs}-` : "0.0-0-0-"}
+                <span className={`cricket-crease-bowler-wkts${bowlerRow?.wickets ? " has" : ""}`}>{bowlerRow?.wickets ?? 0}</span>
               </strong>
               <small className="cricket-crease-bowler-sub">O - M - R - W</small>
-              <small className="cricket-crease-bowler-econ">
-                Econ {bowlerRow && bowlerRow.legalBalls > 0 ? rate(bowlerRow.runs, bowlerRow.legalBalls, perOver) : "0.00"}
-              </small>
+              {(() => {
+                const bowled = bowlerRow && bowlerRow.legalBalls > 0;
+                // Runs an over (a full over's worth, whatever its length):
+                // cheap, so-so or costly.
+                const perSix = bowled ? (bowlerRow.runs / bowlerRow.legalBalls) * 6 : 0;
+                const tone = !bowled ? "" : perSix < 6 ? " is-good" : perSix < 9 ? " is-fair" : " is-poor";
+                return (
+                  <small className={`cricket-crease-bowler-econ${tone}`}>
+                    Econ {bowled ? rate(bowlerRow.runs, bowlerRow.legalBalls, perOver) : "0.00"}
+                  </small>
+                );
+              })()}
             </span>
           </button>
         </div>

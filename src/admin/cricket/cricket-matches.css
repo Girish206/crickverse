@@ -250,6 +250,15 @@
   background: #d7261e;
   color: #fff;
 }
+/* A blinking dot so a live pill reads as on air. */
+.cricket-match-status-dot {
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: cricket-pulse 1.2s ease-in-out infinite;
+}
 .cricket-match-status.is-completed {
   background: rgba(25, 135, 84, 0.13);
   color: #157347;
@@ -491,7 +500,8 @@
   display: inline-block;
   vertical-align: middle;}
 .cricket-match-card-score.is-current-score {
-  font-weight: 700;
+  font-weight: 800;
+  color: var(--danger);
 }
 .cricket-match-card-team.is-batting-now .cricket-match-card-badge {
   box-shadow: 0 0 0 1.5px var(--danger);
@@ -535,6 +545,18 @@
   font-weight: 600;
   color: var(--adm-text);
   text-align: center;
+}
+/* Live: where the game stands, in a soft red strip under the teams. */
+.cricket-match-card-live-line {
+  margin-top: -2px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md, 8px);
+  background: rgba(var(--danger-rgb), 0.08);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .cricket-match-card-when {
   display: flex;
@@ -2392,6 +2414,88 @@
 .cricket-crease-dot-sep {
   color: var(--muted-color);
   opacity: 0.5;
+}
+
+/* Some colour, each with a meaning: batting in the brand red, bowling in
+   the ball-four blue; the striker lit up; 4s, 6s, wickets and economy in
+   the colours the ball chips use. */
+.cricket-crease-card .cricket-crease-section-header {
+  background: linear-gradient(90deg, rgba(var(--primary-rgb), 0.12), rgba(var(--primary-rgb), 0.02));
+}
+.cricket-crease-card .cricket-crease-section-header:has(.is-bowler-tag) {
+  background: linear-gradient(90deg, rgba(3, 105, 161, 0.11), rgba(3, 105, 161, 0.02));
+}
+:root .cricket-crease-card .cricket-crease-section-tag:not(.is-bowler-tag),
+.cricket-crease-card .cricket-crease-section-tag:not(.is-bowler-tag) i {
+  color: var(--primary);
+}
+:root .cricket-crease-card .cricket-crease-section-tag.is-bowler-tag,
+.cricket-crease-card .cricket-crease-section-tag.is-bowler-tag i {
+  color: var(--ball-four);
+}
+:root[data-bs-theme="dark"] .cricket-crease-card .cricket-crease-section-header:has(.is-bowler-tag) {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.14), rgba(56, 189, 248, 0.02));
+}
+:root[data-bs-theme="dark"] .cricket-crease-card .cricket-crease-section-tag {
+  color: #faf9f6;
+}
+
+.cricket-crease-player-row.is-striker {
+  background: linear-gradient(90deg, rgba(var(--primary-rgb), 0.14), rgba(var(--primary-rgb), 0.03));
+}
+.cricket-crease-player-row.is-striker .cricket-crease-avatar {
+  box-shadow: 0 0 0 2px var(--adm-surface, #fff), 0 0 0 3.5px var(--primary);
+}
+.cricket-crease-player-row.is-striker .cricket-crease-runs {
+  color: var(--primary);
+}
+.cricket-crease-player-row.is-bowler-row .cricket-crease-avatar {
+  box-shadow: 0 0 0 2px var(--adm-surface, #fff), 0 0 0 3.5px var(--ball-four);
+}
+.cricket-crease-strike-dot.is-ball {
+  background: var(--ball-four);
+  color: var(--ball-four-text);
+}
+
+.cricket-crease-stat b {
+  font-weight: inherit;
+}
+.cricket-crease-stat.has b {
+  font-weight: 800;
+}
+.cricket-crease-stat.is-4.has b {
+  color: var(--ball-four);
+}
+.cricket-crease-stat.is-6.has b {
+  color: var(--ball-six);
+}
+:root[data-bs-theme="dark"] .cricket-crease-stat.is-6.has b {
+  color: #fbbf24;
+}
+
+.cricket-crease-bowler-wkts.has {
+  color: var(--danger-fill);
+}
+:root[data-bs-theme="dark"] .cricket-crease-bowler-wkts.has {
+  color: #f87171;
+}
+.cricket-crease-bowler-econ.is-good {
+  color: #15803d;
+  opacity: 1;
+}
+.cricket-crease-bowler-econ.is-fair {
+  color: var(--ball-six);
+  opacity: 1;
+}
+.cricket-crease-bowler-econ.is-poor {
+  color: var(--danger-fill);
+  opacity: 1;
+}
+:root[data-bs-theme="dark"] .cricket-crease-bowler-econ.is-good {
+  color: #4ade80;
+}
+:root[data-bs-theme="dark"] .cricket-crease-bowler-econ.is-poor {
+  color: #f87171;
 }
 
 .cricket-crease-sr {

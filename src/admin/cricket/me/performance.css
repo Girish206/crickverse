@@ -1,0 +1,307 @@
+/* My Performance (/performance): innings and spell logs, the compare
+   sheet and the face-off lists. Built on the Insights cards (insights.css). */
+
+.cv-perf-panel .cv-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cv-perf-hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--adm-text-2);
+}
+
+.cv-perf-more {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--adm-line);
+  border-radius: 999px;
+  background: var(--adm-surface);
+  color: var(--primary-fill);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* ---------- By batting position ---------- */
+
+.cv-perf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.cv-perf-table th,
+.cv-perf-table td {
+  padding: 8px 4px;
+  border-bottom: 1px dashed var(--adm-line);
+  text-align: right;
+}
+.cv-perf-table th:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+.cv-perf-table thead th {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--adm-text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cv-perf-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* ---------- Innings / spells / players lists ---------- */
+
+.cv-perf-log {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-perf-log > li {
+  border-bottom: 1px dashed var(--adm-line);
+  animation: cv-rise 0.35s ease both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.cv-perf-log > li:last-child {
+  border-bottom: 0;
+}
+.cv-perf-log > li > a,
+.cv-perf-log > li > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cv-perf-log > li > a > .fa-chevron-right,
+.cv-perf-log > li > button > .fa-scale-balanced {
+  color: var(--adm-text-2);
+  font-size: var(--fs-xs);
+}
+.cv-perf-log > li.is-picked > button {
+  background: rgba(var(--primary-rgb), 0.08);
+  border-radius: var(--radius-md);
+  padding-inline: 8px;
+}
+
+.cv-perf-log-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cv-perf-log-text strong {
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-perf-log-text small {
+  font-size: var(--fs-xs);
+  color: var(--adm-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cv-perf-score {
+  min-width: 64px;
+  font-weight: 700;
+  font-size: var(--fs-md, 1rem);
+  font-variant-numeric: tabular-nums;
+}
+.cv-perf-score small {
+  margin-left: 3px;
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  color: var(--adm-text-2);
+}
+.cv-perf-pick .cv-perf-score {
+  min-width: 0;
+  text-align: right;
+}
+.cv-perf-score.is-good {
+  color: rgb(var(--brand-amber-rgb));
+}
+.cv-perf-score.is-big {
+  color: var(--primary-fill);
+}
+
+.cv-perf-avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+/* ---------- Compare ---------- */
+
+.cv-perf-vs {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px 8px;
+  padding: 16px 14px;
+  border: 1px solid var(--adm-line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(var(--primary-rgb), 0.12), transparent 70%),
+    var(--adm-surface);
+  box-shadow: var(--shadow-card);
+}
+.cv-perf-vs-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.cv-perf-vs-side strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-perf-vs-side small {
+  font-size: var(--fs-xs);
+  color: var(--adm-text-2);
+}
+.cv-perf-vs-avatar {
+  width: 56px;
+  height: 56px;
+}
+.cv-perf-vs-mark {
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  color: var(--primary-fill);
+  letter-spacing: 0.08em;
+}
+.cv-perf-vs-met {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--adm-text-2);
+}
+.cv-perf-vs .cv-perf-more {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.cv-perf-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-perf-compare > li {
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  align-items: center;
+  gap: 8px;
+}
+.cv-perf-cmp-val {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--adm-text-2);
+}
+.cv-perf-cmp-val.is-ahead {
+  color: var(--primary-fill);
+  font-weight: 800;
+}
+.cv-perf-cmp-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.cv-perf-cmp-mid small {
+  font-size: var(--fs-xs);
+  color: var(--adm-text-2);
+}
+.cv-perf-cmp-bar {
+  width: 100%;
+  height: 6px;
+  display: flex;
+  gap: 3px;
+}
+.cv-perf-cmp-bar i {
+  border-radius: 999px;
+  background: var(--adm-line-strong);
+  min-width: 3px;
+}
+.cv-perf-cmp-bar i.is-ahead {
+  background: var(--primary-fill);
+}
+.cv-perf-cmp-bar i.is-them.is-ahead {
+  background: rgb(var(--brand-amber-rgb));
+}
+
+/* ---------- Face-off ---------- */
+
+.cv-perf-seg {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--adm-line);
+}
+.cv-perf-seg button {
+  flex: 1;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--adm-text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cv-perf-seg button.active {
+  background: var(--adm-surface);
+  color: var(--primary-fill);
+  box-shadow: var(--shadow-card);
+}
+
+.cv-perf-rival-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cv-perf-rival-head .cv-perf-more {
+  align-self: auto;
+}
+.cv-perf-duel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--adm-line);
+}
+.cv-perf-duel .cv-ins-chip.is-ahead {
+  color: var(--primary-fill);
+}
+.cv-perf-duel .cv-ins-chip.is-behind {
+  color: rgb(var(--brand-amber-rgb));
+}

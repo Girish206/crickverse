@@ -285,17 +285,18 @@ export function BallByBall({ match, nameOf }: { match: CricketMatch; nameOf: Nam
   return (
     <div className="cricket-overs-log">
       {bowled.length > 1 && (
-        <div className="admin-segmented cricket-tabs cricket-overs-sides" role="group" aria-label="Batting side">
+        <div className="cricket-status-chips" role="tablist" aria-label="Batting side">
           {options.map((option) => (
             <button
               key={option.value}
               type="button"
-              className={side === option.value ? "active" : ""}
-              aria-pressed={side === option.value}
-              title={option.label}
+              role="tab"
+              aria-selected={side === option.value}
+              className={`cricket-status-chip is-team-${option.value === "both" ? "all" : option.value}${side === option.value ? " active" : ""}`}
               onClick={() => setPicked(option.value)}
             >
-              <span>{option.label}</span>
+              {option.value !== "both" && <span className="cricket-status-chip-dot" aria-hidden="true" />}
+              {option.label}
             </button>
           ))}
         </div>

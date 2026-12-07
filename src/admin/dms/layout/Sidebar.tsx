@@ -47,6 +47,14 @@ const Sidebar = ({
                     ? []
                     : [{ id: "cricket-home", label: "Home", icon: "home" as AppIconName, link: "/", submenu: [] }]),
                 { id: "cricket-me", label: "My Stats", icon: "stats" as AppIconName, link: "/me", submenu: [] },
+                // Opens as its own screen, with a back button (as a match).
+                {
+                    id: "cricket-performance",
+                    label: "My Performance",
+                    icon: "performance" as AppIconName,
+                    link: "/performance",
+                    submenu: [],
+                },
                 {
                     id: "cricket-my-matches",
                     label: "My Matches",

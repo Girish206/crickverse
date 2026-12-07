@@ -9,7 +9,9 @@ type Kind = "four" | "six" | "out";
 type Burst = { kind: Kind; ball: CricketBall; key: string; line: string; duck: "duck" | "golden" | null };
 
 // How long each one plays (ms); a duck stays a little longer for the duck.
-const DURATION = { boundary: 3500, out: 4000, duck: 5200 };
+const DURATION = { boundary: 2200, out: 2600, duck: 3600 };
+// The same ball back within this long (ms) is the one already played.
+const REPLAY_GAP = 8000;
 
 // How they were out, for the ribbon under "OUT!".
 function outLabel(ball: CricketBall) {
@@ -46,6 +48,10 @@ export function BallBurst({ match, nameOf }: { match: CricketMatch; nameOf: Name
   const innings = match.innings.findLast((inn) => inn.balls.length > 0);
   const count = match.innings.reduce((n, inn) => n + inn.balls.length, 0);
   const seen = useRef(count);
+  // The last ball that got a burst. A ball shown before it's saved can drop
+  // out for a moment and come back (the save turned down, then the server's
+  // copy reloaded): it's the same ball, so it doesn't play again.
+  const lastBurst = useRef<{ id: string; at: number } | null>(null);
   const [burst, setBurst] = useState<Burst | null>(null);
 
   // A layout effect, so the flag is up before any passive effect (like the
@@ -63,6 +69,10 @@ export function BallBurst({ match, nameOf }: { match: CricketMatch; nameOf: Name
       setPlaying(false);
       return;
     }
+    const id = [match.innings.indexOf(innings), innings.balls.length, kind, ball.batterId, ball.bowlerId, ball.runs, ball.dismissedId].join("-");
+    const now = performance.now();
+    if (lastBurst.current?.id === id && now - lastBurst.current.at < REPLAY_GAP) return;
+    lastBurst.current = { id, at: now };
     setPlaying(true);
     const who = kind === "out" ? ball.dismissedId : ball.batterId;
     const row = battingCard(innings).find((r) => r.playerId === who);
@@ -139,11 +149,11 @@ const STREAKS = [
 // (vw / vh from the middle), when, and in what colour.
 const FIREWORK_SPARKS = scatter(12, 90);
 const FIREWORKS = [
-  { x: -28, y: -24, delay: 0.55, color: "var(--burst-light)" },
-  { x: 30, y: -28, delay: 0.95, color: "#fff" },
-  { x: -32, y: 22, delay: 1.4, color: "var(--burst)" },
-  { x: 32, y: 18, delay: 1.9, color: "var(--burst-light)" },
-  { x: 0, y: -36, delay: 2.5, color: "#fff" },
+  { x: -28, y: -24, delay: 0.45, color: "var(--burst-light)" },
+  { x: 30, y: -28, delay: 0.7, color: "#fff" },
+  { x: -32, y: 22, delay: 0.95, color: "var(--burst)" },
+  { x: 32, y: 18, delay: 1.2, color: "var(--burst-light)" },
+  { x: 0, y: -36, delay: 1.4, color: "#fff" },
 ];
 
 // A wicket's splinters: where each flies to, and its turn.

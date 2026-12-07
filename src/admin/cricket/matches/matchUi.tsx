@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { useNavigate } from "react-router-dom";
 import type { CricketMatch, CricketMatchStatus } from "../../../api/types";
 import { BALL_TYPES } from "../cricketOptions";
-import { formatMatchDate, battingOrder, matchStageLabel, stageTone, teamInitials, teamScore } from "./matchUtils";
+import { formatMatchDate, battingOrder, matchStageLabel, matchStateLine, stageTone, teamInitials, teamScore } from "./matchUtils";
 import { TeamMark } from "../teams/TeamMark";
 import { useAppText } from "../appText";
 
@@ -15,7 +15,12 @@ const STATUS_LABELS: Record<CricketMatchStatus, string> = {
 
 export function MatchStatusBadge({ status }: { status: CricketMatchStatus }) {
   const tr = useAppText();
-  return <span className={`cricket-match-status is-${status}`}>{tr(STATUS_LABELS[status])}</span>;
+  return (
+    <span className={`cricket-match-status is-${status}`}>
+      {status === "live" && <span className="cricket-match-status-dot" aria-hidden="true"></span>}
+      {tr(STATUS_LABELS[status])}
+    </span>
+  );
 }
 
 // Why a card is shown to this viewer (home page): a ribbon across the top,
@@ -76,6 +81,8 @@ export function MatchCard(props: {
     navigate(`/matches/${match.id}`);
   };
   const decided = match.status === "completed" && match.winner !== null;
+  // Where a live game stands: the chase, the break, or the run rate.
+  const liveLine = matchStateLine(match);
   const ballType = BALL_TYPES.find((type) => type.value === match.ballType);
   const ballColor = ballType?.color;
   const ballLabel = ballType?.label;
@@ -141,7 +148,11 @@ export function MatchCard(props: {
         })}
       </div>
 
-      {match.resultText && <div className="cricket-match-card-result">{match.resultText}</div>}
+      {match.resultText ? (
+        <div className="cricket-match-card-result">{match.resultText}</div>
+      ) : (
+        liveLine && <div className="cricket-match-card-live-line">{liveLine}</div>
+      )}
       <div className="cricket-match-card-when">
         {match.status !== "scheduled" && (
           <span>

@@ -769,9 +769,8 @@ export function CricketMatchPage() {
                 <ListCard
                   title=""
                   bodyClassName={tab === "live" ? "cricket-live-body" : undefined}
-                  // No card round the overs, so they use the page's full width,
-                  // nor round the insights, whose sections are cards of their own.
-                  plain={tab === "overs" || tab === "insights"}
+                  // No card round the insights, whose sections are cards of their own.
+                  plain={tab === "insights"}
                 >
                   {/* A crash in one tab stays in that tab. */}
                   <SectionBoundary where={`match: ${tab}`} resetKey={tab}>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ballsPerOverOf, type CricketMatch } from "../../../api/types";
 import { matchHeroes, oversText, points, rate, strikeRate, type ImpactRow, type NameOf } from "../stats";
 import { AwardCard } from "./AwardCard";
@@ -21,14 +22,47 @@ interface Hero {
 
 // The "Heroes" tab: the best of the match at each thing, on the same cards as
 // the Summary tab's. One with no one to show (no fighter in a tie, say) is left out.
+// Chips above (the same as the Commentary tab's) narrow them to one side's best.
 export function MatchHeroes({ match, nameOf }: { match: CricketMatch; nameOf: NameOf }) {
   const photoOf = usePlayerPhotos();
-  const heroes = matchHeroes(match);
-  if (heroes.rows.length === 0) {
+  const [team, setTeam] = useState<number | null>(null);
+  if (matchHeroes(match).rows.length === 0) {
     return (
       <EmptyState icon="fa-award" tone="warning" title="No heroes yet">
         The heroes appear once the first ball is bowled.
       </EmptyState>
+    );
+  }
+  const heroes = matchHeroes(match, team);
+  const chips: { side: number | null; label: string }[] = [
+    { side: null, label: "All" },
+    ...[0, 1].map((side) => ({ side, label: match.teams[side].name })),
+  ];
+  const picker = (
+    <div className="cricket-status-chips" role="tablist" aria-label="Team">
+      {chips.map(({ side, label }) => (
+        <button
+          key={label + side}
+          type="button"
+          role="tab"
+          aria-selected={team === side}
+          className={`cricket-status-chip is-team-${side ?? "all"}${team === side ? " active" : ""}`}
+          onClick={() => setTeam(side)}
+        >
+          {side !== null && <span className="cricket-status-chip-dot" aria-hidden="true" />}
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  if (heroes.rows.length === 0) {
+    return (
+      <div className="cricket-match-heroes">
+        {picker}
+        <EmptyState icon="fa-award" tone="warning" title={`No heroes for ${match.teams[team!].name} yet`}>
+          Their heroes appear once they've batted, bowled or fielded.
+        </EmptyState>
+      </div>
     );
   }
   const perOver = ballsPerOverOf(match);
@@ -95,7 +129,9 @@ export function MatchHeroes({ match, nameOf }: { match: CricketMatch; nameOf: Na
   ];
 
   return (
-    <div className="cricket-award-grid cricket-heroes-grid">
+    <div className="cricket-match-heroes">
+      {picker}
+      <div className="cricket-award-grid cricket-heroes-grid">
       {cards
         .filter((card) => card.row)
         .map((card) => (
@@ -123,6 +159,7 @@ export function MatchHeroes({ match, nameOf }: { match: CricketMatch; nameOf: Na
             compact
           />
         ))}
+      </div>
     </div>
   );
 }

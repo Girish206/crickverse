@@ -51,6 +51,10 @@ export const router = createBrowserRouter([
                   { index: true, lazy: page(() => import("../admin/cricket/me/CricketMePages"), (m) => m.CricketHome) },
                   { path: "me", lazy: page(() => import("../admin/cricket/me/CricketMePages"), (m) => m.MyCricketStats) },
                   {
+                    path: "performance",
+                    lazy: page(() => import("../admin/cricket/me/MyPerformancePage"), (m) => m.MyPerformancePage),
+                  },
+                  {
                     path: "my-matches",
                     lazy: page(() => import("../admin/cricket/me/CricketMePages"), (m) => m.MyCricketMatches),
                   },

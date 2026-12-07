@@ -16,6 +16,7 @@ const LayoutWrapper = () => {
     const navigating = useNavigation().state === "loading";
 
     const getActiveItem = () => {
+        if (path.startsWith("/performance")) return "cricket-performance";
         if (path.startsWith("/my-matches")) return "cricket-my-matches";
         if (path.startsWith("/my-tournaments")) return "cricket-my-tournaments";
         if (path.startsWith("/my-teams")) return "cricket-my-teams";

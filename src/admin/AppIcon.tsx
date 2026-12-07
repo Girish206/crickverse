@@ -53,6 +53,15 @@ const ICONS = {
       <rect x="16" y="9.5" width="3" height="7.5" rx="1" />
     </>
   ),
+  // A rising line over a baseline: how a player is going.
+  performance: (
+    <>
+      <path className={f} d="M4 17.5 9 12l3.5 3 7.5-8V20H4z" />
+      <path d="M4 4v16h16" />
+      <path d="M4 17.5 9 12l3.5 3L20 7" />
+      <path d="M15.5 7H20v4.5" />
+    </>
+  ),
   // A playing shirt: the players.
   players: (
     <>

@@ -18,9 +18,8 @@
      still read as bars on the near-black background. */
   --brand-gradient-top: linear-gradient(90deg, #26272c 0%, #1f2024 45%, #18191c 100%);
   --brand-gradient-center: linear-gradient(90deg, #26272c 0%, #1a1b1e 50%, #26272c 100%);
-  /* The same as the phone's status and navigation strips at the screen
-     edge (theme-color, useAdminTheme.ts), so the bars run into them
-     seamlessly. The top bar deepens to a dark rose where it meets the
+  /* The bottom tab bar's graphite is also the phone's navigation strip
+     (navigation-bar-color, useAdminTheme.ts), so the bar runs into it. The top bar deepens to a dark rose where it meets the
      page (the light theme's Rose, brand.css, a step down); the bottom
      tab bar stays plain graphite, as the light one stays white. */
   --bar-bg: linear-gradient(180deg, #1f2024 0%, #2a1d20 30%, #3f2226 70%, #4f272b 100%);

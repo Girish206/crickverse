@@ -153,8 +153,8 @@ batBytes?.catch(() => {}); // Reported, if need be, when it's decoded.
 let batFailures = 0;
 
 function loadBatHit(ac: AudioContext) {
-  // After a few failures stop asking: the file isn't there.
-  if (batFailures >= 3) return Promise.resolve();
+  // Asked again on each four or six until it loads (a bad connection early
+  // on shouldn't leave the whole match with the stand-in).
   batLoading ??= (batBytes ?? fetchBatHit())
     .then((data) => ac.decodeAudioData(data))
     .then((buf) => {
@@ -170,24 +170,26 @@ function loadBatHit(ac: AudioContext) {
 
 // The recording's level against the synthesized sounds.
 const BAT_GAIN = 0.8;
-// Later than this after the boundary, the hit would land on the wrong moment.
-const BAT_LATE = 0.25;
+
+// A stand-in crack of bat on ball, for when the recording isn't ready (still
+// loading, or no connection to fetch it): never a silent boundary.
+function synthHit(ac: AudioContext, at: number) {
+  hiss(ac, at, "bandpass", 2400, 1.4, 0.002, 0.55, 0.09);
+  tone(ac, at, "triangle", 190, 0.09, 0.3, 90);
+}
 
 function batHit(ac: AudioContext, at: number) {
-  const play = (when: number) => {
-    if (!batBuffer) return;
-    const src = ac.createBufferSource();
-    src.buffer = batBuffer;
-    const g = ac.createGain();
-    g.gain.value = BAT_GAIN;
-    src.connect(g).connect(ac.destination);
-    src.start(when);
-  };
-  if (batBuffer) play(at);
-  else
-    void loadBatHit(ac).then(() => {
-      if (ac.currentTime - at <= BAT_LATE) play(Math.max(at, ac.currentTime));
-    });
+  if (!batBuffer) {
+    synthHit(ac, at);
+    void loadBatHit(ac); // For the next one.
+    return;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = batBuffer;
+  const g = ac.createGain();
+  g.gain.value = BAT_GAIN;
+  src.connect(g).connect(ac.destination);
+  src.start(at);
 }
 
 // The crowd going up for a six: a swell of filtered noise after the hit.

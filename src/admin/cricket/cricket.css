@@ -3453,17 +3453,31 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   background: rgba(255, 255, 255, 0.07);
 }
 .cricket-mvp .cricket-pill-select,
-.cricket-squads .cricket-pill-select,
-.cricket-match-commentary .cricket-pill-select {
+.cricket-squads .cricket-pill-select {
   margin-bottom: 8px !important;
 }
-/* The team picker on the MVP and Commentary tabs sits on the right. */
-.cricket-mvp > .cricket-pill-select,
-.cricket-match-commentary > .cricket-pill-select {
+/* The team picker on the MVP tab sits on the right. */
+.cricket-mvp > .cricket-pill-select {
   display: flex;
   width: fit-content;
   margin-left: auto;
 }
+/* The Commentary and Overs tabs' side chips (cricket-status-chip,
+   cricket-matches.css): a tone for each side. */
+.cricket-match-commentary > .cricket-status-chips,
+.cricket-overs-log > .cricket-status-chips,
+.cricket-match-heroes > .cricket-status-chips {
+  margin-bottom: 8px;
+}
+/* No count on these, so the right edge matches the left. */
+.cricket-match-commentary .cricket-status-chip,
+.cricket-overs-log .cricket-status-chip,
+.cricket-match-heroes .cricket-status-chip {
+  padding-right: 14px;
+}
+.cricket-status-chip.is-team-0 { --chip-tone: var(--danger-fill, #c62828); }
+.cricket-status-chip.is-team-1 { --chip-tone: #2563eb; }
+:root[data-bs-theme="dark"] .cricket-status-chip.is-team-1 { --chip-tone: #60a5fa; }
 
 /* MVP */
 .cricket-mvp-list {
@@ -3865,35 +3879,6 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 }
 
 /* Overs */
-/* The Overs tab runs past the page's side gutter on phones and tablets, leaving
-   just enough edge for the cards' rounded corners. */
-@media (max-width: 769px) {
-  .cricket-overs-log {
-    margin-inline: calc(50% - 50vw);
-    padding-inline: 4px;
-  }
-}
-/* The Overs tab's three equal buttons: each side, and both. */
-.admin-segmented.cricket-tabs.cricket-overs-sides {
-  display: flex;
-  width: 100%;
-  margin-bottom: 8px;
-  overflow-x: visible;
-}
-.admin-segmented.cricket-tabs.cricket-overs-sides button {
-  flex: 1 1 0;
-  width: 0;
-  min-width: 0;
-  justify-content: center;
-  padding-inline: 8px;
-}
-.cricket-overs-sides button span {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* With both sides showing, each innings under its team and total. */
 .cricket-overs-innings + .cricket-overs-innings {
   margin-top: 14px;
@@ -3922,16 +3907,6 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--muted-color);
-}
-/* The Overs tab's team picker on the light theme: white pills on the page,
-   the selected one marked by its accent text and border alone. */
-:root:not([data-bs-theme="dark"]) .cricket-overs-sides button {
-  border-color: var(--adm-line-strong);
-  background: var(--adm-surface);
-}
-:root:not([data-bs-theme="dark"]) .cricket-overs-sides button.active {
-  border-color: var(--primary);
-  background: var(--adm-surface);
 }
 /* The Overs tab: each over a row of three parts, the over (left) and its runs
    (right) on a neutral tint, framing its balls on a plain middle so their
@@ -9359,4 +9334,86 @@ tbody tr:first-child .cricket-standings-rank {
   flex: 1;
   min-height: 46px;
   justify-content: center;
+}
+
+/* "Add players" sheet: one field for a mobile number or a name (whose
+   matches show as cards under it), then "or" and the other ways in. */
+.cricket-add-player-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+.cricket-add-player-results .cricket-add-player-card {
+  margin: 0;
+  background: var(--bs-body-bg);
+  box-shadow: var(--shadow-card);
+}
+.cricket-add-player-results .cricket-roster-who {
+  flex: 1;
+  min-width: 0;
+}
+.cricket-add-player-added {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--muted-color);
+}
+.cricket-add-player-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 2px 10px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted-color);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.cricket-add-player-or::before,
+.cricket-add-player-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-color);
+}
+.cricket-add-player-quick {
+  display: flex;
+  gap: 8px;
+}
+.cricket-add-player-alt {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bs-body-bg);
+  color: var(--theme-text-dark);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.1s ease, border-color 0.2s ease;
+}
+.cricket-add-player-alt i {
+  color: var(--primary);
+}
+.cricket-add-player-alt:hover {
+  border-color: rgba(var(--primary-rgb), 0.45);
+}
+.cricket-add-player-alt:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.cricket-add-player-alt:disabled {
+  opacity: 0.5;
 }

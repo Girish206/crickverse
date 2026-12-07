@@ -1,6 +1,6 @@
 import { App } from "@capacitor/app";
 import { Clipboard } from "@capacitor/clipboard";
-import { registerPlugin, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { registerPlugin, SystemBars, SystemBarsStyle, SystemBarType } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { router } from "../routes/router";
@@ -14,6 +14,8 @@ import { siteOrigin } from "./platform";
 // android/app/src/main/java/in/runmitra/app/AppWindowPlugin.java
 const AppWindow = registerPlugin<{
   setBackgroundColor(options: { color: string }): Promise<void>;
+  // Added in a later APK: older ones reject it (followThemeColor).
+  setBarColors(options: { top: string; bottom: string }): Promise<void>;
   setKeepAwake(options: { on: boolean }): Promise<void>;
 }>("AppWindow");
 
@@ -25,19 +27,37 @@ function isDarkColor(color: string) {
   return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 140;
 }
 
+const styleFor = (color: string) => (isDarkColor(color) ? SystemBarsStyle.Dark : SystemBarsStyle.Light);
+
 // Every page sits between the status bar and the navigation buttons
-// (MainActivity.java). The strips behind them take the page's theme-color, as
-// Chrome's own bars do on the website, with icons that read on it. It
-// follows the colour as the theme changes (useAdminTheme sets it).
+// (MainActivity.java). The strip behind the status bar takes the page's
+// theme-color, as Chrome's own bar does on the website, and the one behind
+// the navigation buttons its navigation-bar-color (index.html), so each runs
+// into the bar it touches; each with icons that read on it. They follow the
+// colours as the theme changes (useAdminTheme sets them).
 function followThemeColor() {
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (!meta) return;
+  const top = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!top) return;
+  const bottom = document.querySelector<HTMLMetaElement>('meta[name="navigation-bar-color"]') ?? top;
+  // An older APK can't split them: both strips then take the bottom bar's
+  // colour, as they did before.
+  let split = true;
   const apply = () => {
-    void AppWindow.setBackgroundColor({ color: meta.content });
-    void SystemBars.setStyle({ style: isDarkColor(meta.content) ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+    const topColor = split ? top.content : bottom.content;
+    if (split) {
+      AppWindow.setBarColors({ top: topColor, bottom: bottom.content }).catch(() => {
+        split = false;
+        apply();
+      });
+    } else {
+      void AppWindow.setBackgroundColor({ color: bottom.content });
+    }
+    void SystemBars.setStyle({ style: styleFor(topColor), bar: SystemBarType.StatusBar });
+    void SystemBars.setStyle({ style: styleFor(bottom.content), bar: SystemBarType.NavigationBar });
   };
   apply();
-  new MutationObserver(apply).observe(meta, { attributes: true, attributeFilter: ["content"] });
+  const observer = new MutationObserver(apply);
+  for (const meta of new Set([top, bottom])) observer.observe(meta, { attributes: true, attributeFilter: ["content"] });
 }
 
 // Android's back button: closes an open sheet, picture or dialog first (as
