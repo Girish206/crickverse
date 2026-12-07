@@ -1,0 +1,164 @@
+/* PocketPromo: RunMitra's badge-card look (turning light rays, a medal) in
+   Pocket's colours: its gold-to-amber gradient with graphite ink, the same
+   in both of RunMitra's themes. The ribbon is RunMitra's red. */
+
+.ppm {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px rgba(163, 78, 11, 0.25);
+}
+.ppm-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 10px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 50%, rgba(255, 255, 255, 0.35), transparent 55%),
+    linear-gradient(120deg, #f5c66b, #d9901a 55%, #e0701b);
+  color: #17181c;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ppm-card:hover,
+.ppm-card:focus-visible {
+  color: #17181c;
+}
+/* Light rays behind the medal, slowly turning. */
+.ppm-card::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 40px;
+  width: 320px;
+  height: 320px;
+  margin: -160px 0 0 -160px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.16) 0 10deg, transparent 10deg 24deg);
+  animation: ppm-rays 18s linear infinite;
+  pointer-events: none;
+}
+@keyframes ppm-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The medal: a gold rim, a graphite face with the logo, a ribbon across the foot. */
+.ppm-medal {
+  position: relative;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  padding: 3px;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, #a86b1f, #ffe08a, #c98a2b, #fff3c4, #a86b1f);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.3));
+}
+.ppm-medal-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3a3d44, #17181c 70%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+}
+.ppm-medal-face img {
+  width: 62%;
+  height: 62%;
+  object-fit: contain;
+}
+.ppm-medal-ribbon {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e53a2f, #8e1016);
+  color: #fff;
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ppm-text {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.ppm-tag {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(23, 24, 28, 0.14);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ppm-name {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.ppm-line {
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+.ppm-cta {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #17181c;
+  color: #f5c66b;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+/* Home spaces its sections well apart; the hero follows this card closely
+   (about 10px), as a pair. */
+.cricket-home.is-feed > .ppm {
+  margin-bottom: -18px;
+}
+@media (max-width: 576px) {
+  .cricket-home.is-feed > .ppm {
+    margin-bottom: -12px;
+  }
+}
+@media (max-width: 380px) {
+  .ppm-card {
+    gap: 10px;
+  }
+  .ppm-medal {
+    width: 52px;
+    height: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ppm-card::before {
+    animation: none;
+  }
+}

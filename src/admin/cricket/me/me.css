@@ -308,6 +308,10 @@ span.cv-win-ring small {
 .cricket-home.is-feed {
   gap: 28px;
 }
+/* The first section follows the hero closely (about 16px, 12px on phones). */
+.cricket-home.is-feed > .cricket-home-hero {
+  margin-bottom: -12px;
+}
 .cricket-home.is-feed .cricket-home-section,
 :root[data-bs-theme="dark"] .cricket-home.is-feed .cricket-home-section {
   padding: 0;
@@ -360,6 +364,9 @@ span.cv-win-ring small {
 @media (max-width: 576px) {
   .cricket-home.is-feed {
     gap: 22px;
+  }
+  .cricket-home.is-feed > .cricket-home-hero {
+    margin-bottom: -10px;
   }
 }
 
@@ -717,6 +724,65 @@ span.cv-win-ring small {
   .cv-hero-counts {
     margin: 10px -14px -10px;
     padding: 7px 0;
+  }
+}
+
+/* The profile hero, a size smaller: tighter padding, a smaller photo and
+   name, and slimmer figure and footer rows. */
+.cricket-home-hero.cricket-profile-hero.cv-hero-compact {
+  padding: 10px 14px 8px;
+}
+.cricket-home-hero.cricket-profile-hero.cv-hero-compact .cricket-home-hero-top {
+  gap: 10px;
+}
+.cricket-home-hero.cricket-profile-hero.cv-hero-compact .cricket-home-hero-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: var(--fs-md);
+  box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.cricket-profile-hero.cv-hero-compact .cricket-home-hero-name small {
+  font-size: var(--fs-2xs);
+}
+.cricket-profile-hero.cv-hero-compact .cricket-home-hero-name h2 {
+  font-size: var(--fs-md);
+}
+.cricket-home-hero.cricket-profile-hero.cv-hero-compact > .cv-scoreline {
+  margin-top: 8px;
+  padding-top: 6px;
+}
+.cricket-profile-hero.cv-hero-compact .cv-scoreline > div {
+  gap: 2px;
+  padding: 0 4px;
+}
+.cricket-profile-hero.cv-hero-compact .cv-scoreline dd {
+  font-size: var(--fs-md);
+}
+.cricket-profile-hero.cv-hero-compact .cv-hero-counts {
+  margin: 8px -14px -8px;
+  padding: 5px 0;
+}
+.cricket-profile-hero.cv-hero-compact .cv-hero-counts strong {
+  font-size: var(--fs-xs);
+}
+@media (max-width: 576px) {
+  .cricket-home-hero.cricket-profile-hero.cv-hero-compact {
+    padding: 8px 12px 6px;
+  }
+  .cricket-home-hero.cricket-profile-hero.cv-hero-compact .cricket-home-hero-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: var(--fs-sm);
+  }
+  .cricket-profile-hero.cv-hero-compact .cricket-home-hero-name h2 {
+    font-size: var(--fs-sm);
+  }
+  .cricket-profile-hero.cv-hero-compact .cv-scoreline dd {
+    font-size: var(--fs-sm);
+  }
+  .cricket-profile-hero.cv-hero-compact .cv-hero-counts {
+    margin: 8px -12px -6px;
+    padding: 4px 0;
   }
 }
 

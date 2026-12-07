@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import type { CricketMatch, CricketTournament } from "../../../api/types";
 import { championOf, makeResolver } from "../format/formatEngine";
 import { bannerFor } from "./tournamentArt";
@@ -343,56 +343,6 @@ export function tournamentLine(t: NamedTournament) {
 
 export const seriesPath = (name: string) => `/series/${encodeURIComponent(name)}`;
 
-function TournamentSeriesGroup({
-  group,
-  renderCard,
-}: {
-  group: { seriesName: string; items: { tournament: CricketTournament; seasonLabel: string }[] };
-  renderCard: (t: CricketTournament) => ReactNode;
-}) {
-  const sorted = useMemo(() => {
-    return [...group.items].sort((a, b) => startOf(b.tournament).localeCompare(startOf(a.tournament)));
-  }, [group.items]);
-
-  const titles = useMemo(() => new Map(group.items.map((item) => [item.tournament.id, item.seasonLabel])), [group.items]);
-  const [activeId, setActiveId] = useState<number>(sorted[0].tournament.id);
-  const activeTournament = sorted.find((item) => item.tournament.id === activeId)?.tournament ?? sorted[0].tournament;
-  // Swipes on this group's card move between its seasons.
-  const seasonSwipeRef = useSwipeTabs(
-    sorted.map((item) => item.tournament.id),
-    activeTournament.id,
-    setActiveId,
-    ".cricket-tour-series-group"
-  );
-
-  return (
-    <div className="cricket-tour-series-group">
-      <div className="cricket-tour-series-bar">
-        <Link to={seriesPath(group.seriesName)} className="cricket-tour-series-title" title="All seasons and combined stats">
-          <i className="fa-solid fa-layer-group me-1" aria-hidden="true"></i> {group.seriesName}
-          <i className="fa-solid fa-chevron-right ms-1" aria-hidden="true"></i>
-        </Link>
-        <div ref={seasonSwipeRef} className="cricket-tour-series-pills" role="tablist">
-          {sorted.map((item) => (
-            <button
-              key={item.tournament.id}
-              type="button"
-              className={`cricket-tour-series-pill ${item.tournament.id === activeId ? "active" : ""}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveId(item.tournament.id);
-              }}
-            >
-              {item.seasonLabel}
-            </button>
-          ))}
-        </div>
-      </div>
-      <SeasonTitles.Provider value={titles}>{renderCard(activeTournament)}</SeasonTitles.Provider>
-    </div>
-  );
-}
-
 // Phase filter + card grid, the tournament twin of MatchesBoard.
 export function TournamentsBoard({
   tournaments,
@@ -416,16 +366,9 @@ export function TournamentsBoard({
   }, [tournaments, matches]);
   // One list per tab, so a swipe brings the next one in beside it.
   const listFor = (filter: Filter) => {
+    // Each season of a tournament is its own card (its tournament's name
+    // small above the season's), in the order the list comes in.
     const visible = tournaments.filter((t) => filter === "all" || tournamentPhase(t, matches) === filter);
-    const grouped = new Map<string, { seriesName: string; items: { tournament: CricketTournament; seasonLabel: string }[] }>();
-    for (const t of visible) {
-      const { name, key } = seriesOf(t);
-      if (!grouped.has(key)) {
-        grouped.set(key, { seriesName: name, items: [] });
-      }
-      // Numbered across all its seasons, not just the ones this tab shows.
-      grouped.get(key)!.items.push({ tournament: t, seasonLabel: seasonLabelOf(t, tournaments) });
-    }
     return visible.length === 0 ? (
       <TournamentsEmpty
         filter={tournaments.length === 0 ? "all" : filter}
@@ -435,13 +378,7 @@ export function TournamentsBoard({
       />
     ) : (
       <div className="cricket-match-grid">
-        {[...grouped.values()].map((group) =>
-          group.items.length === 1 ? (
-            renderCard(group.items[0].tournament)
-          ) : (
-            <TournamentSeriesGroup key={group.seriesName} group={group} renderCard={renderCard} />
-          ),
-        )}
+        {visible.map((t) => renderCard(t))}
       </div>
     );
   };

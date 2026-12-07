@@ -174,10 +174,13 @@ export function CricketMatchesList() {
       subtitle="Fixtures, live games and results"
       plain
       action={
-        <Button variant="primary" onClick={() => setCreating(true)}>
-          <i className="fa-solid fa-plus" aria-hidden="true" style={{ marginRight: 6 }}></i>
-          New Match
-        </Button>
+        // With no matches yet, the empty list's "Schedule a match" is the one button.
+        all.length > 0 ? (
+          <Button variant="primary" onClick={() => setCreating(true)}>
+            <i className="fa-solid fa-plus" aria-hidden="true" style={{ marginRight: 6 }}></i>
+            New Match
+          </Button>
+        ) : undefined
       }
     >
       <CricketKpis

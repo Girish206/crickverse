@@ -669,7 +669,8 @@ export function CricketTournamentPage() {
               <ListCard
                 plain
                 action={
-                  canAdd ? (
+                  // With no matches yet, the empty list's "Schedule a match" is the one button.
+                  canAdd && (matches ?? []).length > 0 ? (
                     <Button variant="primary" onClick={() => setSchedulingMatch(true)}>
                       <i className="fa-solid fa-plus" aria-hidden="true" style={{ marginRight: 6 }}></i>
                       New Match

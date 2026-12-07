@@ -3,6 +3,7 @@ import { Clipboard } from "@capacitor/clipboard";
 import { registerPlugin, SystemBars, SystemBarsStyle, SystemBarType } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import { toast } from "sonner";
 import { router } from "../routes/router";
 import { siteOrigin } from "./platform";
 
@@ -60,18 +61,35 @@ function followThemeColor() {
   for (const meta of new Set([top, bottom])) observer.observe(meta, { attributes: true, attributeFilter: ["content"] });
 }
 
+// The bottom bar's tabs (BottomNav), players' and super admins'. My Profile
+// isn't one: it opens as its own screen, with a back arrow.
+const MAIN_PAGES = new Set(["/", "/my-matches", "/my-tournaments", "/my-teams", "/dashboard", "/tournaments", "/matches", "/players"]);
+// How long a second press has to leave the app.
+const EXIT_WINDOW_MS = 2000;
+const EXIT_TOAST = "exit-app";
+
 // Android's back button: closes an open sheet, picture or dialog first (as
-// Escape does on a computer), then goes back a page, and on the first page
-// leaves the app.
+// Escape does on a computer), then goes back a page. On a main page (or the
+// first page) it asks for a second press, within two seconds, to leave the app.
 function handleBackButton() {
+  let armedAt = 0;
   void App.addListener("backButton", ({ canGoBack }) => {
     if (document.querySelector('[aria-modal="true"], .swal2-container')) {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    } else if (canGoBack) {
-      window.history.back();
-    } else {
-      void App.exitApp();
+      return;
     }
+    const path = router.state.location.pathname.replace(/\/+$/, "") || "/";
+    if (canGoBack && !MAIN_PAGES.has(path)) {
+      window.history.back();
+      return;
+    }
+    if (Date.now() - armedAt < EXIT_WINDOW_MS) {
+      toast.dismiss(EXIT_TOAST);
+      void App.exitApp();
+      return;
+    }
+    armedAt = Date.now();
+    toast("Press back again to exit", { id: EXIT_TOAST, duration: EXIT_WINDOW_MS });
   });
 }
 

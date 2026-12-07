@@ -32,6 +32,7 @@ import { BannerCount, FormLine, Scoreline, SummaryBanner, WinRing, type FormResu
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { SwipePanels } from "../../SwipePanels";
 import { EmptyAction, EmptyState } from "../../components/EmptyState";
+import { PocketPromo } from "./PocketPromo";
 
 // The main menu pages' titles: icon (as in the sidebar) and what each is for.
 type PageTitle = { title: string; icon: string; subtitle: string };
@@ -321,6 +322,8 @@ function HomeFeed({ me }: { me: CricketMe }) {
   return (
     <div className="cricket-home is-feed">
       {tips.element}
+      {/* Pocket, RunMitra's sister app. */}
+      <PocketPromo />
       <HomeHero me={me} />
 
       {live.length > 0 && (
