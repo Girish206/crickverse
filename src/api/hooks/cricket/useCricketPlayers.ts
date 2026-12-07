@@ -164,6 +164,24 @@ export async function lookupCricketPlayer(mobile: string) {
   return data.data;
 }
 
+// Players whose name matches, for the "Add players" sheets: only those whose
+// number this account already has (with it), so they can be added by it.
+export function useSearchKnownCricketPlayers(query: string) {
+  const q = query.trim();
+  return useQuery({
+    queryKey: ["cricket-players", "search", q.toLowerCase()],
+    queryFn: async () => {
+      const { data } = await apiClient.get<ApiEnvelope<CricketPlayer[]>>("/admin/cricket/players/search", {
+        params: { q },
+      });
+      return data.data;
+    },
+    enabled: q.length >= 2,
+    staleTime: 30 * 1000,
+    placeholderData: (previous) => previous,
+  });
+}
+
 function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ["cricket-players"] });
   queryClient.invalidateQueries({ queryKey: ["cricket-me"] });

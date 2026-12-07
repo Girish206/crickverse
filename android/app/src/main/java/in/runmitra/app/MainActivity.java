@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // The app's own plugin, registered before the bridge starts.
         registerPlugin(AppWindowPlugin.class);
+        registerPlugin(ContactPickerPlugin.class);
         super.onCreate(savedInstanceState);
         keepPageClearOfSystemBars();
     }
