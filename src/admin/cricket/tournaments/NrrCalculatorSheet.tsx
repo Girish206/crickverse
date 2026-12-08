@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import type { CricketMatch, CricketTournament } from "../../../api/types";
-import { pointsTable, type PointsRow } from "../stats";
+import { pointsTable, runsPerOver, type PointsRow } from "../stats";
 import { BottomSheet } from "../BottomSheet";
 import InputComp from "../../dms/components/InputComp";
 import { PillSelect } from "../PillSelect";
@@ -19,6 +19,130 @@ export function parseOversToDecimal(oversVal: number | string): number {
 
 const signed = (n: number) => (n >= 0 ? `+${n.toFixed(3)}` : n.toFixed(3));
 const oversFromBalls = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
+const ordinal = (n: number) => {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
+};
+
+// ===== Scenario solver =====
+
+type Goal = { kind: "top"; n: number } | { kind: "above"; team: number };
+
+function parseGoal(value: string): Goal {
+  const [kind, num] = value.split(":");
+  return kind === "above" ? { kind: "above", team: Number(num) } : { kind: "top", n: Number(num) || 1 };
+}
+
+interface Outcome {
+  meWins: boolean;
+  meRuns: number;
+  meBalls: number;
+  oppRuns: number;
+  oppBalls: number;
+}
+
+interface Checked {
+  ok: boolean;
+  position: number;
+  nrr: number;
+}
+
+// The table with one more result in it, ranked as the points table ranks:
+// points, then NRR, then wins.
+function rankWith(rows: PointsRow[], me: number, opp: number, o: Outcome) {
+  return rows.map((row) => {
+    if (row.teamIndex !== me && row.teamIndex !== opp) return row;
+    const isMe = row.teamIndex === me;
+    const won = isMe === o.meWins;
+    const runsFor = row.runsFor + (isMe ? o.meRuns : o.oppRuns);
+    const ballsFor = row.ballsFor + (isMe ? o.meBalls : o.oppBalls);
+    const runsAgainst = row.runsAgainst + (isMe ? o.oppRuns : o.meRuns);
+    const ballsAgainst = row.ballsAgainst + (isMe ? o.oppBalls : o.meBalls);
+    return {
+      ...row,
+      played: row.played + 1,
+      won: row.won + (won ? 1 : 0),
+      lost: row.lost + (won ? 0 : 1),
+      points: row.points + (won ? 2 : 0),
+      runsFor,
+      ballsFor,
+      runsAgainst,
+      ballsAgainst,
+      nrr: runsPerOver(runsFor, ballsFor) - runsPerOver(runsAgainst, ballsAgainst),
+    };
+  });
+}
+
+// Whether `other` finishes ahead of `mine`. Dead level counts as ahead:
+// the answer should be safe, not a coin toss on the last tie-breaker.
+const EPS = 1e-9;
+const isAhead = (other: PointsRow, mine: PointsRow) =>
+  other.points !== mine.points
+    ? other.points > mine.points
+    : Math.abs(other.nrr - mine.nrr) > EPS
+      ? other.nrr > mine.nrr
+      : other.won >= mine.won;
+
+function check(rows: PointsRow[], me: number, opp: number, goal: Goal, o: Outcome): Checked {
+  const table = rankWith(rows, me, opp, o);
+  const mine = table.find((r) => r.teamIndex === me)!;
+  const ahead = table.filter((r) => r.teamIndex !== me && isAhead(r, mine));
+  const ok =
+    goal.kind === "top" ? ahead.length < goal.n : !ahead.some((r) => r.teamIndex === goal.team) && goal.team !== me;
+  return { ok, position: ahead.length + 1, nrr: mine.nrr };
+}
+
+export interface ScenarioSide {
+  // Every result of this kind meets the goal / none does / it depends.
+  verdict: "always" | "never" | "line";
+  // The line: the slowest chase / most runs conceded (win), or the quickest
+  // the opponent may chase / fewest you may make (loss). Runs or balls.
+  limit: number;
+  at: Checked;
+}
+
+function sideOf(results: { value: number; c: Checked }[]): ScenarioSide {
+  // `results` runs from the best result for you to the worst.
+  const passing = results.filter((r) => r.c.ok);
+  if (passing.length === 0) return { verdict: "never", limit: 0, at: results[0].c };
+  // The worst result that still meets the goal.
+  const last = passing.at(-1)!;
+  return { verdict: passing.length === results.length ? "always" : "line", limit: last.value, at: last.c };
+}
+
+function solveScenario(
+  rows: PointsRow[],
+  p: { me: number; opp: number; goal: Goal; meBatsFirst: boolean; firstScore: number; fullBalls: number },
+) {
+  const { me, opp, goal, meBatsFirst, firstScore: s, fullBalls: f } = p;
+  const run = (o: Outcome) => check(rows, me, opp, goal, o);
+  const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  if (meBatsFirst) {
+    // Win: they're held to y (< s), off the full overs (all out counts as full).
+    const win = sideOf(
+      range(0, s - 1).map((y) => ({ value: y, c: run({ meWins: true, meRuns: s, meBalls: f, oppRuns: y, oppBalls: f }) })),
+    );
+    // Loss: they reach s + 1 in b balls; the later, the better for you.
+    const loss = sideOf(
+      range(1, f)
+        .reverse()
+        .map((b) => ({ value: b, c: run({ meWins: false, meRuns: s, meBalls: f, oppRuns: s + 1, oppBalls: b }) })),
+    );
+    return { meBatsFirst, firstScore: s, fullBalls: f, win, loss };
+  }
+  // Win: you reach s + 1 in b balls; the sooner, the better.
+  const win = sideOf(
+    range(1, f).map((b) => ({ value: b, c: run({ meWins: true, meRuns: s + 1, meBalls: b, oppRuns: s, oppBalls: f }) })),
+  );
+  // Loss: you make y (< s) off the full overs; the more, the better.
+  const loss = sideOf(
+    range(0, s - 1)
+      .reverse()
+      .map((y) => ({ value: y, c: run({ meWins: false, meRuns: y, meBalls: f, oppRuns: s, oppBalls: f }) })),
+  );
+  return { meBatsFirst, firstScore: s, fullBalls: f, win, loss };
+}
 
 // The answer card under each calculator: one big figure, what it means, and
 // the numbers behind it.
@@ -93,8 +217,13 @@ export function NrrCalculatorSheet({
   const swipeRef = useSwipeTabs(hasTournament ? (["tournament", "custom"] as const) : (["custom"] as const), tab, setTab);
 
   // Tournament simulator state
-  const [teamAIdx, setTeamAIdx] = useState<number>(0);
-  const [teamBIdx, setTeamBIdx] = useState<number>(() => (standings.length > 1 ? 1 : 0));
+  const teamCount = tournament?.teams.length ?? 0;
+  const [teamAIdx, setTeamAIdx] = useState<number>(() => standings[0]?.teamIndex ?? 0);
+  const [teamBIdx, setTeamBIdx] = useState<number>(() => standings.at(-1)?.teamIndex ?? 1);
+  const [goal, setGoal] = useState<string>(() => {
+    const qualify = tournament?.format?.phases.find((p) => p.kind === "round-robin" && p.qualify > 0)?.qualify ?? 2;
+    return `top:${Math.max(1, Math.min(qualify, teamCount - 1))}`;
+  });
   const [scenarioOvers, setScenarioOvers] = useState<string>(String(tournament?.overs ?? 20));
   const [targetScore, setTargetScore] = useState<string>("150");
   const [mode, setMode] = useState<"chasing" | "defending">("chasing");
@@ -123,77 +252,103 @@ export function NrrCalculatorSheet({
     };
   }, [customRunsFor, customOversFor, customRunsAgainst, customOversAgainst]);
 
-  // Tournament standings details for Team A and Team B
   const teamARow = standings.find((r) => r.teamIndex === teamAIdx);
-  const teamBRow = standings.find((r) => r.teamIndex === teamBIdx);
+  const oppIdx = teamBIdx === teamAIdx ? (standings.find((r) => r.teamIndex !== teamAIdx)?.teamIndex ?? -1) : teamBIdx;
+  const teamName = (idx: number) => tournament?.teams[idx]?.name ?? "Team";
 
-  // Scenario Simulator Calculation
+  // Scenario simulator: plays out every result of the match against the
+  // opponent, wins and losses, re-ranks the whole table each time and finds
+  // the line between the results that meet the goal and those that don't.
   const simulation = useMemo(() => {
-    if (!teamARow || !teamBRow) return null;
+    if (!teamARow || oppIdx < 0) return null;
+    const firstScore = Math.floor(parseFloat(targetScore) || 0);
+    const fullBalls = Math.round(parseOversToDecimal(scenarioOvers) * 6);
+    if (firstScore <= 0 || fullBalls <= 0) return null;
+    return solveScenario(standings, {
+      me: teamAIdx,
+      opp: oppIdx,
+      goal: parseGoal(goal),
+      meBatsFirst: mode === "defending",
+      firstScore,
+      fullBalls,
+    });
+  }, [standings, teamARow, teamAIdx, oppIdx, goal, scenarioOvers, targetScore, mode]);
 
-    const baseRfA = teamARow.runsFor;
-    const baseOfA = teamARow.ballsFor / 6;
-    const baseRaA = teamARow.runsAgainst;
-    const baseOaA = teamARow.ballsAgainst / 6;
+  const goalText = (() => {
+    const g = parseGoal(goal);
+    return g.kind === "top" ? (g.n === 1 ? "finish top" : `stay in the top ${g.n}`) : `finish above ${teamName(g.team)}`;
+  })();
 
-    const targetNrrB = teamBRow.nrr; // target NRR to beat
-    const maxOvers = parseFloat(scenarioOvers) || 20;
-    const runs = parseFloat(targetScore) || 0;
+  const teamLabel = (idx: number) => {
+    const at = standings.findIndex((r) => r.teamIndex === idx);
+    const row = standings[at];
+    return `${teamName(idx)} (${ordinal(at + 1)}, NRR ${signed(row?.nrr ?? 0)})`;
+  };
 
-    if (mode === "chasing") {
-      // Team A is chasing `runs` + 1 to win.
-      // Opponent batted first and scored `runs` in `maxOvers`.
-      // Team A needs to chase in `X` overs such that:
-      // (baseRfA + runs + 1) / (baseOfA + X) - (baseRaA + runs) / (baseOaA + maxOvers) > targetNrrB
-      const newRunsFor = baseRfA + runs + 1;
-      const newRunsAgainst = baseRaA + runs;
-      const newOversAgainst = baseOaA + maxOvers;
-      const newAgainstRate = newOversAgainst > 0 ? newRunsAgainst / newOversAgainst : 0;
-
-      // Required (newRunsFor / (baseOfA + X)) > targetNrrB + newAgainstRate
-      // NRR has to finish strictly above the target, so the chase must end a
-      // whole ball inside the break-even point (rounding could tip it over).
-      const reqForRate = targetNrrB + newAgainstRate;
-      const reqBalls = reqForRate > 0 ? Math.ceil((newRunsFor / reqForRate - baseOfA) * 6) - 1 : 0;
-      const maxBalls = Math.round(maxOvers * 6);
-      const balls = Math.min(reqBalls, maxBalls);
-
-      return {
-        type: "chasing" as const,
-        targetRuns: runs + 1,
-        maxOvers,
-        reqBalls: balls,
-        anyWin: reqBalls >= maxBalls,
-        // Chasing faster than the overs allow is always fine; it only fails
-        // when even the very first ball would be too late.
-        canAchieve: balls > 0,
-        targetNrrB,
-      };
+  // One answer card: what a win (or a loss) has to look like.
+  const sideCard = (kind: "win" | "loss", sim: NonNullable<typeof simulation>) => {
+    const side = kind === "win" ? sim.win : sim.loss;
+    const s = sim.firstScore;
+    const me = teamName(teamAIdx);
+    const opp = teamName(oppIdx);
+    const never = side.verdict === "never";
+    const always = side.verdict === "always";
+    let body: { label: string; value: string; unit?: string; sub: string };
+    if (kind === "win") {
+      if (never)
+        body = {
+          label: `Beating ${opp}`,
+          value: "Not enough",
+          sub: sim.meBatsFirst
+            ? `Even bowling ${opp} out for 0 doesn't let ${me} ${goalText}.`
+            : `Even chasing it off the first ball doesn't let ${me} ${goalText}.`,
+        };
+      else if (always) body = { label: `Beating ${opp}`, value: "Any win", sub: `Any win lets ${me} ${goalText}.` };
+      else if (sim.meBatsFirst)
+        body = {
+          label: `Defending ${s}, hold ${opp} to`,
+          value: String(side.limit),
+          unit: "runs",
+          sub: `Win by ${s - side.limit} runs or more`,
+        };
+      else
+        body = {
+          label: `Chase ${s + 1} within`,
+          value: oversFromBalls(side.limit),
+          unit: "ov",
+          sub: `${side.limit} balls or fewer`,
+        };
     } else {
-      // Team A scored `runs` in `maxOvers`.
-      // Team A bowls to opponent. Opponent must be restricted to under `Y` runs in `maxOvers`.
-      // (baseRfA + runs) / (baseOfA + maxOvers) - (baseRaA + Y) / (baseOaA + maxOvers) > targetNrrB
-      const newRunsFor = baseRfA + runs;
-      const newOversFor = baseOfA + maxOvers;
-      const newForRate = newOversFor > 0 ? newRunsFor / newOversFor : 0;
-      const newOversAgainst = baseOaA + maxOvers;
-
-      // (baseRaA + Y) / newOversAgainst < newForRate - targetNrrB
-      const maxAllowedAgainstRate = newForRate - targetNrrB;
-      const maxAllowedRuns = Math.floor(maxAllowedAgainstRate * newOversAgainst - baseRaA);
-
-      // They still have to win, so the cap is never above one short of the total.
-      return {
-        type: "defending" as const,
-        scoredRuns: runs,
-        maxOvers,
-        maxAllowedRuns: Math.max(0, Math.min(maxAllowedRuns, runs - 1)),
-        anyWin: maxAllowedRuns >= runs - 1,
-        canAchieve: maxAllowedRuns >= 0 && runs > 0,
-        targetNrrB,
-      };
+      if (never) body = { label: `Losing to ${opp}`, value: "Out", sub: `Any loss stops ${me} from being able to ${goalText}.` };
+      else if (always) body = { label: `Losing to ${opp}`, value: "Still safe", sub: `${me} can ${goalText} whatever the margin.` };
+      else if (sim.meBatsFirst)
+        body = {
+          label: `If ${opp} chase ${s + 1}, make it take at least`,
+          value: oversFromBalls(side.limit),
+          unit: "ov",
+          sub: `${side.limit} balls or more`,
+        };
+      else
+        body = {
+          label: `If you fall short of ${s + 1}, make at least`,
+          value: String(side.limit),
+          unit: "runs",
+          sub: `Lose by ${s - side.limit} runs or fewer`,
+        };
     }
-  }, [teamARow, teamBRow, scenarioOvers, targetScore, mode]);
+    const nowAt = standings.findIndex((r) => r.teamIndex === teamAIdx) + 1;
+    return {
+      good: !never,
+      kicker: kind === "win" ? "If you win" : "If you lose",
+      chip: goalText.charAt(0).toUpperCase() + goalText.slice(1),
+      ...body,
+      stats: [
+        ["Now", `${ordinal(nowAt)} · ${signed(teamARow?.nrr ?? 0)}`],
+        [never ? "Best case place" : always ? "Worst case place" : "Place at the line", ordinal(side.at.position)],
+        [never ? "Best case NRR" : always ? "Worst case NRR" : "NRR at the line", signed(side.at.nrr)],
+      ] as [string, string][],
+    };
+  };
 
   return (
     <BottomSheet title="Net Run Rate (NRR) Calculator" icon="fa-solid fa-calculator" onClose={onClose} wide>
@@ -225,30 +380,44 @@ export function NrrCalculatorSheet({
                     <PillSelect
                       label="Your Team"
                       value={String(teamAIdx)}
-                      options={tournament.teams.map((team, idx) => {
-                        const row = standings.find((r) => r.teamIndex === idx);
-                        return {
-                          value: String(idx),
-                          label: `${team.name} (NRR: ${row ? (row.nrr >= 0 ? `+${row.nrr.toFixed(3)}` : row.nrr.toFixed(3)) : "0.000"})`,
-                        };
-                      })}
-                      onChange={(val) => setTeamAIdx(Number(val))}
+                      options={tournament.teams.map((_, idx) => ({ value: String(idx), label: teamLabel(idx) }))}
+                      onChange={(val) => {
+                        const idx = Number(val);
+                        setTeamAIdx(idx);
+                        if (goal === `above:${idx}`) setGoal("top:1");
+                      }}
                       className="w-100"
                     />
                   </div>
                   <div className="col-12 col-sm-6">
-                    <label className="cricket-sheet-label mb-1">Target Team to Surpass</label>
+                    <label className="cricket-sheet-label mb-1">Playing Against</label>
                     <PillSelect
-                      label="Target Team to Surpass"
-                      value={String(teamBIdx)}
-                      options={tournament.teams.map((team, idx) => {
-                        const row = standings.find((r) => r.teamIndex === idx);
-                        return {
-                          value: String(idx),
-                          label: `${team.name} (NRR: ${row ? (row.nrr >= 0 ? `+${row.nrr.toFixed(3)}` : row.nrr.toFixed(3)) : "0.000"})`,
-                        };
-                      })}
+                      label="Playing Against"
+                      value={String(oppIdx)}
+                      options={tournament.teams
+                        .map((_, idx) => idx)
+                        .filter((idx) => idx !== teamAIdx)
+                        .map((idx) => ({ value: String(idx), label: teamLabel(idx) }))}
                       onChange={(val) => setTeamBIdx(Number(val))}
+                      className="w-100"
+                    />
+                  </div>
+                  <div className="col-12">
+                    <label className="cricket-sheet-label mb-1">Goal</label>
+                    <PillSelect
+                      label="Goal"
+                      value={goal}
+                      options={[
+                        ...Array.from({ length: teamCount - 1 }, (_, i) => ({
+                          value: `top:${i + 1}`,
+                          label: i === 0 ? "Finish top" : `Finish in the top ${i + 1}`,
+                        })),
+                        ...tournament.teams
+                          .map((_, idx) => idx)
+                          .filter((idx) => idx !== teamAIdx)
+                          .map((idx) => ({ value: `above:${idx}`, label: `Finish above ${teamName(idx)}` })),
+                      ]}
+                      onChange={setGoal}
                       className="w-100"
                     />
                   </div>
@@ -291,56 +460,14 @@ export function NrrCalculatorSheet({
                 </div>
 
                 {simulation && (
-                  <NrrResult
-                    good={simulation.canAchieve}
-                    kicker={`To go above ${tournament.teams[teamBIdx]?.name ?? "them"}`}
-                    chip={`NRR to beat ${signed(simulation.targetNrrB)}`}
-                    {...(simulation.type === "chasing"
-                      ? simulation.canAchieve
-                        ? {
-                            label: `${tournament.teams[teamAIdx]?.name} must chase ${simulation.targetRuns} within`,
-                            value: oversFromBalls(simulation.reqBalls),
-                            unit: "ov",
-                            sub: simulation.anyWin ? "Any win in the overs is enough" : `${simulation.reqBalls} balls or fewer`,
-                          }
-                        : {
-                            label: `Chasing ${simulation.targetRuns}`,
-                            value: "Not enough",
-                            sub: `Even the quickest possible chase leaves the NRR below ${signed(simulation.targetNrrB)}.`,
-                          }
-                      : simulation.canAchieve
-                        ? {
-                            label: `After ${simulation.scoredRuns} in ${simulation.maxOvers} ov, hold the opponent to`,
-                            value: String(simulation.maxAllowedRuns),
-                            unit: "runs",
-                            sub: simulation.anyWin
-                              ? "Any win is enough"
-                              : `Win by ${simulation.scoredRuns - simulation.maxAllowedRuns} runs or more`,
-                          }
-                        : {
-                            label: `Defending ${simulation.scoredRuns}`,
-                            value: "Not enough",
-                            sub: `Even bowling the opponent out for 0 leaves the NRR below ${signed(simulation.targetNrrB)}.`,
-                          })}
-                    stats={[
-                      [`${tournament.teams[teamAIdx]?.name} now`, signed(teamARow?.nrr ?? 0)],
-                      ...(simulation.type === "chasing"
-                        ? ([
-                            ["Target", String(simulation.targetRuns)],
-                            [
-                              "Req. run rate",
-                              simulation.canAchieve ? ((simulation.targetRuns * 6) / simulation.reqBalls).toFixed(2) : "–",
-                            ],
-                          ] as [string, string][])
-                        : ([
-                            ["Total", String(simulation.scoredRuns)],
-                            [
-                              "Max opp. RR",
-                              simulation.canAchieve ? (simulation.maxAllowedRuns / simulation.maxOvers).toFixed(2) : "–",
-                            ],
-                          ] as [string, string][])),
-                    ]}
-                  />
+                  <>
+                    <NrrResult {...sideCard("win", simulation)} />
+                    <NrrResult {...sideCard("loss", simulation)} />
+                    <small className="text-muted">
+                      Takes the table as it stands with only this match added. A losing chase is counted as reached
+                      with the next run; ties and no results aren't covered.
+                    </small>
+                  </>
                 )}
               </div>
             )}

@@ -17,6 +17,15 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ContactPickerPlugin.class);
         super.onCreate(savedInstanceState);
         keepPageClearOfSystemBars();
+        hidePageScrollbars();
+    }
+
+    // The page's own scroll bar is drawn by the web view, not the page, so
+    // the CSS that hides scrollbars on phones (crickverse.css) can't reach it.
+    private void hidePageScrollbars() {
+        View webView = getBridge().getWebView();
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
     }
 
     // Every page sits between the status bar and the navigation buttons, and

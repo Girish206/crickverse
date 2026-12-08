@@ -14,9 +14,9 @@ import { PageHeader } from "../../components/PageHeader";
 import { Button } from "../../components/Button";
 import { Loader } from "../../components/Loader";
 import { confirmAction } from "../../components/confirmDelete";
+import { BottomSheet } from "../BottomSheet";
 import { BracketChart } from "./BracketChart";
 import {
-  expectedMatches,
   formatMatchCount,
   laterRoundDays,
   lockedChange,
@@ -43,6 +43,12 @@ import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
 import "../cricket.css";
 
+// Most times teams can play each other (the API allows up to 7).
+const MAX_LEGS = 7;
+
+// Opening fixtures listed before "Show all".
+const FIXTURES_SHOWN = 5;
+
 const fixtureDate = (value: string | null) =>
   value
     ? new Date(value).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", hour12: true, minute: "2-digit" })
@@ -63,36 +69,71 @@ function lineUpFor(id: PresetId, options: PresetOptions, teamIndexes: number[]) 
   return presetOf(id)?.usesGroups ? snakeGroups(teamIndexes, options.groupCount) : [teamIndexes];
 }
 
-// A pill row for one option.
-function OptionRow<T extends number | boolean>({
+// One setting as a row: its name on the left, the choice on the right and
+// an arrow; a tap opens a sheet of the choices, each with a line about it.
+function PickerRow<T extends string | number | boolean>({
   label,
+  icon,
   options,
   value,
   onChange,
+  valueNote,
 }: {
   label: string;
-  options: { value: T; label: string }[];
+  icon: string;
+  // A short line under the choice, e.g. the matches it comes to.
+  valueNote?: string;
+  options: { value: T; label: string; note?: string; icon?: string; disabled?: boolean }[];
   value: T;
   onChange: (value: T) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const picked = options.find((option) => option.value === value);
   return (
-    <div className="cricket-field">
-      <span className="cricket-field-label">{label}</span>
-      <div className="cricket-chip-choice" role="radiogroup" aria-label={label}>
-        {options.map((option) => (
-          <button
-            key={String(option.value)}
-            type="button"
-            role="radio"
-            aria-checked={value === option.value}
-            className={value === option.value ? "active" : ""}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-    </div>
+    <>
+      <button type="button" className="cricket-app-row" onClick={() => setOpen(true)}>
+        <span className="cricket-app-row-label">
+          <i className={`fa-solid ${icon}`} aria-hidden="true"></i> {label}
+        </span>
+        <span className={`cricket-app-row-value ${valueNote ? "has-note" : ""}`.trim()}>
+          {picked?.label}
+          {valueNote && <small>{valueNote}</small>}
+        </span>
+        <i className="fa-solid fa-chevron-right cricket-app-row-chevron" aria-hidden="true"></i>
+      </button>
+      {open && (
+        <BottomSheet title={label} icon={`fa-solid ${icon}`} onClose={() => setOpen(false)} fullScreen={options.some((option) => option.note)}>
+          <ul className="cricket-picker-list" role="radiogroup" aria-label={label}>
+            {options.map((option) => (
+              <li key={String(option.value)}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={option.value === value}
+                  disabled={option.disabled}
+                  className={`cricket-picker-item ${option.value === value ? "is-selected" : ""}`}
+                  onClick={() => {
+                    if (option.value !== value) onChange(option.value);
+                    setOpen(false);
+                  }}
+                >
+                  {option.icon && (
+                    <span className="cricket-picker-avatar cricket-stage-icon">
+                      <i className={`fa-solid ${option.icon}`} aria-hidden="true"></i>
+                    </span>
+                  )}
+                  <span className="cricket-picker-text">
+                    <strong>{option.label}</strong>
+                    {option.note && <small>{option.note}</small>}
+                  </span>
+                  {option.value === value && <i className="fa-solid fa-circle-check cricket-picker-check" aria-hidden="true"></i>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </BottomSheet>
+      )}
+    </>
   );
 }
 
@@ -175,8 +216,7 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
   });
   const [when, setWhen] = useState<ScheduleOptions>(() => defaultSchedule(tournament));
   const [reserveEdited, setReserveEdited] = useState(false);
-  // Most matches the whole tournament may come to (null = no limit).
-  const [maxTotal, setMaxTotal] = useState<number | null>(null);
+  const [allFixtures, setAllFixtures] = useState(false);
   const preset = presetOf(presetId)!;
 
   // Under way, another preset keeps the opening phase as it's being played:
@@ -241,44 +281,23 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
   const roundRobinFirst = presetId !== "series" && presetId !== "knockout";
   const perTeamChoices = roundRobinFirst ? matchesPerTeamChoices(lineUp) : [];
   const oddGroup = lineUp.some((group) => group.length % 2 === 1);
-  const plays: Pick<PresetOptions, "legs" | "matchesPerTeam">[] = [
-    { legs: 2, matchesPerTeam: null },
-    { legs: 1, matchesPerTeam: null },
-    ...[...perTeamChoices].reverse().map((count) => ({ legs: 1, matchesPerTeam: count })),
-  ];
-  const formatWith = (play: Pick<PresetOptions, "legs" | "matchesPerTeam">) => buildFormat(presetId, { ...options, ...play }, lineUp);
-  // Under a limit, the most matches that fit; otherwise the organiser's
-  // choice, a set count that no longer fits the line-up dropping to the
-  // nearest one below.
-  const limited = !locked && roundRobinFirst && maxTotal !== null;
-  const underLimit = limited ? plays.find((play) => formatMatchCount(formatWith(play)) <= maxTotal) : undefined;
-  const play = limited
-    ? (underLimit ?? plays[plays.length - 1])
-    : locked
-      ? { legs: options.legs, matchesPerTeam: options.matchesPerTeam }
-      : {
-          legs: options.legs,
-          matchesPerTeam:
-            options.matchesPerTeam === null ? null : ([...perTeamChoices].reverse().find((count) => count <= options.matchesPerTeam!) ?? null),
-        };
-  const format = formatWith(play);
+  // Everyone meets everyone `legs` times (up to MAX_LEGS), or each team a
+  // set count that, if it no longer fits the line-up, drops to the nearest
+  // one below.
+  const play = locked
+    ? { legs: options.legs, matchesPerTeam: options.matchesPerTeam }
+    : {
+        legs: options.legs,
+        matchesPerTeam:
+          options.matchesPerTeam === null ? null : ([...perTeamChoices].reverse().find((count) => count <= options.matchesPerTeam!) ?? null),
+      };
+  const format = buildFormat(presetId, { ...options, ...play }, lineUp);
   const totalMatches = formatMatchCount(format);
-  const openingMatches = format.phases[0].groups.reduce((sum, group) => sum + expectedMatches(format.phases[0], group), 0);
-  const limitError =
-    limited && !underLimit ? `Even the fewest matches this format allows come to ${totalMatches}, over the limit of ${maxTotal}.` : null;
 
   function choosePlay(next: Pick<PresetOptions, "legs" | "matchesPerTeam">) {
-    setMaxTotal(null);
     setOptions({ ...options, ...next });
   }
 
-  // "7 matches each", or a full round's count (a range when groups differ).
-  const perTeamLabel = (() => {
-    if (format.phases[0].kind !== "round-robin") return null;
-    if (play.matchesPerTeam) return `${play.matchesPerTeam} matches each`;
-    const counts = [...new Set(lineUp.map((group) => (group.length - 1) * play.legs))].sort((a, b) => a - b);
-    return `${counts.join(" or ")} matches each`;
-  })();
   // Days kept free for the later rounds follow the format until the
   // organiser sets them.
   const laterDays = laterRoundDays(format, 0);
@@ -380,7 +399,7 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
   }
 
   return (
-    <div className="cricket-page cricket-format-page">
+    <div className="cricket-page cricket-format-page has-action-bar">
       <PageHeader title="Tournament Format" subtitle={tournament.name} back={backTo} backLabel="Back to points table" />
 
       {locked && (
@@ -389,149 +408,128 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
         </div>
       )}
 
-      <ListCard title="1. Format" subtitle={`${teamCount} teams`}>
-        <div className="cricket-preset-grid" role="radiogroup" aria-label="Format">
-          {presetChoices.map((p) => {
-            const unfit = p.unfit(teamCount);
-            return (
-              <button
-                key={p.id}
-                type="button"
-                role="radio"
-                aria-checked={presetId === p.id}
-                disabled={unfit !== null}
-                className={`cricket-preset ${presetId === p.id ? "active" : ""}`}
-                onClick={() => pickPreset(p.id)}
-              >
-                <i className={`fa-solid ${p.icon}`} aria-hidden="true"></i>
-                <strong>{p.name}</strong>
-                <small>{unfit ?? p.note}</small>
-              </button>
-            );
-          })}
-        </div>
-      </ListCard>
-
-      <ListCard title="2. Options">
-        {locked ? null : presetId === "series" ? (
-          <OptionRow
-            label="Matches in the series"
-            value={options.seriesLength}
-            options={[1, 2, 3, 4, 5, 7].map((n) => ({
-              value: n,
-              label: String(n),
+      <ListCard>
+        {/* One list of settings: what each is on the left, the choice on the
+            right; a tap opens its choices. */}
+        {/* The total, and how it adds up stage by stage. */}
+        <div className={`cricket-app-group ${locked ? "" : "is-joined"}`.trim()}>
+          <PickerRow
+            label="Format"
+            icon={preset.icon}
+            valueNote={`${totalMatches} match${totalMatches === 1 ? "" : "es"} in all`}
+            value={presetId}
+            options={presetChoices.map((p) => ({
+              value: p.id,
+              label: p.name,
+              note: p.unfit(teamCount) ?? p.note,
+              icon: p.icon,
+              disabled: p.unfit(teamCount) !== null,
             }))}
-            onChange={(n) => setOption("seriesLength", n)}
+            onChange={pickPreset}
           />
-        ) : (
-          presetId !== "knockout" && (
-            <>
-              <OptionRow
-                label={preset.usesGroups ? "In the groups, teams play" : "In the league, teams play"}
-                value={play.matchesPerTeam ? 0 : play.legs}
-                options={[
-                  { value: 1, label: "Everyone once" },
-                  { value: 2, label: "Everyone twice" },
-                  ...(perTeamChoices.length ? [{ value: 0, label: "Set number of matches" }] : []),
-                ]}
-                onChange={(n) =>
-                  choosePlay(
-                    n
-                      ? { legs: n, matchesPerTeam: null }
-                      : {
-                          legs: 1,
-                          matchesPerTeam: perTeamChoices[perTeamChoices.length - 1],
-                        },
-                  )
-                }
-              />
-              {play.matchesPerTeam && (
-                <>
-                  <OptionRow
-                    label="Matches per team"
-                    value={play.matchesPerTeam}
-                    options={perTeamChoices.map((count) => ({
-                      value: count,
-                      label: String(count),
-                    }))}
-                    onChange={(count) => choosePlay({ legs: 1, matchesPerTeam: count })}
-                  />
-                  <small className="admin-hint d-block mx-1">
-                    No team meets the same opponent twice.
-                    {oddGroup && " With an odd number of teams, only even numbers let every team play the same."}
-                  </small>
-                </>
-              )}
-            </>
-          )
-        )}
-        {preset.usesGroups && (
-          <>
-            {!locked && (
-              <OptionRow
-                label="Groups"
-                value={options.groupCount}
-                options={groupCounts.map((g) => ({
-                  value: g,
-                  label: `${g} groups`,
-                }))}
-                onChange={(g) => setOption("groupCount", g)}
-              />
-            )}
-            {(!locked || qualifyChoices.length > 1) && (
-              <OptionRow
-                label="Go through from each group"
-                value={options.qualify}
-                options={qualifyChoices.map((q) => ({
-                  value: q,
-                  label: `Top ${q}`,
-                }))}
-                onChange={(q) => setOption("qualify", q)}
-              />
-            )}
-          </>
-        )}
-        {hasSemis && (!locked || thirdPlaceChoices.length > 1) && (
-          <OptionRow
-            label="3rd place play-off"
-            value={options.thirdPlace}
-            options={thirdPlaceChoices.map((v) => ({
-              value: v,
-              label: v ? "Yes" : "No",
-            }))}
-            onChange={(v) => setOption("thirdPlace", v)}
-          />
-        )}
-        {roundRobinFirst && !locked && (
-          <div className="cricket-app-group mt-3">
-            <label className="cricket-app-row">
+          {!locked && presetId === "series" && (
+            <PickerRow
+              label="Matches in the series"
+              icon="fa-hashtag"
+              value={options.seriesLength}
+              options={[1, 2, 3, 4, 5, 7].map((n) => ({ value: n, label: String(n) }))}
+              onChange={(n) => setOption("seriesLength", n)}
+            />
+          )}
+          {!locked && roundRobinFirst && perTeamChoices.length > 0 && (
+            <PickerRow
+              label={preset.usesGroups ? "In the groups" : "In the league"}
+              icon="fa-repeat"
+              value={play.matchesPerTeam ? 0 : 1}
+              options={[
+                { value: 1, label: "Play everyone", note: "Every team plays every other team, as many times as you choose" },
+                { value: 0, label: "Set number of matches", note: "Each team plays a fixed number of matches, never the same opponent twice" },
+              ]}
+              onChange={(n) =>
+                choosePlay(n ? { legs: options.legs, matchesPerTeam: null } : { legs: 1, matchesPerTeam: perTeamChoices[perTeamChoices.length - 1] })
+              }
+            />
+          )}
+          {!locked && roundRobinFirst && !play.matchesPerTeam && (
+            <div className="cricket-app-row">
               <span className="cricket-app-row-label">
-                <i className="fa-solid fa-gauge-high" aria-hidden="true"></i> Most matches in all
+                <i className="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Times teams play each other
               </span>
-              <input
-                type="number"
-                min={1}
-                max={300}
-                placeholder="No limit"
-                value={maxTotal ?? ""}
-                onChange={(e) => setMaxTotal(e.target.value ? Math.min(300, Math.max(1, Math.floor(Number(e.target.value)) || 1)) : null)}
-              />
-            </label>
+              <span className="cricket-app-stepper">
+                <button
+                  type="button"
+                  aria-label="Fewer times"
+                  disabled={play.legs <= 1}
+                  onClick={() => choosePlay({ legs: play.legs - 1, matchesPerTeam: null })}
+                >
+                  <i className="fa-solid fa-minus" aria-hidden="true"></i>
+                </button>
+                <input type="number" aria-label="Times teams play each other" value={play.legs} readOnly />
+                <button
+                  type="button"
+                  aria-label="More times"
+                  disabled={play.legs >= MAX_LEGS}
+                  onClick={() => choosePlay({ legs: play.legs + 1, matchesPerTeam: null })}
+                >
+                  <i className="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+              </span>
+            </div>
+          )}
+          {!locked && roundRobinFirst && play.matchesPerTeam && (
+            <PickerRow
+              label="Matches per team"
+              icon="fa-list-ol"
+              value={play.matchesPerTeam}
+              options={perTeamChoices.map((count) => ({ value: count, label: String(count) }))}
+              onChange={(count) => choosePlay({ legs: 1, matchesPerTeam: count })}
+            />
+          )}
+          {preset.usesGroups && !locked && (
+            <PickerRow
+              label="Groups"
+              icon="fa-layer-group"
+              value={options.groupCount}
+              options={groupCounts.map((g) => ({ value: g, label: `${g} groups` }))}
+              onChange={(g) => setOption("groupCount", g)}
+            />
+          )}
+          {preset.usesGroups && (!locked || qualifyChoices.length > 1) && (
+            <PickerRow
+              label="Go through from each group"
+              icon="fa-arrow-right-to-bracket"
+              value={options.qualify}
+              options={qualifyChoices.map((q) => ({ value: q, label: `Top ${q}` }))}
+              onChange={(q) => setOption("qualify", q)}
+            />
+          )}
+          {hasSemis && (!locked || thirdPlaceChoices.length > 1) && (
+            <PickerRow
+              label="3rd place play-off"
+              icon="fa-medal"
+              value={options.thirdPlace}
+              options={thirdPlaceChoices.map((v) => ({ value: v, label: v ? "Yes" : "No" }))}
+              onChange={(v) => setOption("thirdPlace", v)}
+            />
+          )}
+        </div>
+        {!locked && (
+          <div className="cricket-format-schedule">
+            <ScheduleFields value={schedule} onChange={changeSchedule} plan={plan} laterRounds={format.phases.length > 1} />
           </div>
         )}
-        <p className="admin-hint mt-2 mb-0 mx-1">
-          {perTeamLabel && `${format.phases[0].name}: ${perTeamLabel}, ${openingMatches} matches. `}
-          <strong>{totalMatches} matches in all</strong>
-          {totalMatches > openingMatches && ` including ${totalMatches - openingMatches} in the later rounds`}
-          {limited && underLimit && ` — the most that fit under ${maxTotal}`}.
-        </p>
-        {limitError && <div className="admin-banner admin-banner-error mt-2">{limitError}</div>}
+        {play.matchesPerTeam && (
+          <p className="admin-hint mt-2 mb-0 mx-1">
+            No team meets the same opponent twice.
+            {oddGroup && " With an odd number of teams, only even numbers let every team play the same."}
+          </p>
+        )}
         {lockError && <div className="admin-banner admin-banner-error mt-2">{lockError}</div>}
       </ListCard>
 
       {preset.usesGroups && !locked && (
         <ListCard
-          title="3. Groups"
+          title="Groups"
           action={
             <Button variant="outline" onClick={() => setLineUp(snakeGroups(shuffled(teamIndexes), options.groupCount))}>
               <i className="fa-solid fa-shuffle" aria-hidden="true"></i> Shuffle
@@ -568,7 +566,7 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
 
       {presetId === "knockout" && !locked && (
         <ListCard
-          title="3. Draw"
+          title="Draw"
           subtitle={
             Number.isInteger(Math.log2(teamCount))
               ? "Seed 1 and seed 2 can only meet in the final"
@@ -604,15 +602,6 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
               </li>
             ))}
           </ol>
-        </ListCard>
-      )}
-
-      {!locked && (
-        <ListCard
-          title={`${preset.usesGroups || presetId === "knockout" ? 4 : 3}. Schedule`}
-          subtitle="For the opening phase; later rounds are scheduled once their teams are known"
-        >
-          <ScheduleFields value={schedule} onChange={changeSchedule} plan={plan} laterRounds={format.phases.length > 1} />
         </ListCard>
       )}
 
@@ -656,7 +645,7 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
               </span>
             </header>
             <ol className="cricket-fixture-preview">
-              {fixtures.map((fixture, i) => (
+              {(allFixtures ? fixtures : fixtures.slice(0, FIXTURES_SHOWN)).map((fixture, i) => (
                 <li key={i}>
                   <span className="cricket-fixture-no">Match {i + 1}</span>
                   <span className="cricket-fixture-when">{fixtureDate(fixture.scheduledAt)}</span>
@@ -667,19 +656,39 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
                 </li>
               ))}
             </ol>
+            {fixtures.length > FIXTURES_SHOWN && (
+              <button type="button" className="cricket-fixture-more" onClick={() => setAllFixtures(!allFixtures)}>
+                {allFixtures ? "Show fewer" : `Show all ${fixtures.length}`}
+                <i className={`fa-solid fa-chevron-${allFixtures ? "up" : "down"}`} aria-hidden="true"></i>
+              </button>
+            )}
           </section>
         )}
       </ListCard>
 
-      <div className="cricket-format-actions">
-        {tournament.format && (
+      {tournament.format && (
+        <div className="cricket-format-actions">
           <Button variant="danger-text" disabled={clearFormat.isPending} onClick={remove}>
             Remove format
           </Button>
-        )}
+        </div>
+      )}
+
+      {/* Always in reach: the total and Save, without scrolling to the end. */}
+      <div className="cricket-action-bar cricket-format-bar">
+        <span className="cricket-format-bar-total">
+          <span>
+            <strong>{totalMatches}</strong> match{totalMatches === 1 ? "" : "es"}
+          </span>
+          <small>
+            {!locked && fixtures.length && fixtures.length < totalMatches
+              ? `${fixtures.length} now · ${totalMatches - fixtures.length} later`
+              : "in all"}
+          </small>
+        </span>
         <Button
           variant="primary"
-          disabled={Boolean(lineUpError || limitError || lockError || (!locked && plan.problem)) || setFormat.isPending}
+          disabled={Boolean(lineUpError || lockError || (!locked && plan.problem)) || setFormat.isPending}
           onClick={save}
         >
           <i className="fa-solid fa-check" aria-hidden="true"></i>{" "}

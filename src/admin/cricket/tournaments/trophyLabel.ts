@@ -99,7 +99,7 @@ function drawBrand(ctx: Ctx, mark: HTMLImageElement | null, cx: number, cy: numb
 // tournament's logo and name and the award lead; the winner comes smaller.
 function stackHeights(label: TrophyLabel, picture: boolean, u: number) {
   const logoR = 150 * u;
-  const heroR = 105 * u;
+  const heroR = 140 * u;
   return {
     logoR,
     heroR,
@@ -131,7 +131,7 @@ function drawRect(
   const f = Math.min(w, h) / 1500;
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
   const natural = sum(stackHeights(label, withPicture, 1).heights);
-  const u = Math.min((h * (withPicture ? 0.8 : 0.72)) / natural, (w / 1080) * 1.5);
+  const u = Math.min((h * (withPicture ? 0.84 : 0.72)) / natural, (w / 1080) * 1.5);
   const { logoR, heroR, heights } = stackHeights(label, withPicture, u);
   const stackPx = sum(heights);
   let y = (h - stackPx) / 2;

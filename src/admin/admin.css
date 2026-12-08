@@ -1440,3 +1440,15 @@ body.admin-page {
   padding: 4px 12px;
   font-size: var(--fs-sm);
 }
+
+/* Number fields: no up / down arrows; type the number (steppers have
+   their own − and + buttons). */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

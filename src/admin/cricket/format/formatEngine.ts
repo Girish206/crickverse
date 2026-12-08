@@ -590,6 +590,9 @@ export interface ScheduleOptions {
   reserveDays: number;
   // Without an end date: start times a day.
   perDay: number;
+  // Without an end date: start times on each weekday (index 0 = Sunday),
+  // when they differ from day to day; null = perDay every playing day.
+  dayCounts: number[] | null;
   // "HH:MM", the day's first match.
   time: string;
   // From one start time to the next.
@@ -661,13 +664,146 @@ export interface SchedulePlan {
   problem: string | null;
 }
 
+// ===== Even start times =====
+// Reorders a league's matches over start times already laid out on days so
+// that, as far as they allow, each team plays as often in each kind of
+// start time (Saturday's match, Sunday's 1st, Sunday's 2nd...) as the
+// others, keeps pace with its group from day to day, and doesn't play
+// twice in a day — or back to back — when that can be helped. Starts from
+// the even-gaps order and keeps swaps that make it better.
+
+const balanceCache = new Map<string, Fixture[]>();
+
+function balanceStartTimes(fixtures: Fixture[], at: { day: number; kind: string }[]): Fixture[] {
+  const key = fixtures.map((f) => `${f.teamAIndex}-${f.teamBIndex}`).join(",") + "|" + at.map((spot) => `${spot.day}/${spot.kind}`).join(",");
+  const cached = balanceCache.get(key);
+  if (cached) return cached;
+
+  const n = fixtures.length;
+  const teams = [...new Set(fixtures.flatMap((f) => [f.teamAIndex, f.teamBIndex]))];
+  const teamAt = new Map(teams.map((team, i) => [team, i]));
+  const kinds = [...new Set(at.map((spot) => spot.kind))];
+  const kindOf = at.map((spot) => kinds.indexOf(spot.kind));
+  const days = Math.max(...at.map((spot) => spot.day)) + 1;
+  const groupOf = new Map<number, string>();
+  for (const f of fixtures) {
+    groupOf.set(f.teamAIndex, f.group ?? "");
+    groupOf.set(f.teamBIndex, f.group ?? "");
+  }
+  const groups = [...new Set(groupOf.values())].map((name) => teams.filter((team) => groupOf.get(team) === name).map((team) => teamAt.get(team)!));
+  const matchesOf = new Array<number>(teams.length).fill(0);
+  for (const f of fixtures) {
+    matchesOf[teamAt.get(f.teamAIndex)!] += 1;
+    matchesOf[teamAt.get(f.teamBIndex)!] += 1;
+  }
+  const kindSize = kinds.map((_, k) => kindOf.filter((kind) => kind === k).length);
+  // Where each team would be in each kind of start time, shared out evenly.
+  const fair = teams.map((_, t) => kinds.map((_, k) => (matchesOf[t] * kindSize[k]) / n));
+  const lastSlotOfDay = new Array<number>(days).fill(0);
+  at.forEach((spot, slot) => (lastSlotOfDay[spot.day] = slot));
+  // Each day's start times (a run of slots), and the days of each size.
+  const dayRange = Array.from({ length: days }, () => ({ first: 0, size: 0 }));
+  at.forEach((spot, slot) => {
+    if (dayRange[spot.day].size === 0) dayRange[spot.day].first = slot;
+    dayRange[spot.day].size += 1;
+  });
+  const sameSize = new Map<number, number[]>();
+  dayRange.forEach(({ size }, day) => sameSize.set(size, [...(sameSize.get(size) ?? []), day]));
+
+  const sides = (order: number[]) => order.map((index) => [teamAt.get(fixtures[index].teamAIndex)!, teamAt.get(fixtures[index].teamBIndex)!]);
+  function cost(order: number[]) {
+    const pairs = sides(order);
+    const inKind = teams.map(() => new Array<number>(kinds.length).fill(0));
+    const onDay = teams.map(() => new Array<number>(days).fill(0));
+    const played = new Array<number>(teams.length).fill(0);
+    let backToBack = 0;
+    let pace = 0;
+    pairs.forEach(([a, b], slot) => {
+      for (const t of [a, b]) {
+        inKind[t][kindOf[slot]] += 1;
+        onDay[t][at[slot].day] += 1;
+        played[t] += 1;
+      }
+      if (slot > 0 && at[slot - 1].day === at[slot].day && pairs[slot - 1].some((t) => t === a || t === b)) backToBack += 1;
+      // At the end of each day, how far apart each group's teams are.
+      if (slot === lastSlotOfDay[at[slot].day]) {
+        for (const group of groups) {
+          const counts = group.map((t) => played[t]);
+          pace += Math.max(0, Math.max(...counts) - Math.min(...counts) - 1) ** 2;
+        }
+      }
+    });
+    let spread = 0;
+    let doubles = 0;
+    inKind.forEach((counts, t) => counts.forEach((count, k) => (spread += (count - fair[t][k]) ** 2)));
+    onDay.forEach((counts) => counts.forEach((count) => (doubles += Math.max(0, count - 1))));
+    // Playing twice in a day or back to back matters most, then keeping
+    // pace, then the even share.
+    return doubles * 50 + backToBack * 20 + pace * 10 + spread;
+  }
+
+  // Swaps that keep it as good or better, from the even-gaps order and a
+  // few shuffles of it (more for a short league, where it's cheap); the
+  // best wins.
+  const random = seeded(Array.from(key).reduce((hash, ch) => (Math.imul(hash, 31) + ch.charCodeAt(0)) | 0, 11));
+  const tries = Math.min(5000, 60 * n);
+  const starts = n <= 30 ? 6 : n <= 60 ? 3 : 1;
+  let order = fixtures.map((_, i) => i);
+  let best = cost(order);
+  for (let start = 0; start < starts && best > 0; start += 1) {
+    const trial = fixtures.map((_, i) => i);
+    if (start > 0) {
+      for (let i = n - 1; i > 0; i -= 1) {
+        const j = Math.floor(random() * (i + 1));
+        [trial[i], trial[j]] = [trial[j], trial[i]];
+      }
+    }
+    let score = cost(trial);
+    for (let attempt = 0; attempt < tries && score > 0; attempt += 1) {
+      // Swap two matches on the same day (their places in it), two whole
+      // days of the same size (which weekday they fall on), or any two.
+      const pick = random();
+      const i = Math.floor(random() * n);
+      let pairs: [number, number][];
+      if (pick < 0.5) {
+        const { first, size } = dayRange[at[i].day];
+        const j = first + Math.floor(random() * size);
+        pairs = [[i, j]];
+      } else if (pick < 0.75) {
+        const from = dayRange[at[i].day];
+        const same = sameSize.get(from.size)!;
+        const to = dayRange[same[Math.floor(random() * same.length)]];
+        pairs = Array.from({ length: from.size }, (_, k) => [from.first + k, to.first + k]);
+      } else {
+        pairs = [[i, Math.floor(random() * n)]];
+      }
+      pairs = pairs.filter(([x, y]) => x !== y);
+      if (pairs.length === 0) continue;
+      for (const [x, y] of pairs) [trial[x], trial[y]] = [trial[y], trial[x]];
+      const next = cost(trial);
+      if (next <= score) score = next;
+      else for (const [x, y] of [...pairs].reverse()) [trial[x], trial[y]] = [trial[y], trial[x]];
+    }
+    if (score < best) {
+      best = score;
+      order = trial;
+    }
+  }
+  const result = order.map((index) => fixtures[index]);
+  if (balanceCache.size > 50) balanceCache.clear();
+  balanceCache.set(key, result);
+  return result;
+}
+
 // Gives each fixture a date, time and ground. All on one day; or spread
 // evenly over the chosen weekdays up to the end date (less the days kept
 // free for later rounds); or, with no end date, perDay start times each
 // playing day until done. Each start time takes up to `pitches` matches.
-export function planSchedule(fixtures: Fixture[], options: ScheduleOptions): SchedulePlan {
+export function planSchedule(given: Fixture[], options: ScheduleOptions): SchedulePlan {
+  let fixtures = given;
   const pitches = Math.max(1, options.pitches);
-  const { slotOf, pitchOf, slots } = startTimes(fixtures, pitches);
+  let { slotOf, pitchOf } = startTimes(fixtures, pitches);
+  const { slots } = startTimes(fixtures, pitches);
   const ground = options.venue.trim();
   const withTime = (fixture: Fixture, i: number, at: Date | null): CricketFixtureInput => ({
     ...fixture,
@@ -700,9 +836,29 @@ export function planSchedule(fixtures: Fixture[], options: ScheduleOptions): Sch
     // Evenly: start time s of S goes on day floor(s × days / S).
     dayOfSlot = (slot) => Math.floor((slot * dates.length) / slots);
   } else {
-    const perDay = Math.max(1, options.perDay);
-    dates = playingDates(start, options.days, null, Math.ceil(slots / perDay));
-    dayOfSlot = (slot) => Math.floor(slot / perDay);
+    // So many a day (or each weekday its own number) until done.
+    const own = options.days.length > 1 ? options.dayCounts : null;
+    const countOn = (date: Date) => Math.max(1, own?.[date.getDay()] ?? options.perDay);
+    const candidates = playingDates(start, options.days, null, slots);
+    const dayOf: number[] = [];
+    for (let day = 0; dayOf.length < slots; day += 1) {
+      for (let k = 0; k < countOn(candidates[day]) && dayOf.length < slots; k += 1) dayOf.push(day);
+    }
+    dates = candidates.slice(0, dayOf[slots - 1] + 1);
+    dayOfSlot = (slot) => dayOf[slot];
+  }
+
+  // Who plays when: each team shared out evenly over the kinds of start
+  // time (the weekday and the match of the day it is), with one match to
+  // a start time; a bracket's or series' matches keep their order.
+  if (pitches === 1 && fixtures.length > 2 && fixtures.every((fixture) => fixture.slot === null)) {
+    const at = Array.from({ length: slots }, (_, slot) => ({ day: dayOfSlot(slot), kind: "" }));
+    at.forEach((spot, slot) => {
+      const nth = slot === 0 || at[slot - 1].day !== spot.day ? 0 : Number(at[slot - 1].kind.split(":")[1]) + 1;
+      spot.kind = `${dates[spot.day].getDay()}:${nth}`;
+    });
+    fixtures = balanceStartTimes(fixtures, at);
+    ({ slotOf, pitchOf } = startTimes(fixtures, pitches));
   }
 
   const firstSlotOfDay = new Map<number, number>();

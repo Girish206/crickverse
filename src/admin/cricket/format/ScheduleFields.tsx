@@ -7,6 +7,7 @@ const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 const WEEKENDS = [0, 6];
 const WEEKDAYS = [1, 2, 3, 4, 5];
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const FULL_DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 // Monday first, as a week reads.
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -51,6 +52,7 @@ export const prefsOf = (options: ScheduleOptions): CricketSchedulePrefs => ({
   oneDay: options.oneDay,
   days: options.days,
   perDay: options.perDay,
+  dayCounts: options.dayCounts,
   time: options.time,
   minutesBetween: options.minutesBetween,
   pitches: options.pitches,
@@ -73,6 +75,7 @@ export function defaultSchedule(tournament: CricketTournament, matches: CricketM
     days: prefs?.days ?? ALL_DAYS,
     reserveDays,
     perDay: prefs?.perDay ?? 1,
+    dayCounts: prefs?.dayCounts ?? null,
     time: prefs?.time ?? "09:00",
     minutesBetween: prefs?.minutesBetween ?? matchMinutes(tournament.overs),
     pitches: prefs?.pitches ?? 1,
@@ -121,6 +124,15 @@ export function ScheduleFields({
     set(key, Math.min(max, Math.max(min, Number(raw) || min)));
   const oneDay = value.oneDay;
   const fitted = !oneDay && Boolean(value.endDate);
+  // The chosen days in week order, and their own match counts if set.
+  const playingDays = WEEK_ORDER.filter((day) => value.days.includes(day));
+  const perWeekday = !oneDay && !fitted && value.dayCounts !== null && playingDays.length > 1;
+  const countOn = (day: number) => value.dayCounts?.[day] ?? value.perDay;
+  const setDayCount = (day: number, next: number) =>
+    set(
+      "dayCounts",
+      ALL_DAYS.map((d) => (d === day ? next : countOn(d))),
+    );
 
   function pickMode(next: PlayMode) {
     setCustom(next === "custom");
@@ -223,13 +235,40 @@ export function ScheduleFields({
             <input type="number" min={0} max={60} value={value.reserveDays} onChange={(e) => count("reserveDays", e.target.value, 0, 60)} />
           </label>
         )}
-        {!oneDay && !fitted && (
+        {!oneDay && !fitted && !perWeekday && (
           <label className="cricket-app-row">
             <span className="cricket-app-row-label">
               <i className="fa-solid fa-layer-group" aria-hidden="true"></i> {value.pitches > 1 ? "Start times a day" : "Matches a day"}
             </span>
             <input type="number" min={1} max={12} value={value.perDay} onChange={(e) => count("perDay", e.target.value, 1, 12)} />
           </label>
+        )}
+        {/* Each playing day its own number: 1 on Saturday, 2 on Sunday. */}
+        {perWeekday &&
+          playingDays.map((day) => (
+            <div key={day} className="cricket-app-row">
+              <span className="cricket-app-row-label">
+                <i className="fa-solid fa-layer-group" aria-hidden="true"></i> {value.pitches > 1 ? "Start times" : "Matches"} on {FULL_DAY_NAMES[day]}
+              </span>
+              <span className="cricket-app-stepper">
+                <button type="button" aria-label={`Fewer on ${FULL_DAY_NAMES[day]}`} disabled={countOn(day) <= 1} onClick={() => setDayCount(day, countOn(day) - 1)}>
+                  <i className="fa-solid fa-minus" aria-hidden="true"></i>
+                </button>
+                <input type="number" aria-label={`Matches on ${FULL_DAY_NAMES[day]}`} value={countOn(day)} readOnly />
+                <button type="button" aria-label={`More on ${FULL_DAY_NAMES[day]}`} disabled={countOn(day) >= 12} onClick={() => setDayCount(day, countOn(day) + 1)}>
+                  <i className="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+              </span>
+            </div>
+          ))}
+        {!oneDay && !fitted && playingDays.length > 1 && (
+          <button
+            type="button"
+            className="cricket-app-row cricket-day-counts-toggle"
+            onClick={() => set("dayCounts", perWeekday ? null : ALL_DAYS.map(() => value.perDay))}
+          >
+            {perWeekday ? "Same number every day" : "A different number each day"}
+          </button>
         )}
         <label className="cricket-app-row">
           <span className="cricket-app-row-label">
@@ -268,7 +307,10 @@ export function ScheduleFields({
           ? "Every match on the day, one after another."
           : fitted
             ? `Spread evenly over the ${daysText(value.days)} up to the end date${laterRounds && value.reserveDays ? `, keeping the last ${value.reserveDays} playing day${value.reserveDays === 1 ? "" : "s"} free for later rounds` : ""}.`
-            : `End date not fixed — ${value.perDay} a day on ${daysText(value.days)} until every match has a date.`}
+            : perWeekday
+              ? `End date not fixed — ${playingDays.map((day) => `${countOn(day)} on ${DAY_NAMES[day]}`).join(", ")} until every match has a date.`
+              : `End date not fixed — ${value.perDay} a day on ${daysText(value.days)} until every match has a date.`}
+        {value.pitches === 1 && " Teams take turns at each day and each match of the day, as evenly as the fixtures allow."}
         {value.pitches > 1 && " Matches at the same time go on Pitch 1, Pitch 2… of the ground."}
       </small>
       {plan && plan.fixtures.length > 0 && (

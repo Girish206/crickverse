@@ -307,6 +307,9 @@ export interface CricketSchedulePrefs {
   days: number[];
   // Matches a day when the end date isn't fixed.
   perDay: number;
+  // Or each weekday its own number (index 0 = Sunday); missing / null =
+  // perDay every playing day.
+  dayCounts?: number[] | null;
   // "HH:MM", the day's first match.
   time: string;
   minutesBetween: number;

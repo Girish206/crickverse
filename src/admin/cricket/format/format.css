@@ -734,45 +734,88 @@ button.cricket-bracket-card:focus-visible {
 }
 
 /* Format builder. */
-.cricket-preset-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
+/* Groups: two columns of teams when there's room. */
+@media (min-width: 720px) {
+  .cricket-group-assign {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+  .cricket-group-assign > li + li {
+    border-top: 0;
+  }
+  .cricket-group-assign > li:nth-child(n + 3) {
+    border-top: 1px solid var(--border-color);
+  }
 }
-.cricket-preset {
+/* A picker row's choice with a line under it ("League + final" over
+   "4 matches in all"). */
+.cricket-app-row-value.has-note {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--theme-text-dark);
-  text-align: left;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  align-items: flex-end;
+  line-height: 1.25;
 }
-.cricket-preset > i {
-  margin-bottom: 4px;
-  color: var(--primary);
-  font-size: 1.2rem;
-}
-.cricket-preset > small {
+.cricket-app-row-value.has-note > small {
   color: var(--muted-color);
   font-size: var(--fs-2xs);
-  line-height: 1.35;
+  font-weight: 500;
 }
-.cricket-preset:hover:not(:disabled) {
-  border-color: rgba(var(--primary-rgb), 0.45);
+/* The schedule opens straight under its row, as one list with it. */
+.cricket-app-group.is-joined {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
-.cricket-preset.active {
-  border-color: var(--primary);
-  background: rgba(var(--primary-rgb), 0.07);
-  box-shadow: inset 0 0 0 1px var(--primary);
+.cricket-format-schedule > .cricket-app-form > .cricket-app-group:first-child {
+  margin-top: 0;
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
-.cricket-preset:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.cricket-fixture-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--primary);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+/* The bottom bar: the total on the left, Save on the right. */
+.cricket-action-bar.cricket-format-bar {
+  justify-content: space-between;
+}
+.cricket-format-bar-total {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.1;
+  color: var(--muted-color);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.cricket-format-bar-total > span {
+  color: var(--theme-text-dark);
+  font-weight: 600;
+}
+.cricket-format-bar-total strong {
+  font-size: var(--fs-lg, 1.15rem);
+  font-weight: 800;
+}
+.cricket-format-bar-total > small {
+  font-size: 0.7rem;
+}
+@media (max-width: 900px) {
+  .cricket-action-bar.cricket-format-bar > * {
+    flex: none;
+  }
 }
 .cricket-group-assign,
 .cricket-draw-list,
@@ -921,4 +964,13 @@ button.cricket-bracket-card:focus-visible {
   .cricket-next-rounds > button {
     width: 100%;
   }
+}
+
+/* "A different number each day" / "Same number every day" under the
+   matches-a-day rows (ScheduleFields). */
+.cricket-app-row.cricket-day-counts-toggle {
+  justify-content: center;
+  color: var(--primary);
+  font-size: var(--fs-xs);
+  font-weight: 700;
 }
