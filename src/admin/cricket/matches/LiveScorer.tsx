@@ -181,9 +181,6 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
       );
     }
   };
-  const openStylePrompt = (playerId: number, name: string, type: "batting" | "bowling") => {
-    setPromptStyleQueue([{ playerId, name, type }]);
-  };
   const dismissPromptStyle = () => {
     setPromptStyleQueue((prev) => prev.slice(1));
   };
@@ -925,22 +922,6 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
                       {roles.length > 0 && (
                         <CreaseRoleBadges roles={roles} />
                       )}
-                      {playerId !== null && (() => {
-                        const p = allPlayers?.find((item) => item.id === playerId);
-                        const s = battingStyleOf(p?.battingStyle);
-                        return (
-                          <span
-                            className={`cricket-player-style-tag${s ? "" : " is-unset"}`}
-                            title={s ? `${s.label} (Tap to change)` : "Set batting style"}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openStylePrompt(playerId, nameOf(playerId), "batting");
-                            }}
-                          >
-                            {s ? s.short : "+ Bat"}
-                          </span>
-                        );
-                      })()}
                     </span>
                     <span className="cricket-crease-meta-line">
                       <span>Dots {dots}</span>
@@ -954,7 +935,7 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
                   </span>
                   <span className="cricket-crease-figs-col">
                     <strong className="cricket-crease-runs">{runs}</strong>
-                    <span className="cricket-crease-balls">({balls}b)</span>
+                    <span className="cricket-crease-balls">({balls})</span>
                   </span>
                 </button>
               );
@@ -1035,22 +1016,6 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
                   return roles.length > 0 ? (
                     <CreaseRoleBadges roles={roles} />
                   ) : null;
-                })()}
-                {innings.bowlerId !== null && (() => {
-                  const p = allPlayers?.find((item) => item.id === innings.bowlerId);
-                  const s = bowlingStyleOf(p?.bowlingStyle);
-                  return (
-                    <span
-                      className={`cricket-player-style-tag${s ? "" : " is-unset"}`}
-                      title={s ? `${s.label} (Tap to change)` : "Set bowling style"}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openStylePrompt(innings.bowlerId!, nameOf(innings.bowlerId!), "bowling");
-                      }}
-                    >
-                      {s ? s.short : "+ Style"}
-                    </span>
-                  );
                 })()}
               </span>
               <span className="cricket-crease-meta-line">
