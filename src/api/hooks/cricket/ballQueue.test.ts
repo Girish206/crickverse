@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { CricketBall, CricketMatch } from "../../types";
 import type { CricketBallInput } from "./useCricketMatches";
-import { canQueueBowler, isSaved, whyNotQueued, withQueued, type QueuedItem } from "./ballQueue";
+import { canQueueBatters, canQueueBowler, isSaved, whyNotQueued, withQueued, type QueuedItem } from "./ballQueue";
 
 // Balls scored offline are shown by playing them onto the server's copy of
 // the match. These check that it plays them out as the API's addBall does,
@@ -108,11 +108,34 @@ describe("playing waiting balls onto the match", () => {
 
   it("stops at one it can't play out, and says so", () => {
     const m = match();
-    const items = scored(m, { runs: 1 }, { wicketType: "bowled", dismissedId: 2 });
+    const items = scored(m, { runs: 1 }, { wicketType: "retired-hurt", dismissedId: 2 });
     const { match: shown, waiting, blocked } = withQueued(m, items);
     assert.equal(blocked, true);
     assert.equal(waiting, 2);
     assert.equal(shown!.innings[0].balls.length, 1);
+  });
+
+  it("plays out a wicket and the new batter, then carries on", () => {
+    const m = match();
+    const items: QueuedItem[] = [
+      { kind: "ball", ball: input({ wicketType: "caught", dismissedId: 1, fielderId: 11 }), inningsIndex: 0, expectedBalls: 0 },
+      { kind: "batters", strikerId: 3, inningsIndex: 0, expectedBalls: 1 },
+      { kind: "ball", ball: input({ runs: 4 }), inningsIndex: 0, expectedBalls: 1 },
+    ];
+    const { match: shown, blocked } = withQueued(m, items);
+    assert.equal(blocked, false);
+    const innings = shown!.innings[0];
+    assert.equal(innings.balls[0].dismissedId, 1);
+    assert.deepEqual([innings.balls[1].batterId, innings.balls[1].runs], [3, 4]);
+    assert.equal(innings.strikerId, 3);
+  });
+
+  it("leaves the run-out end empty, the other batter at the other end", () => {
+    // Batter 2 run out at the striker's end after crossing: 1 is at the far end.
+    const m = match();
+    const shown = withQueued(m, scored(m, { runs: 1, wicketType: "run-out", dismissedId: 2, outEnd: "striker" })).match!;
+    assert.equal(shown.innings[0].strikerId, null);
+    assert.equal(shown.innings[0].nonStrikerId, 1);
   });
 
   it("skips what the server already has", () => {
@@ -128,11 +151,36 @@ describe("playing waiting balls onto the match", () => {
 });
 
 describe("what can wait for the connection", () => {
-  it("refuses wickets, penalties and events between balls", () => {
+  it("takes the usual wickets, but not rarer ones, penalties or events between balls", () => {
     const m = match();
-    assert.ok(whyNotQueued(m, input({ wicketType: "caught", dismissedId: 1, fielderId: 10 })));
+    assert.equal(whyNotQueued(m, input({ wicketType: "caught", dismissedId: 1, fielderId: 10 })), null);
+    assert.equal(whyNotQueued(m, input({ wicketType: "run-out", dismissedId: 2, outEnd: "non-striker" })), null);
+    // Only the striker is bowled; a retirement goes to the server.
+    assert.ok(whyNotQueued(m, input({ wicketType: "bowled", dismissedId: 2 })));
+    assert.ok(whyNotQueued(m, input({ wicketType: "retired-hurt", dismissedId: 1 })));
     assert.ok(whyNotQueued(m, input({ extraType: "penalty", extras: 5 })));
     assert.equal(whyNotQueued(m, input({ runs: 3 })), null);
+  });
+
+  it("refuses the innings' last wicket, last man stands, and a free hit's bowled", () => {
+    // Four batters: the third wicket ends it.
+    const twoDown = [bowled(10, { wicketType: "bowled", dismissedId: 3 }), bowled(10, { wicketType: "bowled", dismissedId: 4 })];
+    assert.ok(whyNotQueued(match(twoDown), input({ wicketType: "bowled", dismissedId: 1 })));
+    assert.ok(whyNotQueued(match([], { lastManStands: true }), input({ wicketType: "bowled", dismissedId: 1 })));
+    const noBall = [bowled(10, { extraType: "no-ball", extras: 1 })];
+    assert.ok(whyNotQueued(match(noBall), input({ wicketType: "bowled", dismissedId: 1 })));
+    assert.equal(whyNotQueued(match(noBall), input({ wicketType: "run-out", dismissedId: 1, outEnd: "striker" })), null);
+  });
+
+  it("lets a new batter wait for an empty end, if they can bat", () => {
+    const out = [bowled(10, { wicketType: "bowled", dismissedId: 1 })];
+    const m = match(out, {}, { strikerId: null });
+    assert.equal(canQueueBatters(m, { strikerId: 3 }), true);
+    // Already out, already in, not in the side, or the end isn't empty.
+    assert.equal(canQueueBatters(m, { strikerId: 1 }), false);
+    assert.equal(canQueueBatters(m, { strikerId: 2 }), false);
+    assert.equal(canQueueBatters(m, { strikerId: 10 }), false);
+    assert.equal(canQueueBatters(m, { nonStrikerId: 3 }), false);
   });
 
   it("refuses the innings' last ball, but not a wide in the last over", () => {

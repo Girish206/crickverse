@@ -181,6 +181,13 @@
 }
 
 /* The scorer's "Bowling" button, above the pad. */
+/* The Bowling button and, beside it, Fielding (a dropped catch or misfield
+   on the last ball): one row above the pad. */
+.cricket-bowling-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 .cricket-bowling-btn {
   display: flex;
   align-items: center;
@@ -226,6 +233,36 @@
 .cricket-bowling-btn:disabled {
   opacity: 0.55;
 }
+.cricket-bowling-row .cricket-bowling-btn {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.cricket-fielding-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 12px);
+  background: transparent;
+  color: var(--theme-text-dark);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* On its own (end of the over, no Bowling button): it keeps the row's place
+   on the right. */
+.cricket-fielding-btn:only-child {
+  margin-left: auto;
+}
+.cricket-fielding-btn:disabled {
+  opacity: 0.55;
+}
 /* The fitted phone scorer has no height to spare (the second innings adds a
    target line up top): the button goes slim and the run buttons give back
    the rest, so nothing scrolls. */
@@ -235,11 +272,23 @@
   padding: 2px 10px;
   font-size: var(--fs-xs);
 }
+.cricket-scorer.is-fit .cricket-bowling-row {
+  flex: none;
+  margin-bottom: 0;
+}
+.cricket-scorer.is-fit .cricket-bowling-row .cricket-bowling-btn {
+  flex: 1 1 auto;
+}
+.cricket-scorer.is-fit .cricket-fielding-btn {
+  min-height: 0;
+  padding: 2px 10px;
+  font-size: var(--fs-xs);
+}
 .cricket-scorer.is-fit .cricket-bowling-btn .cv-bowler-art {
   width: 46px;
   height: 18px;
 }
-.cricket-scorer.is-fit .cricket-scorer-dock:has(.cricket-bowling-btn) .cricket-pad-main .cricket-pad-btn {
+.cricket-scorer.is-fit .cricket-scorer-dock:has(.cricket-bowling-row) .cricket-pad-main .cricket-pad-btn {
   min-height: 40px;
 }
 /* The side column's four buttons get shorter with it: icon beside the label

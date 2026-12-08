@@ -10,16 +10,20 @@ import type { CricketBallInput } from "./useCricketMatches";
 // the same rules the API scores with (addBall in the API's
 // cricket-match.service.ts).
 //
-// Only what's simple to play out here can wait: a ball with no wicket that
-// doesn't end the innings, and the next bowler at the end of an over.
-// Anything else (a wicket, a penalty, the innings' last ball, a correction)
-// needs the connection. A ball that fails to send while online can be
+// Scoring goes through here online too, so a slow connection never holds
+// the pad up: what can be played out here shows at once and is sent behind.
+// That's a ball (runs, extras, or one of the usual wickets) that doesn't end
+// the innings, the next bowler at the end of an over, and the new batter
+// after a wicket. Anything else (a penalty, a rarer dismissal, the innings'
+// last ball or wicket, a correction) needs the connection. A ball that fails to send while online can be
 // anything; it waits too, and the pad stays locked until it's sent (the
 // overlay can't play it out).
 
 export type QueuedItem =
   | { kind: "ball"; ball: CricketBallInput; inningsIndex: number; expectedBalls: number }
-  | { kind: "bowler"; bowlerId: number; inningsIndex: number; expectedBalls: number };
+  | { kind: "bowler"; bowlerId: number; inningsIndex: number; expectedBalls: number }
+  // A new batter for an empty end (after a wicket).
+  | { kind: "batters"; strikerId?: number; nonStrikerId?: number; inningsIndex: number; expectedBalls: number };
 
 // ===== Storage =====
 
@@ -72,6 +76,9 @@ function writeQueue(id: number, items: QueuedItem[]) {
 }
 
 export const enqueue = (id: number, item: QueuedItem) => writeQueue(id, [...readQueue(id), item]);
+// Ahead of everything waiting: a ball that was on its way when later ones
+// were queued behind it, and then didn't get through.
+export const enqueueFirst = (id: number, item: QueuedItem) => writeQueue(id, [item, ...readQueue(id)]);
 export const clearQueue = (id: number) => writeQueue(id, []);
 // Takes back the last thing scored (Undo while balls are waiting).
 export const popQueue = (id: number) => writeQueue(id, readQueue(id).slice(0, -1));
@@ -120,6 +127,26 @@ const runsRun = (ball: Pick<CricketBall, "runs" | "extras" | "extraType" | "shor
 
 const total = (balls: CricketBall[]) => balls.reduce((sum, ball) => sum + ball.runs + ball.extras, 0);
 
+// The dismissals played out here (the striker's, or either batter's run
+// out). Retirements, obstructing and the like go to the server.
+const SIMPLE_OUTS = ["bowled", "caught", "caught-behind", "lbw", "stumped", "hit-wicket", "run-out"];
+// Leaving without being out (as stats.ts / the API count wickets).
+const NOT_OUT_EXITS = ["retired-hurt", "retired", "absent-hurt"];
+const isWicketBall = (ball: CricketBall) => ball.wicketType !== null && !NOT_OUT_EXITS.includes(ball.wicketType);
+// Out, or absent hurt: can't bat again this innings.
+const cantBat = (ball: CricketBall) => isWicketBall(ball) || ball.wicketType === "absent-hurt";
+
+// The next delivery's a free hit (the API's isFreeHitNext).
+function freeHitNext(balls: CricketBall[]) {
+  let freeHit = false;
+  for (const ball of balls) {
+    if (ball.noDelivery) continue;
+    if (ball.extraType === "no-ball") freeHit = true;
+    else if (ball.extraType !== "wide") freeHit = false;
+  }
+  return freeHit;
+}
+
 function liveInnings(match: CricketMatch): CricketInnings | null {
   const innings = match.innings.at(-1);
   if (match.status !== "live" || !innings || innings.closed) return null;
@@ -130,10 +157,21 @@ function liveInnings(match: CricketMatch): CricketInnings | null {
 export function whyNotQueued(match: CricketMatch, ball: CricketBallInput): string | null {
   const innings = liveInnings(match);
   if (!innings || match.matchType === "test") return "This needs a connection";
-  if (ball.wicketType) return "Wickets need a connection to record";
   if (ball.extraType === "penalty" || ball.noDelivery) return "Penalty runs need a connection";
   if (innings.strikerId === null || innings.nonStrikerId === null || innings.bowlerId === null) {
     return "Pick the players once you're back online";
+  }
+  if (ball.wicketType) {
+    if (!SIMPLE_OUTS.includes(ball.wicketType) || match.lastManStands) return "This dismissal needs a connection to record";
+    const either = ball.wicketType === "run-out";
+    if (ball.dismissedId !== innings.strikerId && !(either && ball.dismissedId === innings.nonStrikerId)) {
+      return "This dismissal needs a connection to record";
+    }
+    if (ball.wicketType !== "run-out" && match.freeHit !== false && freeHitNext(innings.balls)) {
+      return "It's a free hit — only a run-out can get the batter out";
+    }
+    const wickets = innings.balls.filter(isWicketBall).length + 1;
+    if (wickets >= match.teams[innings.battingTeam].playerIds.length - 1) return "The innings' last wicket needs a connection";
   }
   const perOver = ballsPerOverOf(match);
   const legalAfter = innings.balls.filter(isLegal).length + (isLegal(ball) ? 1 : 0);
@@ -143,6 +181,24 @@ export function whyNotQueued(match: CricketMatch, ball: CricketBallInput): strin
     if (total(innings.balls) + ball.runs + ball.extras >= target) return "The winning runs need a connection";
   }
   return null;
+}
+
+// Whether these batters can go in at the empty ends without the server
+// (the API's setCurrentPlayers checks): only filling an end left empty, by
+// someone in the batting side who isn't out or already in.
+export function canQueueBatters(match: CricketMatch, picks: { strikerId?: number; nonStrikerId?: number }) {
+  const innings = liveInnings(match);
+  if (!innings || match.matchType === "test" || match.lastManStands) return false;
+  if (picks.strikerId === undefined && picks.nonStrikerId === undefined) return false;
+  const out = new Set(innings.balls.filter(cantBat).map((ball) => ball.dismissedId));
+  const next = { strikerId: picks.strikerId ?? innings.strikerId, nonStrikerId: picks.nonStrikerId ?? innings.nonStrikerId };
+  for (const slot of ["strikerId", "nonStrikerId"] as const) {
+    const id = picks[slot];
+    if (id === undefined) continue;
+    if (innings[slot] !== null) return false;
+    if (!match.teams[innings.battingTeam].playerIds.includes(id) || out.has(id)) return false;
+  }
+  return next.strikerId === null || next.strikerId !== next.nonStrikerId;
 }
 
 // Whether this bowler can be put on for the next over while offline (the
@@ -190,19 +246,25 @@ function applyItem(match: CricketMatch, item: QueuedItem): CricketMatch | null {
   if (item.kind === "bowler") {
     if (!canQueueBowler(match, item.bowlerId)) return null;
     next.bowlerId = item.bowlerId;
+  } else if (item.kind === "batters") {
+    if (!canQueueBatters(match, item)) return null;
+    if (item.strikerId !== undefined) next.strikerId = item.strikerId;
+    if (item.nonStrikerId !== undefined) next.nonStrikerId = item.nonStrikerId;
   } else {
     if (whyNotQueued(match, item.ball)) return null;
+    const out = item.ball.wicketType ?? null;
+    const runOut = out === "run-out";
     const ball: CricketBall = {
       ...item.ball,
       batterId: innings.strikerId!,
       nonStrikerId: innings.nonStrikerId!,
       bowlerId: innings.bowlerId!,
-      wicketType: null,
-      dismissedId: null,
-      fielderId: null,
-      secondFielderId: null,
+      wicketType: out,
+      dismissedId: out ? item.ball.dismissedId : null,
+      fielderId: out ? (item.ball.fielderId ?? null) : null,
+      secondFielderId: runOut ? (item.ball.secondFielderId ?? null) : null,
       noDelivery: null,
-      outEnd: null,
+      outEnd: runOut ? (item.ball.outEnd ?? null) : null,
       lapseType: null,
       lapseFielderId: null,
       at: new Date().toISOString(),
@@ -210,6 +272,18 @@ function applyItem(match: CricketMatch, item: QueuedItem): CricketMatch | null {
     next.balls.push(ball);
     // Odd runs run: the batters changed ends.
     if (runsRun(ball) % 2 === 1) [next.strikerId, next.nonStrikerId] = [next.nonStrikerId, next.strikerId];
+    // Out: their end is empty, for the next batter (the API's addBall).
+    if (ball.dismissedId !== null) {
+      if (runOut && ball.outEnd) {
+        // Run out at a given end: the other batter is at the other end.
+        const survivor = ball.dismissedId === innings.strikerId ? innings.nonStrikerId : innings.strikerId;
+        next.strikerId = ball.outEnd === "striker" ? null : survivor;
+        next.nonStrikerId = ball.outEnd === "striker" ? survivor : null;
+      } else {
+        if (next.strikerId === ball.dismissedId) next.strikerId = null;
+        if (next.nonStrikerId === ball.dismissedId) next.nonStrikerId = null;
+      }
+    }
     // End of the over: ends swap and a new bowler is needed.
     const legalBalls = next.balls.filter(isLegal).length;
     if (isLegal(ball) && legalBalls % ballsPerOverOf(match) === 0) {
@@ -227,7 +301,16 @@ export function isSaved(match: CricketMatch, item: QueuedItem) {
   if (item.inningsIndex > index) return false;
   const count = match.innings[index].balls.length;
   if (item.expectedBalls < count) return true;
-  return item.kind === "bowler" && item.expectedBalls === count && match.innings[index].bowlerId !== null;
+  if (item.expectedBalls !== count) return false;
+  const innings = match.innings[index];
+  if (item.kind === "bowler") return innings.bowlerId !== null;
+  if (item.kind === "batters") {
+    return (
+      (item.strikerId === undefined || innings.strikerId !== null) &&
+      (item.nonStrikerId === undefined || innings.nonStrikerId !== null)
+    );
+  }
+  return false;
 }
 
 // The match as the scorer sees it: the server's copy with the waiting items

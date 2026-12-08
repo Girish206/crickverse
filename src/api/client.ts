@@ -1,5 +1,13 @@
 import axios from "axios";
 import { API_BASE, noticeLatestBuild, withAbsoluteFileUrls } from "../app-shell/platform";
+import { trackRequest } from "./slowNetwork";
+
+declare module "axios" {
+  interface InternalAxiosRequestConfig {
+    // Called when the request is back: see slowNetwork.ts.
+    settleSlow?: () => void;
+  }
+}
 
 // Same API as Girish Creations (portfolio-server): cricket endpoints live
 // under /api/admin/cricket and sign-in is the shared /api/admin/auth/login.
@@ -41,16 +49,21 @@ apiClient.interceptors.request.use((config) => {
   if (config.data instanceof FormData && (config.timeout ?? 0) <= TIMEOUT_MS) {
     config.timeout = UPLOAD_TIMEOUT_MS;
   }
+  // Watched for a slow connection, except what's meant to take a while
+  // (the live follow's long wait, uploads): it sets a longer timeout.
+  if ((config.timeout ?? TIMEOUT_MS) <= TIMEOUT_MS) config.settleSlow = trackRequest();
   return config;
 });
 
 apiClient.interceptors.response.use(
   (response) => {
+    response.config.settleSlow?.();
     noticeLatestBuild(response.headers);
     response.data = withAbsoluteFileUrls(response.data);
     return response;
   },
   (error) => {
+    error.config?.settleSlow?.();
     noticeLatestBuild(error.response?.headers);
     // A wrong password or code on the sign-in screen isn't a lost session.
     // Otherwise the session has ended (expired, or signed out everywhere):

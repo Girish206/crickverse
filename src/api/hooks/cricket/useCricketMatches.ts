@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../client";
 import { getAllRows } from "../../pages";
 import { isAxiosError } from "axios";
@@ -8,7 +8,7 @@ import { holdMatch, REFS, wholeMatches } from "./matchLists";
 import type { ListedMatch } from "./matchStore";
 import { toast } from "sonner";
 import { messageFor, UserFacingError } from "../../mutationErrors";
-import { clearQueue, dequeue, enqueue, isSaved, onNudge, previewBall, readQueue, useBallQueue, type QueuedItem } from "./ballQueue";
+import { clearQueue, dequeue, enqueueFirst, isSaved, onNudge, previewBall, readQueue, useBallQueue, type QueuedItem } from "./ballQueue";
 import type {
   ApiEnvelope,
   CricketBall,
@@ -175,7 +175,7 @@ function useMatchMutation<TVars>(
     },
     onSuccess: (match) => {
       holdMatch(match);
-      queryClient.setQueryData(["cricket-matches", match.id], match);
+      putMatch(queryClient, match);
       queryClient.invalidateQueries({ queryKey: ["cricket-matches", "list"] });
       queryClient.invalidateQueries({ queryKey: ["cricket-me"] });
     },
@@ -183,6 +183,30 @@ function useMatchMutation<TVars>(
 }
 
 const url = (id: number, path = "") => `/admin/cricket/matches/${id}${path}`;
+
+const ballCount = (match: CricketMatch) => match.innings.reduce((n, inn) => n + inn.balls.length, 0);
+
+// Whether `incoming` is an older copy of the match than `held`: an earlier
+// save (version), or the same save without a ball this phone is showing on
+// its way (useAddCricketBall's preview, which keeps the version).
+function isOlderCopy(incoming: CricketMatch, held: CricketMatch) {
+  const a = incoming.version ?? 0;
+  const b = held.version ?? 0;
+  if (a !== b) return a < b;
+  return incoming.innings.length < held.innings.length || ballCount(incoming) < ballCount(held);
+}
+
+// Puts an answer from the API on screen, unless what's there is newer. On a
+// slow connection answers arrive late: the "Bowling" tap's, say, after the
+// next ball. Put down as it was, it took that ball off the screen, the next
+// ball went with the wrong count, the API called it a change on another
+// device, and the balls waiting behind it were lost.
+export function putMatch(queryClient: ReturnType<typeof useQueryClient>, incoming: CricketMatch) {
+  const key = ["cricket-matches", incoming.id];
+  const held = queryClient.getQueryData<CricketMatch>(key);
+  if (held && isOlderCopy(incoming, held)) return;
+  queryClient.setQueryData(key, incoming);
+}
 
 // A scoring action tried while balls are waiting to be sent (see ballQueue).
 export class QueuedBallsError extends UserFacingError {
@@ -281,9 +305,14 @@ const isTransient = (error: unknown) =>
 // with it, so the API records it at most once — a ball it already has
 // comes back as a 409. If it doesn't get through it waits in the queue, to
 // go again once the connection's back.
+// Marks a ball on its way, so the queue holds back until it's in (see
+// useSendBallQueue).
+const ADD_BALL_KEY = ["cricket-add-ball"];
+
 export function useAddCricketBall() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ADD_BALL_KEY,
     networkMode: "always",
     // A stale score refreshes itself; one that didn't get through waits in
     // the queue, which the scorer's banner shows.
@@ -320,18 +349,24 @@ export function useAddCricketBall() {
         // A ball that didn't get through still shows: it's in the queue,
         // which is played on top of that copy.
         // (Queued first, so it never blinks off the screen in between.)
-        if (isTransient(error)) enqueue(id, send);
+        // Balls tapped while it was on its way may already be waiting: it
+        // goes ahead of them. Turned down as stale, it waits too: the queue
+        // checks the server's copy, and only drops it if the score really
+        // moved on elsewhere (useSendBallQueue). Not a short run, whose
+        // strike change follows its answer.
+        if (isTransient(error) || (isStaleScore(error) && !ball.shortRuns)) enqueueFirst(id, send);
         if (shown && queryClient.getQueryData(key) === shown) queryClient.setQueryData(key, held);
         throw error;
       }
     },
     onSuccess: (match) => {
-      queryClient.setQueryData(["cricket-matches", match.id], match);
+      putMatch(queryClient, match);
       queryClient.invalidateQueries({ queryKey: ["cricket-matches", "list"] });
       queryClient.invalidateQueries({ queryKey: ["cricket-me"] });
     },
     onError: (error, vars) => {
-      if (isStaleScore(error)) queryClient.invalidateQueries({ queryKey: ["cricket-matches", vars.id] });
+      // Queued (above), the queue sorts it out; otherwise fetch the latest.
+      if (isStaleScore(error) && vars.shortRuns) queryClient.invalidateQueries({ queryKey: ["cricket-matches", vars.id] });
     },
   });
 }
@@ -343,6 +378,10 @@ export function useAddCricketBall() {
 // turns one down (the score moved on, on another device), the rest were
 // scored on top of it, so they're dropped too and the scorer is told.
 const QUEUE_RETRY_MS = 5_000;
+
+// A waiting ball the API turned down while it was busy with an earlier try
+// of the same one: not lost, just sent again.
+class TryAgainError extends Error {}
 
 const subscribeOnline = (fn: () => void) => {
   window.addEventListener("online", fn);
@@ -359,21 +398,26 @@ export function useSendBallQueue(match: CricketMatch | undefined, enabled: boole
   const items = useBallQueue(id);
   const [paused, setPaused] = useState(false);
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  // A ball still on its way (useAddCricketBall): the waiting ones were
+  // scored after it, so they go once it's in.
+  const adding = useIsMutating({ mutationKey: ADD_BALL_KEY }) > 0;
   const { isPending, mutate } = useMutation({
     networkMode: "always",
     meta: { skipGlobalError: true },
     mutationFn: async (item: QueuedItem) => {
-      if (item.kind === "bowler") {
+      if (item.kind !== "ball") {
         // /current has no stale check of its own: make sure the server's
-        // copy is where the bowler was picked (end of that over, no bowler).
+        // copy is where the pick was made (the end of that over with no
+        // bowler, or the end left empty by the wicket). Otherwise it would
+        // replace someone, which the API takes as retiring them.
         const held = queryClient.getQueryData<CricketMatch>(["cricket-matches", id]);
         const innings = held?.innings[item.inningsIndex];
-        if (
-          !held ||
-          held.innings.length - 1 !== item.inningsIndex ||
-          innings?.balls.length !== item.expectedBalls ||
-          innings.bowlerId !== null
-        ) {
+        const empty =
+          item.kind === "bowler"
+            ? innings?.bowlerId === null
+            : (item.strikerId === undefined || innings?.strikerId === null) &&
+              (item.nonStrikerId === undefined || innings?.nonStrikerId === null);
+        if (!held || held.innings.length - 1 !== item.inningsIndex || innings?.balls.length !== item.expectedBalls || !empty) {
           throw new Error("the score changed on another device");
         }
       }
@@ -386,7 +430,12 @@ export function useSendBallQueue(match: CricketMatch | undefined, enabled: boole
                 { ...item.ball, inningsIndex: item.inningsIndex, expectedBalls: item.expectedBalls },
                 { timeout: BALL_TIMEOUT_MS },
               )
-            : await apiClient.put<ApiEnvelope<CricketMatch>>(url(id, "/current"), { bowlerId: item.bowlerId }));
+            : item.kind === "bowler"
+              ? await apiClient.put<ApiEnvelope<CricketMatch>>(url(id, "/current"), { bowlerId: item.bowlerId })
+              : await apiClient.put<ApiEnvelope<CricketMatch>>(url(id, "/current"), {
+                  strikerId: item.strikerId,
+                  nonStrikerId: item.nonStrikerId,
+                }));
       } catch (error) {
         // An earlier try may have got through after all, its answer lost on a
         // slow connection: then the server's copy already has it. Fetch that
@@ -394,13 +443,19 @@ export function useSendBallQueue(match: CricketMatch | undefined, enabled: boole
         if (!isStaleScore(error)) throw error;
         const fresh = (await apiClient.get<ApiEnvelope<CricketMatch>>(`/admin/cricket/matches/${id}`)).data.data;
         queryClient.setQueryData(["cricket-matches", id], fresh);
-        if (!isSaved(fresh, item)) throw error;
-        dequeue(id, item);
-        return fresh;
+        if (isSaved(fresh, item)) {
+          dequeue(id, item);
+          return fresh;
+        }
+        // Still right where it was scored: the API was busy saving an earlier
+        // try of this same ball when this one arrived. Send it again shortly.
+        const at = fresh.innings.length - 1;
+        if (item.inningsIndex === at && item.expectedBalls === fresh.innings[at].balls.length) throw new TryAgainError();
+        throw error;
       }
       // The saved match first, then off the queue, so the page never shows
       // the ball missing in between.
-      queryClient.setQueryData(["cricket-matches", id], data.data);
+      putMatch(queryClient, data.data);
       holdMatch(data.data);
       dequeue(id, item);
       return data.data;
@@ -410,7 +465,7 @@ export function useSendBallQueue(match: CricketMatch | undefined, enabled: boole
       queryClient.invalidateQueries({ queryKey: ["cricket-me"] });
     },
     onError: (error) => {
-      if (isTransient(error)) {
+      if (isTransient(error) || error instanceof TryAgainError) {
         setPaused(true);
         return;
       }
@@ -442,14 +497,14 @@ export function useSendBallQueue(match: CricketMatch | undefined, enabled: boole
       toast.error(`${items.length} ${items.length === 1 ? "ball wasn't" : "balls weren't"} saved: the match has ended`, { duration: 10_000 });
       return;
     }
-    if (!online || match.status !== "live" || isPending || paused) return;
+    if (!online || match.status !== "live" || isPending || paused || adding) return;
     const saved = items.filter((item) => isSaved(match, item));
     if (saved.length) {
       saved.forEach((item) => dequeue(id, item));
       return;
     }
     mutate(items[0]);
-  }, [enabled, online, match, isPending, paused, items, id, mutate]);
+  }, [enabled, online, match, isPending, paused, adding, items, id, mutate]);
 
   return { sending: isPending, paused };
 }
@@ -575,7 +630,7 @@ export function useScoringSeat(match: CricketMatch | undefined, enabled: boolean
   const free = holderId === null;
 
   const onSeat = {
-    onSuccess: (updated: CricketMatch) => queryClient.setQueryData(["cricket-matches", updated.id], updated),
+    onSuccess: (updated: CricketMatch) => putMatch(queryClient, updated),
     // Someone else got there first: show who.
     onError: () => queryClient.invalidateQueries({ queryKey: ["cricket-matches", id] }),
   };

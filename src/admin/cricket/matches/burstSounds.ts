@@ -6,6 +6,7 @@
 // remembered on this device.
 
 import { useSyncExternalStore } from "react";
+import batBallData from "./sounds/bat-ball.mp3?inline";
 
 const MUTE_KEY = "cv-burst-sounds-off";
 let muted = (() => {
@@ -138,32 +139,32 @@ function tone(ac: AudioContext, at: number, type: OscillatorType, freq: number, 
   return osc;
 }
 
-// Bat on ball, the same for a four and a six: a recorded hit, fetched and
-// decoded once, then reused.
-const BAT_BALL_URL = "/assets/sounds/bat-ball.mp3";
+// Bat on ball, the same for a four and a six: a recorded hit, built into the
+// app's code (a data URL, ~15 KB) rather than downloaded, so it's there on a
+// slow connection or none. Decoded once, when the AudioContext starts (the
+// first tap), then reused.
 let batBuffer: AudioBuffer | null = null;
 let batLoading: Promise<void> | null = null;
+let batFailed = false;
 
-// The file is fetched as soon as this module loads, so the first four isn't
-// kept waiting on the network; decoding needs the AudioContext, so it waits.
-const fetchBatHit = () =>
-  fetch(BAT_BALL_URL).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`))));
-let batBytes: Promise<ArrayBuffer> | null = typeof window === "undefined" ? null : fetchBatHit();
-batBytes?.catch(() => {}); // Reported, if need be, when it's decoded.
-let batFailures = 0;
+function batBytes() {
+  const binary = atob(batBallData.slice(batBallData.indexOf(",") + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
 
 function loadBatHit(ac: AudioContext) {
-  // Asked again on each four or six until it loads (a bad connection early
-  // on shouldn't leave the whole match with the stand-in).
-  batLoading ??= (batBytes ?? fetchBatHit())
-    .then((data) => ac.decodeAudioData(data))
+  if (batFailed) return null;
+  batLoading ??= ac
+    .decodeAudioData(batBytes())
     .then((buf) => {
       batBuffer = buf;
     })
     .catch((err) => {
-      if (++batFailures === 1) console.warn("Couldn't load the bat-on-ball sound", err);
-      batBytes = null;
-      batLoading = null;
+      // The phone can't decode it: the stand-in plays from now on.
+      batFailed = true;
+      console.warn("Couldn't decode the bat-on-ball sound", err);
     });
   return batLoading;
 }
@@ -172,7 +173,7 @@ function loadBatHit(ac: AudioContext) {
 const BAT_GAIN = 0.8;
 
 // A stand-in crack of bat on ball, for when the recording isn't ready (still
-// loading, or no connection to fetch it): never a silent boundary.
+// decoding, or the phone can't decode it): never a silent boundary.
 function synthHit(ac: AudioContext, at: number) {
   hiss(ac, at, "bandpass", 2400, 1.4, 0.002, 0.55, 0.09);
   tone(ac, at, "triangle", 190, 0.09, 0.3, 90);
@@ -181,7 +182,7 @@ function synthHit(ac: AudioContext, at: number) {
 function batHit(ac: AudioContext, at: number) {
   if (!batBuffer) {
     synthHit(ac, at);
-    void loadBatHit(ac); // For the next one.
+    void loadBatHit(ac); // For the next one, if it isn't decoding already.
     return;
   }
   const src = ac.createBufferSource();

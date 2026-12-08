@@ -13,7 +13,17 @@ import {
   useUndoCricketInterruption,
   type CricketBallInput,
 } from "../../../api/hooks/cricket/useCricketMatches";
-import { canQueueBowler, clearQueue, enqueue, nudgeBallQueue, popQueue, whyNotQueued } from "../../../api/hooks/cricket/ballQueue";
+import {
+  canQueueBatters,
+  canQueueBowler,
+  clearQueue,
+  enqueue,
+  nudgeBallQueue,
+  popQueue,
+  whyNotQueued,
+  withQueued,
+  type QueuedItem,
+} from "../../../api/hooks/cricket/ballQueue";
 import { BowlerArt } from "./BowlingNow";
 import {
   ballsPerOverOf,
@@ -218,6 +228,19 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
   // Sends a ball, or keeps it to send later. If another phone got there
   // first the match refreshes itself, so say so gently rather than as an error.
   const sendBall = ({ id, ...ball }: Parameters<typeof addBall.mutate>[0]) => {
+    // Earlier balls still on their way (a slow connection), with nothing
+    // stuck: a ball that can be played out here joins the queue, so it's on
+    // the scoreboard at once (its four / six burst and sound with it, not a
+    // ball or two later). One that needs the server's answer, like a
+    // wicket, waits its turn, and so does anything tapped after it.
+    if (!offline && !queue.blocked && (sendingShown || queue.waiting > 0)) {
+      if (heldTaps.current.length === 0 && whyNotQueued(match, ball) === null) {
+        enqueue(id, { kind: "ball", ball, inningsIndex: match.innings.length - 1, expectedBalls: innings.balls.length });
+      } else {
+        heldTaps.current.push({ id, ...ball });
+      }
+      return;
+    }
     if (sendingShown) {
       heldTaps.current.push({ id, ...ball });
       return;
@@ -236,22 +259,16 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
       return;
     }
     shownSendRef.current = whyNotQueued(match, ball) === null;
-    addBall.mutate(
-      { id, ...ball },
-      {
-        onError: (error) => {
-          if (isStaleScore(error)) toast("Score updated from another device");
-        },
-      },
-    );
+    addBall.mutate({ id, ...ball });
   };
 
-  // The previous ball is in: send a tap held while it was on its way.
+  // The balls before it are in: send a tap held while they were on their way.
   useEffect(() => {
     if (addBall.isPending || heldTaps.current.length === 0) return;
+    if (queue.waiting > 0 && !offline && !queue.blocked) return;
     sendBall(heldTaps.current.shift()!);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [addBall.isPending]);
+  }, [addBall.isPending, queue.waiting, offline, queue.blocked]);
 
   const [picks, setPicks] = useState<{ strikerId: number | null; nonStrikerId: number | null; bowlerId: number | null }>({
     strikerId: null,
@@ -436,22 +453,22 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
   const overKey = `${match.innings.length}-${legal.length}`;
   const [overPromptSeen, setOverPromptSeen] = useState<string | null>(null);
   useEffect(() => {
-    if (!overEndPending || overPromptSeen === overKey || pickerFor !== null || busy) return;
+    if (!overEndPending || overPromptSeen === overKey || pickerFor !== null || padBusy) return;
     if (burstPlaying || isBurstPlaying()) return;
     setOverPromptSeen(overKey);
     setPickerFor(emptySlots[0] ?? null);
-  }, [overEndPending, overPromptSeen, overKey, pickerFor, busy, emptySlots, burstPlaying]);
+  }, [overEndPending, overPromptSeen, overKey, pickerFor, padBusy, emptySlots, burstPlaying]);
   // Likewise mid-over: once a batter is out (or retires), the list for the
   // next one opens by itself — once per ball, so closing it leaves it shut.
   const batterKey = `${match.innings.length}-${innings.balls.length}`;
   const [batterPromptSeen, setBatterPromptSeen] = useState<string | null>(null);
   useEffect(() => {
     if (overEndPending || !incomingDue || innings.balls.length === 0 || availableBatters.length === 0) return;
-    if (batterPromptSeen === batterKey || pickerFor !== null || busy) return;
+    if (batterPromptSeen === batterKey || pickerFor !== null || padBusy) return;
     if (burstPlaying || isBurstPlaying()) return;
     setBatterPromptSeen(batterKey);
     setPickerFor(innings.strikerId === null ? "strikerId" : "nonStrikerId");
-  }, [overEndPending, incomingDue, innings.balls.length, innings.strikerId, availableBatters.length, batterPromptSeen, batterKey, pickerFor, busy, burstPlaying]);
+  }, [overEndPending, incomingDue, innings.balls.length, innings.strikerId, availableBatters.length, batterPromptSeen, batterKey, pickerFor, padBusy, burstPlaying]);
   // Closed without a pick, the strip keeps showing the finished over (all
   // its balls); once the next bowler is in, it starts empty for the new one.
   // A wide or no-ball to start the next over leaves the legal count where the
@@ -502,13 +519,26 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
     if (innings.strikerId === null && chosen.strikerId !== null) input.strikerId = chosen.strikerId;
     if (innings.nonStrikerId === null && chosen.nonStrikerId !== null) input.nonStrikerId = chosen.nonStrikerId;
     if (innings.bowlerId === null && chosen.bowlerId !== null) input.bowlerId = chosen.bowlerId;
-    // Offline, the next over's bowler can wait with the balls; batters
-    // (after a wicket, which needs the connection anyway) can't.
-    const onlyBowler = input.bowlerId !== undefined && input.strikerId === undefined && input.nonStrikerId === undefined;
-    if (queueing && onlyBowler && canQueueBowler(match, input.bowlerId!)) {
-      enqueue(match.id, { kind: "bowler", bowlerId: input.bowlerId!, inningsIndex: match.innings.length - 1, expectedBalls: innings.balls.length });
-      setPicks({ strikerId: null, nonStrikerId: null, bowlerId: null });
-      return;
+    // The new batter and the next over's bowler go through the queue,
+    // online too, so the pad is ready at once rather than waiting on a slow
+    // connection (the queue sends them behind). Batters first: the bowler's
+    // check wants both ends filled.
+    const at = { inningsIndex: match.innings.length - 1, expectedBalls: innings.balls.length };
+    const batters = {
+      ...(input.strikerId !== undefined ? { strikerId: input.strikerId } : {}),
+      ...(input.nonStrikerId !== undefined ? { nonStrikerId: input.nonStrikerId } : {}),
+    };
+    const hasBatters = input.strikerId !== undefined || input.nonStrikerId !== undefined;
+    if (!queue.blocked && (hasBatters || input.bowlerId !== undefined) && (!hasBatters || canQueueBatters(match, batters))) {
+      const items: QueuedItem[] = hasBatters ? [{ kind: "batters", ...batters, ...at }] : [];
+      // Played onto the match with the batters in, as the queue will.
+      const withBatters = hasBatters ? withQueued(match, items).match : match;
+      if (input.bowlerId === undefined || canQueueBowler(withBatters, input.bowlerId)) {
+        if (input.bowlerId !== undefined) items.push({ kind: "bowler", bowlerId: input.bowlerId, ...at });
+        items.forEach((item) => enqueue(match.id, item));
+        setPicks({ strikerId: null, nonStrikerId: null, bowlerId: null });
+        return;
+      }
     }
     setPlayers.mutate(
       { id: match.id, ...input },
@@ -595,7 +625,7 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
 
   // Records the wicket as drafted in the sheet.
   function submitWicket(draft: WicketDraft) {
-    if (!draft.key || busy) return;
+    if (!draft.key || padBusy) return;
     const out = outKind(draft.key);
     const noDelivery = out.noDelivery === "always" || (out.noDelivery === "choice" && !draft.countBall);
     const delivery = out.offExtras && !noDelivery ? draft.delivery : "normal";
@@ -1166,23 +1196,14 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
           ))}
           </div>
         </div>
-        {/* The runs are only known once the play's over, so a mistake is marked
-            on the ball just recorded. Kept in this strip so the pad keeps its
-            height on a short screen. */}
-        {lastDelivery !== -1 && (
-          <button
-            type="button"
-            className="cricket-this-over-lapse"
-            disabled={busy}
-            onClick={() => setCorrecting({ ballIndex: lastDelivery, lapseOnly: true })}
-            aria-label="Mark a dropped catch or misfield on the last ball"
-            title="Dropped catch or misfield on the last ball"
-          >
-            Fielding
-          </button>
-        )}
+        {/* Runs, and the legal balls bowled of the over (wides and no balls
+            are bowled again, so they don't count). */}
         <span className="cricket-this-over-runs">
           {showOver?.runs ?? 0} {(showOver?.runs ?? 0) === 1 ? "run" : "runs"}
+          <span className="cricket-this-over-count">
+            {" · "}
+            {showOver?.balls.filter(isLegal).length ?? 0}/{perOver} balls
+          </span>
         </span>
       </div>
 
@@ -1232,16 +1253,36 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
             4: Out (corner button at bottom right) */}
       {/* "Bowling": tells the live pages the bowler is running in, until
           this ball is scored. */}
-      {innings.bowlerId && innings.strikerId && !overEndPending && (
-        <button
-          type="button"
-          className={`cricket-bowling-btn ${match.bowlingAt ? "is-on" : ""}`.trim()}
-          disabled={padDisabled || markBowling.isPending || queueing}
-          onClick={() => markBowling.mutate({ id: match.id })}
-        >
-          <BowlerArt />
-          <span>{match.bowlingAt ? t("bowlingOn", lang) : t("bowlingOff", lang)}</span>
-        </button>
+      {/* Beside it, "Fielding": the runs are only known once the play's
+          over, so a dropped catch or misfield is marked on the ball just
+          recorded. */}
+      {((innings.bowlerId && innings.strikerId && !overEndPending) || lastDelivery !== -1) && (
+        <div className="cricket-bowling-row">
+          {innings.bowlerId && innings.strikerId && !overEndPending && (
+            <button
+              type="button"
+              className={`cricket-bowling-btn ${match.bowlingAt ? "is-on" : ""}`.trim()}
+              disabled={padDisabled || markBowling.isPending || queueing}
+              onClick={() => markBowling.mutate({ id: match.id })}
+            >
+              <BowlerArt />
+              <span>{match.bowlingAt ? t("bowlingOn", lang) : t("bowlingOff", lang)}</span>
+            </button>
+          )}
+          {lastDelivery !== -1 && (
+            <button
+              type="button"
+              className="cricket-fielding-btn"
+              disabled={busy}
+              onClick={() => setCorrecting({ ballIndex: lastDelivery, lapseOnly: true })}
+              aria-label="Mark a dropped catch or misfield on the last ball"
+              title="Dropped catch or misfield on the last ball"
+            >
+              <i className="fa-solid fa-hand" aria-hidden="true"></i>
+              <span>Fielding</span>
+            </button>
+          )}
+        </div>
       )}
       {/* A short buzz on any pad tap, so the scorer knows it took without looking. */}
       <div className="cricket-pad-container" onPointerDown={() => buzz()}>
@@ -1840,7 +1881,7 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
         <PitchSheet
           bowlerName={nameOf(innings.bowlerId)}
           leftHanded={allPlayers?.find((p) => p.id === innings.strikerId)?.battingStyle === "left-hand"}
-          busy={busy}
+          busy={padBusy}
           onPick={(spot) => {
             const ball = pendingPitch;
             setPendingPitch(null);
@@ -1855,7 +1896,7 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
           ball={pendingShot}
           strikerName={nameOf(innings.strikerId)}
           leftHanded={allPlayers?.find((p) => p.id === innings.strikerId)?.battingStyle === "left-hand"}
-          busy={busy}
+          busy={padBusy}
           smallShotsOn={smallShotsOn}
           onToggleSmallShots={toggleSmallShots}
           onRecord={saveShot}
@@ -1869,7 +1910,7 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
           bowlerName={nameOf(innings.bowlerId)}
           strikerName={nameOf(innings.strikerId)}
           freeHitDefault={match.freeHit !== false}
-          busy={busy}
+          busy={padBusy}
           onRecord={record}
           onRecordShot={recordShot}
           onClose={() => setExtraModal(null)}
@@ -1880,7 +1921,7 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
         <MoreRunsSheet
           bowlerName={nameOf(innings.bowlerId)}
           strikerName={nameOf(innings.strikerId)}
-          busy={busy}
+          busy={padBusy}
           onRecord={recordShot}
           onClose={() => setMoreRunsOpen(false)}
         />
@@ -1890,7 +1931,7 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
         <WicketSheet
           match={match}
           nameOf={nameOf}
-          busy={busy}
+          busy={padBusy}
           incomingDue={incomingDue}
           freeHit={freeHit}
           lastMan={lastMan}

@@ -3020,24 +3020,9 @@
   border: 1.5px dashed rgba(255, 255, 255, 0.28);
   background: transparent;
 }
-.cricket-this-over-lapse {
-  flex-shrink: 0;
-  margin-left: auto;
-  padding: 3px 7px;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  background: transparent;
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: var(--theme-text-dark);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.cricket-this-over-lapse:disabled {
-  opacity: 0.5;
-}
-.cricket-this-over-lapse + .cricket-this-over-runs {
-  margin-left: 0;
+.cricket-this-over-count {
+  font-weight: 600;
+  opacity: 0.85;
 }
 :root[data-bs-theme="dark"] .cricket-this-over-runs {
   background: rgba(var(--primary-rgb), 0.35);
