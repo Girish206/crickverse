@@ -4855,6 +4855,53 @@ img.cricket-award-default.is-fielding {
 .cricket-award.is-compact .cricket-award-label {
   font-size: 0.625rem;
 }
+/* The card's share button (AwardShare.tsx), opening it as a banner to
+   download or share: over the photo's top-right corner; on a compact card,
+   in the card's top-right corner, clear of the award tag. */
+.cricket-award-share {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 0.875rem;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.cricket-award-share:hover {
+  background: rgba(0, 0, 0, 0.62);
+}
+.cricket-award-share:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.cricket-award.is-compact {
+  position: relative;
+}
+.cricket-award.is-compact .cricket-award-share {
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  font-size: 0.8125rem;
+  background: color-mix(in srgb, var(--award-to) 13%, transparent);
+  color: var(--award-num);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.cricket-award.is-compact:has(> .cricket-award-share) .cricket-award-title {
+  max-width: calc(100% - 34px);
+}
 
 /* ===== Teams tab: team cards (CricketTournamentPage) ===== */
 .cricket-team-cards {

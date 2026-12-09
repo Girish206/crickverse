@@ -50,6 +50,7 @@ import { SettingsMenu } from "../SettingsMenu";
 import { ScorersSheet } from "../ScorersSheet";
 import { TournamentShareSheet } from "./TournamentShareSheet";
 import { AwardBannersSheet } from "./AwardBannersSheet";
+import { TournamentBannerHead } from "../matches/AwardShare";
 import { useTips, type TipStep } from "../TipsTour";
 import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
@@ -711,7 +712,9 @@ export function CricketTournamentPage() {
 
             {tab === "heroes" && (
               <ListCard>
-                <TournamentHeroes matches={matches ?? []} />
+                <TournamentBannerHead tournament={tournament}>
+                  <TournamentHeroes matches={matches ?? []} />
+                </TournamentBannerHead>
               </ListCard>
             )}
 
@@ -729,7 +732,9 @@ export function CricketTournamentPage() {
                     Make <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
                   </span>
                 </button>
-                <LeaderboardGrid matches={matches ?? []} />
+                <TournamentBannerHead tournament={tournament}>
+                  <LeaderboardGrid matches={matches ?? []} />
+                </TournamentBannerHead>
               </ListCard>
             )}
 

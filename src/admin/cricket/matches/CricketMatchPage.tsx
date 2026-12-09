@@ -30,6 +30,7 @@ import { BottomSheet } from "../BottomSheet";
 import { CricketMatchForm } from "./CricketMatchForm";
 import { confirmAction, confirmDelete } from "../../components/confirmDelete";
 import { LiveScorer } from "./LiveScorer";
+import { TournamentBannerHead } from "./AwardShare";
 import { BallByBall, Scorecard } from "./Scorecard";
 import { MatchHero } from "./MatchHero";
 import { BallBurst } from "./BallBurst";
@@ -627,6 +628,7 @@ export function CricketMatchPage() {
 
   return (
     <MatchPlayerProfiles match={match}>
+      <TournamentBannerHead tournament={tournament}>
       <div
         className={`cricket-page ${onScoreScreen ? "cricket-scorer-page" : ""} ${(!onScoreScreen && canManage && upcoming) || hasLiveActionBar ? "has-action-bar" : ""
           }`.trim()}
@@ -1038,6 +1040,7 @@ export function CricketMatchPage() {
           </div>
         )}
       </div>
+      </TournamentBannerHead>
     </MatchPlayerProfiles>
   );
 }

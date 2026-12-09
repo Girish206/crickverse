@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { PlayerLink } from "../players/PlayerProfileSheet";
+import { AwardShareButton, useBannerHead } from "./AwardShare";
 import { DefaultPlayer } from "./DefaultPlayer";
 
 // Each award's ribbon colour, the same on match and tournament cards. Anything
@@ -54,6 +55,8 @@ export function AwardCard({
   note,
   featured,
   compact,
+  shareStat,
+  shareLines,
 }: {
   title: string;
   icon: string;
@@ -70,8 +73,30 @@ export function AwardCard({
   // The Heroes tab's row: a small photo, the award, name and figures, and
   // the points at the end.
   compact?: boolean;
+  // The banner's headline figure and the lines under it, as text; by default
+  // the points (when they're plain text) and the line (when it's a string).
+  shareStat?: string | number;
+  shareLines?: string[];
 }) {
   const tone = AWARD_TONES[title.toLowerCase()];
+  // The share button, where the page says what the banner's header is.
+  const head = useBannerHead();
+  const stat = shareStat ?? (typeof points === "string" || typeof points === "number" ? points : undefined);
+  const lines = shareLines ?? (typeof line === "string" ? [line] : []);
+  const linesKey = lines.join("|");
+  const banner = useMemo(
+    () => ({
+      award: title,
+      name,
+      subtitle: team ?? null,
+      stat: stat !== undefined && stat !== "" ? { value: String(stat), label: pointsLabel } : null,
+      lines: linesKey ? linesKey.split("|") : [],
+      pictureUrl: photoUrl ?? null,
+      medal: "gold" as const,
+    }),
+    [title, name, team, stat, pointsLabel, linesKey, photoUrl],
+  );
+  const shareButton = head && <AwardShareButton head={head} content={banner} />;
   // A plain line ("4 ct · 0 st · 0 ro") becomes one tile per figure; match
   // figures (HeroFigures) come as their own pieces, one tile each.
   const tiles =
@@ -92,6 +117,7 @@ export function AwardCard({
         <span className="cricket-award-title">
           <i className={`fa-solid ${icon}`} aria-hidden="true"></i> {title}
         </span>
+        {shareButton}
         <div className="cricket-award-photo">
           <PlayerAvatar name={name} photoUrl={photoUrl} className="cricket-award-avatar" fallback={<DefaultPlayer tone={tone} />} />
         </div>
@@ -125,6 +151,7 @@ export function AwardCard({
         <span className="cricket-award-title">
           <i className={`fa-solid ${icon}`} aria-hidden="true"></i> {title}
         </span>
+        {shareButton}
       </div>
       <div className="cricket-award-body">
         <div className="cricket-award-head">

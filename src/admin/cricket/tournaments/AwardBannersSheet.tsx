@@ -7,10 +7,10 @@ import { BOARDS } from "../leaderboard/CricketLeaderboard";
 import { stageLabel, usePlayerNames, usePlayerPhotos } from "../matches/matchUtils";
 import { championOf, makeResolver, slotMatch } from "../format/formatEngine";
 import { oversText, playerOfMatch, playerStats, pointsTable, type PlayerStats } from "../stats";
-import { BANNER_EXT, BANNER_RATIOS, drawAwardBanner, ratioSlug, type AwardBannerContent, type BannerRatio, type BannerTournament } from "./awardBanner";
+import { BANNER_RATIOS, type AwardBannerContent, type BannerRatio } from "./awardBanner";
+import { BannerPanel } from "./BannerPanel";
 import { TrophyLabelPanel } from "./TrophyLabelPanel";
-import { useShareCard } from "./shareCard";
-import { AwardPreview, FilterField } from "./AwardPreview";
+import { FilterField } from "./AwardPreview";
 import { placeOf, tournamentTitle } from "./TournamentCard";
 import { logoFor } from "./tournamentArt";
 
@@ -286,45 +286,5 @@ export function AwardBannersSheet({
         )}
       </div>
     </BottomSheet>
-  );
-}
-
-// A social banner for the award and shape picked: the picture, Download and
-// Share.
-function BannerPanel({
-  head,
-  content,
-  ratio,
-  tournamentName,
-  fileStem,
-}: {
-  head: BannerTournament;
-  content: AwardBannerContent;
-  ratio: BannerRatio;
-  tournamentName: string;
-  fileStem: string;
-}) {
-  const draw = useCallback(() => drawAwardBanner(head, content, ratio), [head, content, ratio]);
-  const { image, failed, drawing, download, share } = useShareCard({
-    shareTitle: `${tournamentName} ${content.award}`,
-    what: "banner",
-    fileName: `${fileStem}-${ratioSlug(ratio)}.${BANNER_EXT}`,
-    text: `🏆 ${content.award}: ${content.name} — ${tournamentName}`,
-    draw,
-  });
-  const ready = Boolean(image) && !drawing;
-
-  return (
-    <>
-      <AwardPreview image={image} failed={failed} drawing={drawing} ratio={ratio} alt={`${content.award} banner`} />
-      <div className="cricket-award-actions">
-        <button type="button" className="cricket-sheet-submit" onClick={download} disabled={!ready}>
-          <i className="fa-solid fa-download" aria-hidden="true"></i> Download
-        </button>
-        <button type="button" className="cricket-roster-action" onClick={share} disabled={!ready}>
-          <i className="fa-solid fa-share-nodes" aria-hidden="true"></i> Share
-        </button>
-      </div>
-    </>
   );
 }

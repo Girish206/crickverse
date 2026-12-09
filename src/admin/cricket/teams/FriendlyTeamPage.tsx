@@ -10,6 +10,7 @@ import { Loader } from "../../components/Loader";
 import { PageHeader, PageHeaderAction } from "../../components/PageHeader";
 import { canManageMatch } from "../canManage";
 import { LeaderboardGrid } from "../leaderboard/CricketLeaderboard";
+import { BannerHead } from "../matches/AwardShare";
 import { MatchesBoard } from "../matches/CricketMatchesList";
 import { teamStats } from "../stats";
 import { AddPlayersByMobileSheet } from "../tournaments/AddTeamPlayersSheet";
@@ -231,7 +232,9 @@ export function FriendlyTeamPage() {
 
             {tab === "leaderboard" && (
               <ListCard>
-                <LeaderboardGrid matches={asTeam} playerIds={playerIds} scope="team" />
+                <BannerHead name={displayName} logoUrl={latest.logoUrl}>
+                  <LeaderboardGrid matches={asTeam} playerIds={playerIds} scope="team" />
+                </BannerHead>
               </ListCard>
             )}
 

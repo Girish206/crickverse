@@ -241,6 +241,7 @@ export function LeaderboardGrid({
                 photoUrl={photoOf(award.top.playerId)}
                 line={award.board.detail(award.top)}
                 pointsLabel={award.label}
+                shareStat={award.board.value(award.top)}
                 points={
                   award.featured ? (
                     <MvpTotalsButton playerId={award.top.playerId} name={nameOf(award.top.playerId)} matches={matches}>
@@ -307,6 +308,7 @@ export function TournamentHeroes({ matches }: { matches: CricketMatch[] }) {
             photoUrl={photoOf(top.playerId)}
             line={board.detail(top)}
             pointsLabel={hero.label}
+            shareStat={board.value(top)}
             points={
               isMvp ? (
                 <MvpTotalsButton playerId={top.playerId} name={name} matches={matches}>

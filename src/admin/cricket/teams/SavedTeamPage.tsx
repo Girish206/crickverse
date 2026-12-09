@@ -26,6 +26,7 @@ import { SubmitButton } from "../../components/SubmitButton";
 import InputComp from "../../dms/components/InputComp";
 import { BottomSheet } from "../BottomSheet";
 import { LeaderboardGrid } from "../leaderboard/CricketLeaderboard";
+import { BannerHead } from "../matches/AwardShare";
 import { MatchesBoard } from "../matches/CricketMatchesList";
 import { teamKeyOf } from "../matches/matchUtils";
 import { TeamInviteSheet } from "../qr/ShowQrSheets";
@@ -473,7 +474,7 @@ export function SavedTeamPage() {
 
             {tab === "leaderboard" && (
               <ListCard>
-                <LeaderboardGrid matches={asTeam} playerIds={team.playerIds} scope="team" />
+                <BannerHead name={team.name} logoUrl={team.logoUrl}><LeaderboardGrid matches={asTeam} playerIds={team.playerIds} scope="team" /></BannerHead>
               </ListCard>
             )}
 

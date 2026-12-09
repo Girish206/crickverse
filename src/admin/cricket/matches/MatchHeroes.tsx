@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ballsPerOverOf, type CricketMatch } from "../../../api/types";
 import { matchHeroes, oversText, points, rate, strikeRate, type ImpactRow, type NameOf } from "../stats";
 import { AwardCard } from "./AwardCard";
-import { HeroFigures } from "./MatchAwards";
+import { MatchBannerHead } from "./AwardShare";
+import { HeroFigures, heroFiguresText } from "./MatchAwards";
 import { MvpPointsButton } from "./MvpBreakdown";
 import { usePlayerPhotos } from "./matchUtils";
 import { EmptyState } from "../../components/EmptyState";
@@ -129,6 +130,7 @@ export function MatchHeroes({ match, nameOf }: { match: CricketMatch; nameOf: Na
   ];
 
   return (
+    <MatchBannerHead match={match}>
     <div className="cricket-match-heroes">
       {picker}
       <div className="cricket-award-grid cricket-heroes-grid">
@@ -144,6 +146,8 @@ export function MatchHeroes({ match, nameOf }: { match: CricketMatch; nameOf: Na
             photoUrl={photoOf(card.row!.playerId)}
             team={match.teams[card.row!.team]?.name}
             line={card.line ?? <HeroFigures row={card.row!} perOver={perOver} />}
+            shareLines={card.line ? [card.line] : heroFiguresText(card.row!, perOver)}
+            shareStat={card.points !== undefined ? points(card.points) : card.stat}
             pointsLabel={card.label}
             points={
               card.points !== undefined ? (
@@ -161,5 +165,6 @@ export function MatchHeroes({ match, nameOf }: { match: CricketMatch; nameOf: Na
         ))}
       </div>
     </div>
+    </MatchBannerHead>
   );
 }

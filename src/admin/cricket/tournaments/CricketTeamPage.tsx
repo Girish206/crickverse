@@ -32,12 +32,14 @@ import { StatTiles } from "../StatTiles";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { PlayerLink } from "../players/PlayerProfileSheet";
 import { LeaderboardGrid } from "../leaderboard/CricketLeaderboard";
+import { BannerHead } from "../matches/AwardShare";
 import { pointsTable, teamStats, type TeamStats } from "../stats";
 import { AddTeamPlayersSheet } from "./AddTeamPlayersSheet";
 import { upcomingFixtures } from "./ShareFixturesSheet";
 import { useTips, type TipStep } from "../TipsTour";
 import { TeamForm } from "./CricketTeamTools";
 import { bannerFor } from "./tournamentArt";
+import { tournamentLine } from "./TournamentCard";
 import { TeamBadge } from "../teams/TeamLogoField";
 import { TeamRecordCard } from "../teams/TeamRecordCard";
 import { TeamShareSheet } from "../teams/TeamShareSheet";
@@ -363,7 +365,9 @@ export function CricketTeamPage() {
 
             {tab === "leaderboard" && (
               <ListCard>
-                <LeaderboardGrid matches={teamMatches} playerIds={team.playerIds} scope="team" />
+                <BannerHead name={team.name} logoUrl={team.logoUrl} line={tournamentLine(tournament)}>
+                  <LeaderboardGrid matches={teamMatches} playerIds={team.playerIds} scope="team" />
+                </BannerHead>
               </ListCard>
             )}
 

@@ -7,6 +7,7 @@ import { ListCard } from "../../components/ListCard";
 import { Loader } from "../../components/Loader";
 import { PageHeader } from "../../components/PageHeader";
 import { LeaderboardGrid } from "../leaderboard/CricketLeaderboard";
+import { BannerHead } from "../matches/AwardShare";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
 import { BottomSheet } from "../BottomSheet";
 import { canManageTournament } from "../canManage";
@@ -14,7 +15,7 @@ import { CricketTournamentForm } from "./CricketTournamentForm";
 import { SeasonTitles, TournamentCard, seasonLabelOf, seasonsOf, seriesOf } from "./TournamentCard";
 import { TournamentLogo } from "./TournamentLogo";
 import { TournamentStats } from "./TournamentStats";
-import { bannerFor } from "./tournamentArt";
+import { bannerFor, logoFor } from "./tournamentArt";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { SwipePanels } from "../../SwipePanels";
 import "../../dms/css/adminDisplays.css";
@@ -149,7 +150,15 @@ export function SeriesPage() {
               </ListCard>
             )}
             {tab === "leaderboard" && (
-              <ListCard>{loadingMatches ? <Loader /> : <LeaderboardGrid matches={matches} scope="series" />}</ListCard>
+              <ListCard>
+                {loadingMatches ? (
+                  <Loader />
+                ) : (
+                  <BannerHead name={seriesName} logoUrl={logoFor(latest)}>
+                    <LeaderboardGrid matches={matches} scope="series" />
+                  </BannerHead>
+                )}
+              </ListCard>
             )}
             {tab === "stats" && <ListCard>{loadingMatches ? <Loader /> : <TournamentStats matches={matches} />}</ListCard>}
           </>

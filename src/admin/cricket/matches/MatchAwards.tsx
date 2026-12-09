@@ -2,6 +2,7 @@ import { ballsPerOverOf, type CricketMatch } from "../../../api/types";
 import { impactLine, matchAwards, oversText, points, type ImpactRow, type NameOf } from "../stats";
 import { AwardCard } from "./AwardCard";
 import { AwardRail } from "./AwardRail";
+import { MatchBannerHead } from "./AwardShare";
 import { MvpPointsButton } from "./MvpBreakdown";
 import { usePlayerPhotos } from "./matchUtils";
 
@@ -46,6 +47,18 @@ export function HeroFigures({ row, perOver }: { row: ImpactRow; perOver: number 
   );
 }
 
+// The same figures as text, a line each, for the card's banner:
+// "23* (15) · 2 4s · 1 6s", "3/10 (3.0 ov)", "1 ct".
+export function heroFiguresText(row: ImpactRow, perOver: number) {
+  const { bat, bowl } = row;
+  const lines: string[] = [];
+  if (bat) lines.push(`${bat.runs}${bat.out ? "" : "*"} (${bat.balls}) · ${bat.fours} 4s · ${bat.sixes} 6s`);
+  if (bowl && bowl.legalBalls > 0) lines.push(`${bowl.wickets}/${bowl.runs} (${oversText(bowl.legalBalls, perOver)} ov)`);
+  const fielding = [row.catches && `${row.catches} ct`, row.stumpings && `${row.stumpings} st`, row.runOuts && `${row.runOuts} ro`].filter(Boolean);
+  if (fielding.length) lines.push(fielding.join(" · "));
+  return lines.length ? lines : [impactLine(row, perOver)].filter(Boolean);
+}
+
 // Player and fighter of the match and best batter / bowler / fielder, all by
 // MVP points (see matchImpact in stats.ts). The full ranking is the MVP tab.
 export function MatchAwards({ match, nameOf }: { match: CricketMatch; nameOf: NameOf }) {
@@ -82,6 +95,7 @@ export function MatchAwards({ match, nameOf }: { match: CricketMatch; nameOf: Na
   ];
 
   return (
+    <MatchBannerHead match={match}>
     <section className="cricket-awards">
       <h2 className="cricket-section-title">
         <i className="fa-solid fa-award" aria-hidden="true"></i> {finished ? "Heroes of the match" : "Top performers"}
@@ -99,7 +113,9 @@ export function MatchAwards({ match, nameOf }: { match: CricketMatch; nameOf: Na
               photoUrl={photoOf(card.row!.playerId)}
               team={match.teams[card.row!.team]?.name}
               line={<HeroFigures row={card.row!} perOver={ballsPerOverOf(match)} />}
+              shareLines={heroFiguresText(card.row!, ballsPerOverOf(match))}
               pointsLabel={card.featured ? "MVP" : "Pts"}
+              shareStat={points(card.score(card.row!))}
               points={
                 <MvpPointsButton row={card.row!} name={nameOf(card.row!.playerId)}>
                   {points(card.score(card.row!))}
@@ -111,5 +127,6 @@ export function MatchAwards({ match, nameOf }: { match: CricketMatch; nameOf: Na
           ))}
       </AwardRail>
     </section>
+    </MatchBannerHead>
   );
 }
