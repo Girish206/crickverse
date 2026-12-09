@@ -1,7 +1,8 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { PlayerLink } from "../players/PlayerProfileSheet";
-import { AwardShareButton, useBannerHead } from "./AwardShare";
+import { AwardShareButton, AwardShareSheet, useBannerHead } from "./AwardShare";
 import { DefaultPlayer } from "./DefaultPlayer";
 
 // Each award's ribbon colour, the same on match and tournament cards. Anything
@@ -55,6 +56,7 @@ export function AwardCard({
   note,
   featured,
   compact,
+  fullLine,
   shareStat,
   shareLines,
 }: {
@@ -73,6 +75,9 @@ export function AwardCard({
   // The Heroes tab's row: a small photo, the award, name and figures, and
   // the points at the end.
   compact?: boolean;
+  // The figures on the full-size card, when the compact row's `line` reads
+  // differently (one line there, tiles here). By default `line`.
+  fullLine?: ReactNode;
   // The banner's headline figure and the lines under it, as text; by default
   // the points (when they're plain text) and the line (when it's a string).
   shareStat?: string | number;
@@ -96,12 +101,29 @@ export function AwardCard({
     }),
     [title, name, team, stat, pointsLabel, linesKey, photoUrl],
   );
-  const shareButton = head && <AwardShareButton head={head} content={banner} />;
+  // Tapping the card (not its name, points or share button) opens it full
+  // screen. Sharing from there closes it first: the sheet opens under it.
+  const [viewing, setViewing] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const openOnTap = (e: MouseEvent) => {
+    if ((e.target as Element).closest("a, button, [role='button']")) return;
+    setViewing(true);
+  };
+  const shareButton = head && (
+    <AwardShareButton
+      award={title}
+      onOpen={() => {
+        setViewing(false);
+        setSharing(true);
+      }}
+    />
+  );
   // A plain line ("4 ct · 0 st · 0 ro") becomes one tile per figure; match
   // figures (HeroFigures) come as their own pieces, one tile each.
+  const big = fullLine ?? line;
   const tiles =
-    typeof line === "string"
-      ? line.split(" · ").map((part, index) => {
+    typeof big === "string"
+      ? big.split(" · ").map((part, index) => {
           const tile = tileOf(part);
           return (
             <span key={index} className="cricket-award-fig is-tile">
@@ -110,10 +132,25 @@ export function AwardCard({
             </span>
           );
         })
-      : line;
+      : big;
+  // After `tiles`: the full-size card (fullCard) draws them.
+  const viewer = (
+    <>
+      {viewing && (
+        <AwardCardViewer label={`${title}: ${name}`} onClose={() => setViewing(false)}>
+          {fullCard(true)}
+        </AwardCardViewer>
+      )}
+      {sharing && head && <AwardShareSheet head={head} content={banner} onClose={() => setSharing(false)} />}
+    </>
+  );
   if (compact) {
     return (
-      <article className={`cricket-award is-compact ${tone ? `is-${tone}` : ""} ${featured ? "is-featured" : ""}`.trim()}>
+      <>
+      <article
+        className={`cricket-award is-compact is-tappable ${tone ? `is-${tone}` : ""} ${featured ? "is-featured" : ""}`.trim()}
+        onClick={openOnTap}
+      >
         <span className="cricket-award-title">
           <i className={`fa-solid ${icon}`} aria-hidden="true"></i> {title}
         </span>
@@ -142,10 +179,24 @@ export function AwardCard({
           <span className="cricket-award-label">{pointsLabel}</span>
         </span>
       </article>
+      {viewer}
+      </>
     );
   }
   return (
-    <article className={`cricket-award ${tone ? `is-${tone}` : ""} ${featured ? "is-featured" : ""}`.trim()}>
+    <>
+      {fullCard(false)}
+      {viewer}
+    </>
+  );
+
+  // The full-size card: in the list (tap to open), or in the viewer, bigger.
+  function fullCard(inViewer: boolean) {
+    return (
+    <article
+      className={`cricket-award ${inViewer ? "is-viewer" : "is-tappable"} ${tone ? `is-${tone}` : ""} ${featured ? "is-featured" : ""}`.trim()}
+      onClick={inViewer ? undefined : openOnTap}
+    >
       <div className="cricket-award-photo">
         <PlayerAvatar name={name} photoUrl={photoUrl} className="cricket-award-avatar" fallback={<DefaultPlayer tone={tone} />} />
         <span className="cricket-award-title">
@@ -170,5 +221,51 @@ export function AwardCard({
         {team && note && <small className="cricket-award-note">{note}</small>}
       </div>
     </article>
+    );
+  }
+}
+
+// An award card full screen, over everything (sheets included), on the
+// photo viewer's dark backdrop (cricket.css). Tap outside it, press Escape
+// or Android's back button to close.
+function AwardCardViewer({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    // Captured first and stopped, so Escape doesn't also close a sheet
+    // underneath.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [onClose]);
+
+  return createPortal(
+    <div className="cricket-image-viewer cricket-award-viewer" role="dialog" aria-modal="true" aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+    >
+      <header className="cricket-image-viewer-bar">
+        <span className="cricket-image-viewer-caption"></span>
+        <button type="button" className="cricket-image-viewer-close" aria-label="Close">
+          <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div className="cricket-award-viewer-stage">
+        {/* A tap on the card itself leaves it open. */}
+        <div className="cricket-award-viewer-card" onClick={(e) => e.stopPropagation()}>
+          {children}
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }

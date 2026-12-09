@@ -74,27 +74,24 @@ const slug = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-// The round button on an award card, and the sheet it opens: the card as a
-// banner in the shape picked, to download or share.
-export function AwardShareButton({ head, content }: { head: BannerTournament; content: AwardBannerContent }) {
-  const [open, setOpen] = useState(false);
+// The round button on an award card; the card keeps whether its sheet
+// (AwardShareSheet) is open, so the card's full-screen view can open it too.
+export function AwardShareButton({ award, onOpen }: { award: string; onOpen: () => void }) {
   return (
-    <>
-      <button
-        type="button"
-        className="cricket-award-share"
-        aria-label={`Share ${content.award} banner`}
-        title="Share or download"
-        onClick={() => setOpen(true)}
-      >
-        <i className="fa-solid fa-share-nodes" aria-hidden="true"></i>
-      </button>
-      {open && <AwardShareSheet head={head} content={content} onClose={() => setOpen(false)} />}
-    </>
+    <button
+      type="button"
+      className="cricket-award-share"
+      aria-label={`Share ${award} banner`}
+      title="Share or download"
+      onClick={onOpen}
+    >
+      <i className="fa-solid fa-share-nodes" aria-hidden="true"></i>
+    </button>
   );
 }
 
-function AwardShareSheet({ head, content, onClose }: { head: BannerTournament; content: AwardBannerContent; onClose: () => void }) {
+// The card as a banner in the shape picked, to download or share.
+export function AwardShareSheet({ head, content, onClose }: { head: BannerTournament; content: AwardBannerContent; onClose: () => void }) {
   const [ratio, setRatio] = useState<BannerRatio>("4:5");
   return (
     <BottomSheet title={content.award} icon="fa-solid fa-trophy" onClose={onClose}>

@@ -73,6 +73,8 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
 
     return (
         <>
+            {/* Fills the notches outside the bar's rounded bottom corners (Navbar.css). */}
+            <div className="navbar-corners" aria-hidden="true"></div>
             <nav className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
                 <div className="container-fluid d-flex justify-content-between align-items-center">
                     {/* Left side: on phones their photo (it opens the menu

@@ -48,9 +48,11 @@
   position: sticky;
   top: calc(64px + env(safe-area-inset-top) - 1px);
   z-index: 20;
-  margin-top: -8px;
-  padding-block: 8px;
+  margin-top: -4px;
+  padding-block: 4px;
   background: var(--adm-bg);
+  /* A hairline under the chips, where the list scrolls under them. */
+  border-bottom: 1px solid var(--border-color);
 }
 /* On phones the page has 15px side padding: run the bar edge to edge so
    cards don't peek past its sides. */
@@ -58,8 +60,7 @@
   .cv-sticky-filters > .cricket-squad-toolbar {
     margin-inline: -15px;
     padding-inline: 15px;
-  }
-}
+  }}
 
 /* ---------- Scoreline: figures split by thin rules ---------- */
 

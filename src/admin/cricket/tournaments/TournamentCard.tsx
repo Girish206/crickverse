@@ -6,6 +6,7 @@ import { bannerFor } from "./tournamentArt";
 import { TournamentLogo } from "./TournamentLogo";
 import { TeamMark } from "../teams/TeamMark";
 import { useSwipeTabs } from "../../useSwipeTabs";
+import { useFirstScreenful } from "../../useFirstScreenful";
 import { SwipePanels } from "../../SwipePanels";
 import { EmptyAction, EmptyState, type EmptyTone } from "../../components/EmptyState";
 
@@ -358,6 +359,7 @@ export function TournamentsBoard({
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const swipeRef = useSwipeTabs(FILTERS.map((f) => f.value), filter, setFilter);
+  const drawn = useFirstScreenful();
   // How many tournaments each chip holds, shown on the chip.
   const counts = useMemo(() => {
     const byFilter: Record<Filter, number> = { all: tournaments.length, setup: 0, upcoming: 0, ongoing: 0, completed: 0 };
@@ -378,7 +380,7 @@ export function TournamentsBoard({
       />
     ) : (
       <div className="cricket-match-grid">
-        {visible.map((t) => renderCard(t))}
+        {visible.slice(0, drawn).map((t) => renderCard(t))}
       </div>
     );
   };

@@ -1,3 +1,4 @@
+import { CoverBanner } from "../CoverBanner";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useCricketMe, useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
@@ -251,7 +252,7 @@ export function CricketTeamPage() {
 
         <div className="card cricket-th-card">
           <div className="cricket-th">
-            <div className="cricket-th-cover" style={{ backgroundImage: `url(${bannerFor(tournament)})` }} />
+            <CoverBanner src={bannerFor(tournament)} title={tournament.name} subtitle="Tournament banner" />
             <div className="cricket-th-identity">
               <TeamBadge name={team.name} logoUrl={team.logoUrl} viewable />
               <div className="cricket-th-title">

@@ -1,3 +1,4 @@
+import { CoverBanner } from "../CoverBanner";
 import { useMemo, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useTournamentsMatches } from "../../../api/hooks/cricket/useCricketMatches";
@@ -107,7 +108,7 @@ export function SeriesPage() {
 
         <div className="card cricket-th-card">
           <div className="cricket-th">
-            <div className="cricket-th-cover" style={{ backgroundImage: `url(${bannerFor(latest)})` }} />
+            <CoverBanner src={bannerFor(latest)} title={latest.name} subtitle="Tournament banner" />
             <div className="cricket-th-identity">
               <TournamentLogo tournament={latest} className="cricket-tour-logo" />
               <div className="cricket-th-title">

@@ -48,6 +48,25 @@
   mask: url("../layout/navbar-stadium.svg") left bottom / 400px 64px repeat-x;
   pointer-events: none;
 }
+/* The page's own colour in the two notches outside the bar's bottom
+   corners' curve, so whatever scrolls under the bar never shows through
+   them (only the notch's shape: inside the curve it's see-through, the bar
+   shows). Its own layer just under the bar, not part of it, so the bar's
+   tinted shadow falls on it as on the page and the tabs pinned under the
+   bar: drawn as part of the bar, it would sit over the shadow and read
+   paler than them. */
+.navbar-corners {
+  position: fixed;
+  z-index: 1059;
+  top: calc(64px + env(safe-area-inset-top) - 20px);
+  left: 0;
+  right: 0;
+  height: 20px;
+  background:
+    radial-gradient(circle at 100% 0, transparent 19.5px, var(--adm-bg) 20px) left bottom / 20px 20px no-repeat,
+    radial-gradient(circle at 0 0, transparent 19.5px, var(--adm-bg) 20px) right bottom / 20px 20px no-repeat;
+  pointer-events: none;
+}
 /* Wide screens: fainter behind the search and account buttons. */
 @media (min-width: 768px) {
   .navbar::before {

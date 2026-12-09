@@ -5,9 +5,11 @@
 }
 
 @media (max-width: 769px) {
-  /* The browser's own pull-to-refresh and bounce would fight ours. */
+  /* The browser's own pull-to-refresh and bounce would fight ours, and its
+     stretch at the page's end would drag the fixed navbar along. `none`,
+     not `contain`: contain still allows the stretch. */
   html:has(> body.admin-page) {
-    overscroll-behavior-y: contain;
+    overscroll-behavior-y: none;
   }
 
   .cv-ptr {

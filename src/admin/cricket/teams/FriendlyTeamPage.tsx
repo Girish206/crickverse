@@ -1,3 +1,4 @@
+import { CoverBanner } from "../CoverBanner";
 import { useMemo, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useAddFriendlyTeamPlayers, useCricketMatches } from "../../../api/hooks/cricket/useCricketMatches";
@@ -165,10 +166,7 @@ export function FriendlyTeamPage() {
 
         <div className="card cricket-th-card">
           <div className="cricket-th">
-            <div
-              className="cricket-th-cover"
-              style={{ backgroundImage: `url(${bannerFor({ id: nameSeed(key), bannerUrl: null })})` }}
-            />
+            <CoverBanner src={bannerFor({ id: nameSeed(key), bannerUrl: null })} title={displayName} subtitle="Cover" />
             <div className="cricket-th-identity">
               <TeamMark className="cricket-tour-logo" name={displayName} logoUrl={latest.logoUrl} viewable />
               <div className="cricket-th-title">

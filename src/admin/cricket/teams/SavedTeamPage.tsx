@@ -1,3 +1,4 @@
+import { CoverBanner } from "../CoverBanner";
 import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useCricketMatches } from "../../../api/hooks/cricket/useCricketMatches";
@@ -47,7 +48,7 @@ import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
 import "../cricket.css";
 import { useSwipeTabs } from "../../useSwipeTabs";
-import { SwipePanels } from "../../SwipePanels";
+import { SwipePanels } from "../../SwipePanels";
 import { EmptyState } from "../../components/EmptyState";
 
 type Tab = "info" | "players" | "matches" | "leaderboard" | "stats";
@@ -376,7 +377,7 @@ export function SavedTeamPage() {
 
         <div className="card cricket-th-card">
           <div className="cricket-th">
-            <div className="cricket-th-cover" style={{ backgroundImage: `url(${bannerFor({ id: team.id, bannerUrl: null })})` }} />
+            <CoverBanner src={bannerFor({ id: team.id, bannerUrl: null })} title={team.name} subtitle="Cover" />
             <div className="cricket-th-identity">
               <TeamBadge name={team.name} logoUrl={team.logoUrl} viewable />
               <div className="cricket-th-title">

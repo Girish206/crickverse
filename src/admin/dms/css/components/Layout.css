@@ -200,25 +200,14 @@
    }
 }
 
-/* Each screen fades in as it opens. Opacity only: a transform would make
-   the page the containing block of its fixed PageHeader mid-animation. */
-.cricket-module > * {
-   animation: cvPageIn 0.2s ease-out;
-}
-
-@keyframes cvPageIn {
-   from {
-      opacity: 0;
-   }
-   to {
-      opacity: 1;
-   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-   .cricket-module > * {
-      animation: none;
-   }
+/* A screen opening crossfades from the old one (router.tsx turns on the
+   browser's view transition for a new path): the old page fades out as the
+   new one fades in, so there's never a blank moment. (Fading the new page
+   in from nothing on its own read as a blink.) */
+::view-transition-old(root),
+::view-transition-new(root) {
+   animation-duration: 0.2s;
+   animation-timing-function: ease-out;
 }
 
 /* ===========================

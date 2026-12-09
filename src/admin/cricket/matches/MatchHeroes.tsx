@@ -146,6 +146,7 @@ export function MatchHeroes({ match, nameOf }: { match: CricketMatch; nameOf: Na
             photoUrl={photoOf(card.row!.playerId)}
             team={match.teams[card.row!.team]?.name}
             line={card.line ?? <HeroFigures row={card.row!} perOver={perOver} />}
+            fullLine={card.line ?? <HeroFigures row={card.row!} perOver={perOver} tiles />}
             shareLines={card.line ? [card.line] : heroFiguresText(card.row!, perOver)}
             shareStat={card.points !== undefined ? points(card.points) : card.stat}
             pointsLabel={card.label}

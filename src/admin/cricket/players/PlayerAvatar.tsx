@@ -50,7 +50,7 @@ export function PlayerAvatar({
             alt={`${plainName}'s photo`}
             title={plainName}
             subtitle="Profile photo"
-            round
+            photo
             onClose={() => setViewing(false)}
           />
         )}

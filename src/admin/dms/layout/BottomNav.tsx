@@ -40,6 +40,15 @@ const BottomNav = ({ onMore }: { onMore: () => void }) => {
     const navigate = useNavigate();
     const [hidden, setHidden] = useState(false);
 
+    // The tab just tapped (or swiped to) lights up at once: the router keeps
+    // the old page up while the new one renders, and the bar would wait too.
+    const [tapped, setTapped] = useState<string | null>(null);
+    const [seenPath, setSeenPath] = useState(pathname);
+    if (pathname !== seenPath) {
+        setSeenPath(pathname);
+        setTapped(null);
+    }
+
     // Slides away while scrolling down the page, back on scrolling up.
     useEffect(() => {
         setHidden(false);
@@ -57,12 +66,18 @@ const BottomNav = ({ onMore }: { onMore: () => void }) => {
     // A sideways swipe on the page moves to the neighbouring tab.
     // It sits outside the page, so its scope is named.
     const current = tabs.find((t) => (t.to === "/" ? pathname === "/" : pathname === t.to || pathname.startsWith(`${t.to}/`)));
-    const swipeRef = useSwipeTabs(tabs, current, (t) => navigate(t!.to), () => document.querySelector(".scrollable-main"));
+    const swipeRef = useSwipeTabs(tabs, current, (t) => {
+        setTapped(t!.to);
+        navigate(t!.to);
+    }, () => document.querySelector(".scrollable-main"));
 
     return (
         <nav ref={swipeRef} className={`cv-bottom-nav ${hidden ? "is-hidden" : ""}`} aria-label="Main" data-tour="nav">
             {tabs.map((tab) => (
-                <NavLink key={tab.to} to={tab.to} end={tab.to === "/"} className={({ isActive }) => `cv-bottom-tab ${isActive ? "is-active" : ""}`}>
+                <NavLink key={tab.to} to={tab.to} end={tab.to === "/"}
+                    onClick={() => setTapped(tab.to)}
+                    className={({ isActive }) => `cv-bottom-tab ${(tapped ? tapped === tab.to : isActive) ? "is-active" : ""}`}
+                >
                     <AppIcon name={tab.icon} />
                     <span>{tr(tab.label)}</span>
                 </NavLink>
