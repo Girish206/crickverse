@@ -33,6 +33,7 @@ import {
 } from "../../../api/types";
 import { Button } from "../../components/Button";
 import { confirmAction } from "../../components/confirmDelete";
+import { useScoringOnScreen } from "../../components/NetworkNotice";
 import { BottomSheet } from "../BottomSheet";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { OutArt } from "./OutArt";
@@ -144,6 +145,8 @@ interface LiveScorerProps {
 }
 
 export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, matchSettings, onEnterResult, queue }: LiveScorerProps) {
+  // The connection strip says scoring is kept on this phone only here.
+  useScoringOnScreen();
   const innings = match.innings[match.innings.length - 1];
   const battingXi = match.teams[innings.battingTeam].playerIds;
   const bowlingXi = match.teams[1 - innings.battingTeam].playerIds;

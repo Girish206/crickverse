@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useNetworkState } from "../../api/slowNetwork";
 
@@ -14,11 +14,36 @@ const BACK_MS = 2_000;
 
 const TEXT = {
   slow: "Internet is slow — please wait…",
-  offline: "No internet · scoring is kept on this phone",
+  offline: "No internet",
   back: "Back online",
 } as const;
 
+// Said offline only while the scoring pad is on screen.
+const OFFLINE_SCORING = "No internet · scoring is kept on this phone";
+
 type Shown = keyof typeof TEXT;
+
+// How many scoring pads are on screen (LiveScorer registers itself with
+// useScoringOnScreen), so the offline text can mention scoring only there.
+let scorers = 0;
+const listeners = new Set<() => void>();
+function setScorers(next: number) {
+  scorers = next;
+  listeners.forEach((fn) => fn());
+}
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+export function useScoringOnScreen() {
+  useEffect(() => {
+    setScorers(scorers + 1);
+    return () => setScorers(scorers - 1);
+  }, []);
+}
 
 // Where the bars fixed to the bottom start (the menu, the scorer's pad, an
 // action bar, the pinned score; it differs from page to page), as a distance
@@ -51,6 +76,7 @@ function bottomBarsHeight() {
 
 export function NetworkNotice() {
   const state = useNetworkState();
+  const scoring = useSyncExternalStore(subscribe, () => scorers > 0);
   const strip = useRef<HTMLDivElement>(null);
   // "Back online" shows for a moment after the connection was slow or gone.
   const [seen, setSeen] = useState(state);
@@ -111,7 +137,7 @@ export function NetworkNotice() {
       {kind === "slow" && <span className="cv-net-strip-spin" aria-hidden="true"></span>}
       {kind === "offline" && <i className="fa-solid fa-wifi" aria-hidden="true"></i>}
       {kind === "back" && <i className="fa-solid fa-check" aria-hidden="true"></i>}
-      <span>{TEXT[kind]}</span>
+      <span>{kind === "offline" && scoring ? OFFLINE_SCORING : TEXT[kind]}</span>
     </div>,
     document.body,
   );
