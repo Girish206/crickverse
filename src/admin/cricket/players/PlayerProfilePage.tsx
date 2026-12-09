@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
-import { useCricketPlayerCareer, useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
+import { useCricketMe, useCricketPlayerCareer, useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
 import { ListCard } from "../../components/ListCard";
 import { Loader } from "../../components/Loader";
 import { PageHeader } from "../../components/PageHeader";
@@ -8,7 +8,7 @@ import { SwipePanels } from "../../SwipePanels";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { MatchesBoard } from "../matches/CricketMatchesList";
 import type { CricketMatch, CricketPlayer, CricketTournament } from "../../../api/types";
-import { playerLine } from "../stats";
+import { playerLineParts } from "../stats";
 import { TeamFootnote, TournamentCard, TournamentsBoard } from "../tournaments/TournamentCard";
 import { BadgeShelf } from "./BadgeShelf";
 import { CricketPlayerProfile, PlayerHero } from "./CricketPlayerProfile";
@@ -103,6 +103,9 @@ export function PlayerProfileView({
   const tab: Tab = requested && TABS.some((t) => t.value === requested) ? requested : "matches";
   const setTab = (value: Tab) => setParams({ tab: value }, { replace: true, state: location.state });
   const swipeRef = useSwipeTabs(TABS.map((t) => t.value), tab, setTab);
+  // Match cards carry only the viewer's own figures: on my own profile.
+  const { data: me } = useCricketMe();
+  const isMe = me?.player?.id === player.id;
   const tournaments = allTournaments.filter((t) => t.playerIds.includes(player.id));
   const tournamentNames = new Map(tournaments.map((t) => [t.id, t.name]));
 
@@ -151,8 +154,8 @@ export function PlayerProfileView({
                   matches={matches}
                   tournamentNames={tournamentNames}
                   footnote={(match) => {
-                    const line = playerLine(match, player.id);
-                    return line ? `${player.name}: ${line}` : null;
+                    const stats = isMe ? playerLineParts(match, player.id) : [];
+                    return stats.length ? { stats } : null;
                   }}
                 />
               ))}

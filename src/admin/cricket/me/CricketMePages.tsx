@@ -13,9 +13,9 @@ import { PillSelect } from "../PillSelect";
 import { useTips, type TipStep } from "../TipsTour";
 import { MatchesBoard } from "../matches/CricketMatchesList";
 import { MatchCard, type MatchTag } from "../matches/matchUi";
-import { roleMarkOf, teamKeyOf, usePlayerNames } from "../matches/matchUtils";
+import { teamKeyOf, usePlayerNames } from "../matches/matchUtils";
 import { PlayerProfileView } from "../players/PlayerProfilePage";
-import { onSide, playerLine as myLine, playerOfMatch, playerStats } from "../stats";
+import { onSide, playerLineParts, playerOfMatch, playerStats } from "../stats";
 import { TeamFootnote, TournamentCard, TournamentsBoard, tournamentLine, tournamentPhase } from "../tournaments/TournamentCard";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { HomeBadgeNews } from "../players/BadgeNews";
@@ -112,22 +112,11 @@ export function MyCricketStats() {
   return <PlayerProfileView player={me.player!} matches={me.matches} tournaments={me.tournaments} header={header} />;
 }
 
-// The players I follow, and their lines in a match: "Asha: 23 (15) · Ravi".
+// The players I follow. (Match cards show only my own figures, never theirs.)
 function useFollowedPlayerLines() {
   const { data: mine } = useMyFollows();
-  const nameOf = usePlayerNames();
   const followedIds = (mine?.follows ?? []).filter((f) => f.kind === "player").map((f) => f.targetId);
-  const footnote = (match: CricketMatch) => {
-    const lines = followedIds
-      .filter((id) => match.teams.some((team) => onSide(team, id)))
-      .map((id) => {
-        const line = myLine(match, id);
-        const name = nameOf(id) + roleMarkOf(match, id);
-        return line ? `${name}: ${line}` : name;
-      });
-    return lines.length ? lines.join(" · ") : null;
-  };
-  return { followedIds, footnote };
+  return { followedIds };
 }
 
 const scheduledTime = (m: CricketMatch) => (m.scheduledAt ? new Date(m.scheduledAt).getTime() : Infinity);
@@ -232,7 +221,7 @@ const HOME_TIPS: TipStep[] = [
 function HomeFeed({ me }: { me: CricketMe }) {
   const tips = useTips("home", HOME_TIPS);
   const { data: tournaments } = useCricketTournaments();
-  const { followedIds, footnote } = useFollowedPlayerLines();
+  const { followedIds } = useFollowedPlayerLines();
   const tournamentNames = new Map(
     [...(tournaments ?? []), ...me.tournaments, ...me.followedTournaments].map((t) => [t.id, tournamentLine(t)]),
   );
@@ -266,22 +255,16 @@ function HomeFeed({ me }: { me: CricketMe }) {
     if (me.scoringMatches.some((s) => s.id === m.id)) {
       return { tone: "organising", icon: "fa-solid fa-pen", label: "You're scoring" };
     }
+    // The card's top line already names the tournament, so the ribbon only says why.
     if (m.tournamentId !== null && myTournamentIds.has(m.tournamentId)) {
-      return {
-        tone: "mine",
-        icon: "fa-solid fa-trophy",
-        label: tournamentNames.get(m.tournamentId) ?? "Your tournament",
-      };
+      return { tone: "mine", icon: "fa-solid fa-trophy", label: "Your tournament" };
     }
     return { tone: "following", icon: "fa-solid fa-star", label: "Following" };
   };
+  // Only my own figures, on matches I played in.
   const noteOf = (m: CricketMatch) => {
-    const line = myLine(m, playerId);
-    if (line) return `You: ${line}`;
-    if (mineIds.has(m.id) || (m.tournamentId !== null && myTournamentIds.has(m.tournamentId))) {
-      return null;
-    }
-    return footnote(m);
+    const stats = playerLineParts(m, playerId);
+    return stats.length ? { stats } : null;
   };
   const card = (m: CricketMatch, aside?: string) => (
     <MatchCard
@@ -480,7 +463,7 @@ export function MyCricketMatches() {
 function MyMatchesFeed({ me }: { me: CricketMe }) {
   const [show, setShow] = useState<Show>("mine");
   const { data: tournaments } = useCricketTournaments();
-  const { followedIds, footnote } = useFollowedPlayerLines();
+  const { followedIds } = useFollowedPlayerLines();
   const playerId = me.player!.id;
   const following = followingMatches(me);
 
@@ -561,8 +544,8 @@ function MyMatchesFeed({ me }: { me: CricketMe }) {
             matches={playingMatches}
             tournamentNames={tournamentNames}
             footnote={(match) => {
-              const line = myLine(match, playerId);
-              return line ? `You: ${line}` : null;
+              const stats = playerLineParts(match, playerId);
+              return stats.length ? { stats } : null;
             }}
           />
         </>
@@ -571,7 +554,7 @@ function MyMatchesFeed({ me }: { me: CricketMe }) {
       ) : me.followedTournaments.length === 0 && followedIds.length === 0 ? (
         nothingFollowed("tournaments, teams or players")
       ) : (
-        <MatchesBoard key="following" matches={following} tournamentNames={tournamentNames} footnote={footnote} />
+        <MatchesBoard key="following" matches={following} tournamentNames={tournamentNames} />
       )}
     </ListCard>
   );
@@ -806,18 +789,20 @@ export function MyCricketTeams() {
       )}
       {visible.length > 0 && <TeamsBanner teams={visible} filter={filter} />}
       <div className="cricket-squad-toolbar">
-        <div ref={swipeRef} className="admin-segmented cricket-tabs cricket-text-tabs" role="tablist" aria-label="Teams">
+        {/* The same chips as My Matches and My Tournaments. */}
+        <div ref={swipeRef} className="cricket-status-chips" role="tablist" aria-label="Teams">
           {TEAM_FILTERS.map((f) => (
             <button
               key={f.value}
               type="button"
               role="tab"
               aria-selected={filter === f.value}
-              className={filter === f.value ? "active" : ""}
+              className={`cricket-status-chip is-${f.value}${filter === f.value ? " active" : ""}`}
               onClick={() => setFilter(f.value)}
             >
+              {f.value !== "mine" && <span className="cricket-status-chip-dot" aria-hidden="true" />}
               {f.label}
-              <span className="cricket-tab-count">{lists[f.value].length}</span>
+              <span className="cricket-status-chip-count">{lists[f.value].length}</span>
             </button>
           ))}
         </div>

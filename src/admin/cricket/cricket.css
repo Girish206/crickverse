@@ -732,29 +732,20 @@
   .cricket-match-grid {
     gap: 10px;
   }
-  .cricket-match-card {
-    gap: 10px;
-    padding: 12px 14px;
-    border-radius: var(--radius-lg);
-  }
   .cricket-match-card-tag {
-    margin: -12px -14px 0;
     padding: 6px 14px;
   }
-  .cricket-match-card-badge {
-    width: 40px;
-    height: 40px;
+  .cricket-match-card-stub {
+    width: 68px;
+    padding: 9px 4px 12px;
   }
-  .cricket-match-card-vs {
-    margin-top: 10px;
+  .cricket-match-card-body {
+    gap: 8px;
+    padding: 11px 12px;
   }
-  .cricket-match-card-when-centre {
-    margin-top: 4px;
-  }
-  .cricket-match-card-note {
-    margin: 0 -14px -12px;
-    padding: 7px 14px;
-    font-size: var(--fs-xs);
+  .cricket-match-card-tearoff-body {
+    gap: 8px;
+    padding: 6px 12px 7px;
   }
 
   /* Match header: one row per side */
@@ -2868,20 +2859,19 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   background: var(--hero-fill);
 }
 
-/* Pulled up so about half of it sits on the cover. Solid surface, so the
-   name reads whatever the banner image is. */
+/* The card's body, pulled up over the bottom of the cover: edge to edge,
+   rounded only along its top, with no frame of its own (a solid surface, so
+   the name reads whatever the banner image is). */
 .cricket-th-identity {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: calc(var(--th-overlap) * -1) var(--th-gutter) 0;
-  padding: 7px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  margin-top: calc(var(--th-overlap) * -1);
+  padding: 8px var(--th-gutter);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--adm-surface, #fff);
-  box-shadow: var(--shadow-card);
 }
 .cricket-tour-logo {
   flex: none;
@@ -3050,7 +3040,7 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   }
   .cricket-th-identity {
     gap: 14px;
-    padding: 10px 14px;
+    padding: 10px var(--th-gutter);
   }
   .cricket-tour-logo {
     font-size: var(--fs-lg);
@@ -3067,10 +3057,6 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 }
 
 /* Dark theme: lighter tints of the same tones. */
-:root[data-bs-theme="dark"] .cricket-th-identity {
-  border-color: var(--adm-line);
-  box-shadow: var(--shadow-card);
-}
 :root[data-bs-theme="dark"] .cricket-kpi-strip {
   border-color: var(--adm-line);
 }
@@ -4701,6 +4687,27 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   flex-direction: column;
   align-items: center;
   gap: 2px;
+}
+/* A match figure's headline: the runs with the balls beside them. */
+.cricket-award-fig-top {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+/* Its caption: each part whole ("7 sixes"), a dot between, wrapping only
+   between parts. */
+.cricket-award-fig-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  line-height: 1.25;
+}
+.cricket-award-fig-sub > span {
+  white-space: nowrap;
+}
+.cricket-award-fig-sub > span + span::before {
+  content: "·";
+  margin: 0 4px;
 }
 .cricket-award-fig b {
   font-size: 1.0625rem;
@@ -8177,8 +8184,16 @@ tbody tr:first-child .cricket-standings-rank {
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   color: #fff;
   cursor: zoom-out;
+  /* Pinch, pan and double tap are the viewer's own (ImageViewer.tsx). */
   touch-action: none;
+  overflow: hidden;
   animation: cricket-image-viewer-in 0.18s ease-out;
+}
+/* Over a zoomed-in image, so Close is always there to tap. */
+.cricket-image-viewer-bar,
+.cricket-image-viewer-hint {
+  position: relative;
+  z-index: 1;
 }
 .cricket-image-viewer-bar {
   display: flex;
@@ -8235,7 +8250,13 @@ tbody tr:first-child .cricket-standings-rank {
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
   cursor: zoom-in;
   user-select: none;
+  /* The zoom and pan (ImageViewer.tsx) work from the top-left corner. */
+  transform-origin: 0 0;
+  will-change: transform;
   animation: cricket-image-viewer-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.cricket-image-viewer img.is-zoomed {
+  cursor: grab;
 }
 /* A photo or logo: a big rounded square with the whole picture showing
    (logos aren't cut to a circle), on white so transparent logos stay readable. */
@@ -8247,22 +8268,18 @@ tbody tr:first-child .cricket-standings-rank {
   object-fit: contain;
   border-radius: var(--radius-lg);
   background: #fff;
-  cursor: default;
 }
-/* A zoomed banner: twice the size, scrolled around with a finger or wheel. */
-.cricket-image-viewer.is-zoomed {
-  touch-action: auto;
-}
-.cricket-image-viewer.is-zoomed .cricket-image-viewer-stage {
-  overflow: auto;
-  align-items: flex-start;
-  justify-content: flex-start;
-}
-.cricket-image-viewer.is-zoomed img {
+/* A player's photo: the full height of the space (the full width when it's
+   wider than the space, ImageViewer works out which), in its own shape. */
+.cricket-image-viewer img.is-photo {
+  width: auto;
+  height: 100%;
   max-width: none;
   max-height: none;
-  width: 200%;
-  cursor: zoom-out;
+}
+.cricket-image-viewer img.is-photo.is-wide {
+  width: 100%;
+  height: auto;
 }
 .cricket-image-viewer-hint {
   margin: 0 0 14px;
@@ -8285,6 +8302,59 @@ tbody tr:first-child .cricket-standings-rank {
 @media (prefers-reduced-motion: reduce) {
   .cricket-image-viewer,
   .cricket-image-viewer img {
+    animation: none;
+  }
+}
+
+/* An award card opens full screen on a tap (AwardCard.tsx). */
+.cricket-award.is-tappable {
+  cursor: pointer;
+}
+/* The full-screen card, on the photo viewer's backdrop: scrolls if the
+   screen is too short for it. */
+.cricket-award-viewer {
+  cursor: default;
+  touch-action: auto;
+}
+.cricket-award-viewer-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow-y: auto;
+  padding: 0 16px 24px;
+}
+.cricket-award-viewer-card {
+  width: min(100%, 400px);
+  margin: auto;
+  animation: cricket-image-viewer-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.cricket-award.is-viewer {
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+/* Bigger than in the list: a tall photo and larger type. */
+.cricket-award.is-viewer .cricket-award-photo {
+  height: min(52vh, 380px);
+}
+.cricket-award.is-viewer .cricket-award-name {
+  font-size: 1.125rem;
+}
+.cricket-award.is-viewer .cricket-award-points {
+  font-size: 2.25rem;
+}
+.cricket-award.is-viewer .cricket-award-fig b {
+  font-size: 1.375rem;
+}
+.cricket-award.is-viewer .cricket-award-fig small {
+  font-size: 0.8125rem;
+}
+/* For looking at: the name and points don't open their sheets here (they'd
+   open under it); the share button does, closing the view first. */
+.cricket-award.is-viewer .cricket-award-name *,
+.cricket-award.is-viewer .cricket-award-points * {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cricket-award-viewer-card {
     animation: none;
   }
 }

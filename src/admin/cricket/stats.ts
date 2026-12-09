@@ -1517,16 +1517,30 @@ export function playerOfMatch(match: CricketMatch): number | null {
 // When a match is (or was) on, for ordering them.
 const matchTime = (match: CricketMatch) => new Date(match.scheduledAt ?? match.createdAt).getTime();
 
-// A player's line in one match: "23* (15) · 2/18 in 4 ov".
-export function playerLine(match: CricketMatch, playerId: number) {
-  const parts: string[] = [];
+// A player's figures in one match, each split into the figure and its
+// detail: { kind: "bat", main: "23*", sub: "(15)" },
+// { kind: "bowl", main: "2/18", sub: "in 4 ov" }.
+export interface PlayerLinePart {
+  kind: "bat" | "bowl";
+  main: string;
+  sub: string;
+}
+export function playerLineParts(match: CricketMatch, playerId: number): PlayerLinePart[] {
+  const parts: PlayerLinePart[] = [];
   for (const innings of match.innings) {
     const bat = battingCard(innings).find((row) => row.playerId === playerId);
-    if (bat) parts.push(`${bat.runs}${bat.outBall ? "" : "*"} (${bat.balls})`);
+    if (bat) parts.push({ kind: "bat", main: `${bat.runs}${bat.outBall ? "" : "*"}`, sub: `(${bat.balls})` });
     const bowl = bowlingCard(innings).find((row) => row.playerId === playerId);
-    if (bowl) parts.push(`${bowl.wickets}/${bowl.runs} in ${oversText(bowl.legalBalls)} ov`);
+    if (bowl) parts.push({ kind: "bowl", main: `${bowl.wickets}/${bowl.runs}`, sub: `in ${oversText(bowl.legalBalls)} ov` });
   }
-  return parts.join(" · ");
+  return parts;
+}
+
+// A player's line in one match: "23* (15) · 2/18 in 4 ov".
+export function playerLine(match: CricketMatch, playerId: number) {
+  return playerLineParts(match, playerId)
+    .map((part) => `${part.main} ${part.sub}`)
+    .join(" · ");
 }
 
 // One player's part in each started match they took part in, in the order

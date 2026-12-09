@@ -9,12 +9,13 @@ import { BottomSheet } from "../BottomSheet";
 import SelectInput from "../../dms/components/SelectInput";
 import { CricketKpis } from "../CricketKpis";
 import { CricketMatchForm } from "./CricketMatchForm";
-import { MatchCard } from "./matchUi";
+import { MatchCard, type MatchNote } from "./matchUi";
 import "../../dms/css/adminDisplays.css";
 import "../../admin.css";
 import "../cricket.css";
 import { Loader } from "../../components/Loader";
 import { useSwipeTabs } from "../../useSwipeTabs";
+import { useFirstScreenful } from "../../useFirstScreenful";
 import { SwipePanels } from "../../SwipePanels";
 import { EmptyAction, EmptyState, type EmptyTone } from "../../components/EmptyState";
 
@@ -57,10 +58,11 @@ export function MatchesBoard({
   matches: CricketMatch[];
   tournamentNames?: Map<number, string>;
   onNew?: () => void;
-  footnote?: (match: CricketMatch) => string | null;
+  footnote?: (match: CricketMatch) => MatchNote | null;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const swipeRef = useSwipeTabs(FILTERS.map((f) => f.value), filter, setFilter);
+  const drawn = useFirstScreenful();
   // Order in 'all': Live first, then upcoming (ascending), then completed (descending).
   const statusRank = (m: CricketMatch) => (m.status === "live" ? 0 : m.status === "scheduled" ? 1 : 2);
   const sortMatches = (filter: Filter) => (a: CricketMatch, b: CricketMatch) => {
@@ -120,7 +122,7 @@ export function MatchesBoard({
       </EmptyState>
     ) : (
       <div className="cricket-match-grid">
-        {visible.map((match) => (
+        {visible.slice(0, drawn).map((match) => (
           <MatchCard
             key={match.id}
             match={match}

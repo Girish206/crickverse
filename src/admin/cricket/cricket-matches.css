@@ -88,6 +88,10 @@
 .cricket-status-chip.is-scheduled { --chip-tone: #2563eb; }
 .cricket-status-chip.is-completed { --chip-tone: var(--success); }
 .cricket-status-chip.is-setup { --chip-tone: var(--warning); }
+/* My Teams' filters: opponents and the teams you follow. */
+.cricket-status-chip.is-opponents { --chip-tone: var(--danger-fill, #c62828); }
+.cricket-status-chip.is-following { --chip-tone: #2563eb; }
+:root[data-bs-theme="dark"] .cricket-status-chip.is-following { --chip-tone: #60a5fa; }
 :root[data-bs-theme="dark"] .cricket-status-chip.is-upcoming,
 :root[data-bs-theme="dark"] .cricket-status-chip.is-scheduled { --chip-tone: #60a5fa; }
 .cricket-status-chip:hover {
@@ -342,36 +346,146 @@
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 14px;
 }
-/* Match card (MatchCard): stage and tournament with the status pill, the
-   two teams facing off around the start time or "vs", the result once
-   there is one, then venue and overs. Every card shares one quiet frame; a
-   live one only adds a red hairline and its LIVE tag. */
+/* Match card (MatchCard), laid out as a ticket: a date stub down the left
+   edge, a dashed tear line, then stage and tournament with the status pill,
+   the two teams one per row (score on the right), the result once there is
+   one, and venue and overs. A player's figures tear off along the bottom.
+   All colours are theme tokens, so light and dark both follow the theme. */
 .cricket-match-card {
+  --card-ring: var(--adm-line);
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   min-width: 0;
-  padding: 14px 16px;
   overflow: hidden;
   background: var(--adm-surface);
-  border: 1px solid var(--adm-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   cursor: pointer;
+}
+/* The card's outline, drawn over its contents so the tear-off notches
+   (above it) can break it where they cut into the edge. */
+.cricket-match-card::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 1px solid var(--card-ring);
+  border-radius: inherit;
+  pointer-events: none;
   transition: border-color 0.15s ease;
 }
 .cricket-match-card:hover,
 .cricket-match-card:focus-visible {
-  border-color: var(--adm-line-strong);
+  --card-ring: var(--adm-line-strong);
   outline: none;
 }
 .cricket-match-card:focus-visible {
-  border-color: var(--primary);
+  --card-ring: var(--primary);
   box-shadow: 0 0 0 1px var(--primary);
 }
 .cricket-match-card.is-live {
-  border-color: rgba(var(--danger-rgb), 0.45);
+  --card-ring: rgba(var(--danger-rgb), 0.45);
+}
+.cricket-match-card-ticket {
+  display: flex;
+  min-width: 0;
+}
+/* The date stub: solid red while live, a soft tint otherwise (gold
+   while waiting to start, green once finished). */
+.cricket-match-card-stub {
+  flex: none;
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 10px 4px 14px;
+  border-right: 2px dashed var(--adm-line);
+  background: rgba(var(--success-rgb), 0.1);
+  color: var(--theme-text-dark);
+  text-align: center;
+}
+.cricket-match-card-stub small {
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--success);
+}
+/* The stage pill at the top of the stub: small, wrapping to a second line
+   for the long ones ("3rd Place Play-off"). */
+.cricket-match-card-stub .cricket-match-card-stage {
+  max-width: 100%;
+  margin-bottom: 6px;
+  padding: 3px 6px;
+  font-size: 0.64rem;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+/* The pill sits at the top of the stub; the date centres in the room
+   below it (the free space goes equally above and below the date). */
+.cricket-match-card-stub > .cricket-match-card-stage + * {
+  margin-top: auto;
+}
+.cricket-match-card-stub > :last-child {
+  margin-bottom: auto;
+}
+/* On the solid red live stub the plain and knockout pills go white; the
+   final keeps its gold. */
+.cricket-match-card.is-live .cricket-match-card-stub .cricket-match-card-stage:not(.is-final) {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.cricket-match-card-stub-day {
+  font-family: var(--cv-display);
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.cricket-match-card-stub-day.is-tbd {
+  font-size: var(--fs-lg, 1.15rem);
+}
+.cricket-match-card-stub-time {
+  margin-top: 8px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cricket-match-card.is-scheduled .cricket-match-card-stub {
+  background: rgba(var(--brand-amber-rgb), 0.2);
+}
+.cricket-match-card.is-scheduled .cricket-match-card-stub small {
+  color: var(--warning);
+}
+.cricket-match-card.is-live .cricket-match-card-stub {
+  border-right-color: var(--adm-line-strong);
+  background: var(--danger-fill);
+  color: #fff;
+}
+.cricket-match-card.is-live .cricket-match-card-stub small {
+  color: inherit;
+  opacity: 0.8;
+}
+.cricket-match-card.is-abandoned .cricket-match-card-stub {
+  background: var(--adm-raised);
+}
+.cricket-match-card.is-abandoned .cricket-match-card-stub small {
+  color: var(--muted-color);
+}
+.cricket-match-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
 }
 .cricket-match-card-top {
   display: flex;
@@ -417,51 +531,61 @@
 }
 .cricket-match-card .cricket-match-status {
   flex: none;
-  font-size: var(--fs-2xs);
+  padding: 1px 7px;
+  font-size: 0.6rem;
+}
+.cricket-match-card .cricket-match-status-dot {
+  margin-right: 4px;
 }
 .cricket-match-card-teams {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 .cricket-match-card-team {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
   min-width: 0;
-  text-align: center;
   color: var(--theme-text-dark);
 }
 .cricket-match-card-badge {
   flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;  box-shadow: 0 0 0 1px var(--adm-line);
-  font-size: var(--fs-sm);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--adm-line);
+  font-size: var(--fs-2xs);
   font-weight: 600;
   color: #fff;
 }
-/* One line, cut short with "…" (full name on hover). */
+/* The name takes the room left; one line, cut short with "…" (full name on
+   hover), with the trophy or bat kept in view after it. */
 .cricket-match-card-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: var(--fs-base);
   font-weight: 700;
   line-height: 1.25;
 }
+.cricket-match-card-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .cricket-match-card-trophy {
-  margin-left: 4px;
+  flex: none;
+  margin-left: 5px;
   font-size: var(--fs-xs);
   color: var(--brand-amber-deep, #a16207);
 }
-/* The name's size, so a result card keeps an upcoming card's proportions. */
 .cricket-match-card-score {
+  flex: none;
   font-size: var(--fs-base);
   font-weight: 700;
   line-height: 1.25;
@@ -469,15 +593,19 @@
   font-variant-numeric: tabular-nums;
 }
 .cricket-match-card-yet {
+  flex: none;
   font-size: var(--fs-xs);
   color: var(--muted-color);
 }
-.cricket-match-card-team.is-winner .cricket-match-card-name {
-  font-weight: 700;
+.cricket-match-card-team.is-winner .cricket-match-card-score {
+  font-weight: 800;
 }
 .cricket-match-card-team.is-loser .cricket-match-card-name,
 .cricket-match-card-team.is-loser .cricket-match-card-score {
   opacity: 0.6;
+}
+.cricket-match-card-team.is-loser .cricket-match-card-name {
+  font-weight: 600;
 }
 .cricket-match-card-score small,
 .cricket-scorer-score small,
@@ -490,15 +618,12 @@
 }
 
 /* Batting now indicators during a live match */
-.cricket-match-card-team.is-batting-now .cricket-match-card-name {
-  font-weight: 700;
-}
 .cricket-match-card-batting-icon {
+  flex: none;
   margin-left: 5px;
   font-size: var(--fs-xs);
   color: var(--danger);
-  display: inline-block;
-  vertical-align: middle;}
+}
 .cricket-match-card-score.is-current-score {
   font-weight: 800;
   color: var(--danger);
@@ -506,81 +631,41 @@
 .cricket-match-card-team.is-batting-now .cricket-match-card-badge {
   box-shadow: 0 0 0 1.5px var(--danger);
 }
-/* Between the teams, level with the badges. */
-.cricket-match-card-vs {
-  margin-top: 14px;
-  padding: 0;  color: var(--muted-color);
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.cricket-match-card-when-centre {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  margin-top: 6px;
-  padding: 0 4px;
-  white-space: nowrap;
-}
-.cricket-match-card-when-centre strong {
-  font-size: var(--fs-md);
-  font-weight: 700;
-  color: var(--theme-text-dark);
-  font-variant-numeric: tabular-nums;
-}
-.cricket-match-card-when-centre small {
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  color: var(--muted-color);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
 
-/* The result as plain text, centred under the two teams. */
+/* The result, in the finished colour, under the two teams. */
 .cricket-match-card-result {
-  margin-top: -4px;
   font-size: var(--fs-sm);
   font-weight: 600;
+  color: var(--success);
+}
+.cricket-match-card.is-abandoned .cricket-match-card-result {
   color: var(--adm-text);
-  text-align: center;
 }
 /* Live: where the game stands, in a soft red strip under the teams. */
 .cricket-match-card-live-line {
-  margin-top: -2px;
   padding: 6px 10px;
   border-radius: var(--radius-md, 8px);
   background: rgba(var(--danger-rgb), 0.08);
   color: var(--danger);
   font-size: var(--fs-sm);
   font-weight: 700;
-  text-align: center;
   font-variant-numeric: tabular-nums;
 }
+/* One line: the place (cut short with "…", full text on hover) and the
+   overs at the right end. */
 .cricket-match-card-when {
   display: flex;
-  gap: 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-color);
+  gap: 12px;
   font-size: var(--fs-xs);
   color: var(--muted-color);
 }
-.cricket-match-card-when span {
-  min-width: 0;
-}
-/* One line: date, place and overs side by side; a long ground and city
-   is cut short with "…" (full text on hover), the rest stay whole. */
-.cricket-match-card-when > span {
-  flex: none;
-  white-space: nowrap;
-}
 .cricket-match-card-when > .cricket-match-card-place {
   flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-/* Overs sit at the right end of the line. */
 .cricket-match-card-overs {
   flex: none;
   margin-left: auto;
@@ -589,17 +674,82 @@
 .cricket-match-card-when i {
   margin-right: 5px;
 }
-.cricket-match-card-note {
+
+/* The tear-off strip: a dashed line with a half-circle notch cut at each
+   end (page colour, ringed in the card's border colour, over the card's
+   outline so the edge opens there), then the figures. */
+.cricket-match-card-tearoff {
+  position: relative;
+}
+.cricket-match-card-tearoff-line {
+  display: block;
+  border-top: 2px dashed var(--adm-line);
+}
+.cricket-match-card-tearoff::before,
+.cricket-match-card-tearoff::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--card-ring);
+  border-radius: 50%;
+  background: var(--adm-bg);
+  transition: border-color 0.15s ease;
+}
+.cricket-match-card-tearoff::before {
+  left: -9px;
+}
+.cricket-match-card-tearoff::after {
+  right: -9px;
+}
+.cricket-match-card-tearoff-body {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 0 -16px -14px;
-  padding: 8px 16px;
-  border-top: 1px solid var(--adm-line);
-  background: var(--adm-raised);
-  color: var(--adm-text-2);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 14px 8px;
+}
+.cricket-match-card-tearoff-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary-fill);
+  color: var(--on-primary);
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.cricket-match-card-tearoff-stats {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  row-gap: 2px;
+  min-width: 0;
+}
+.cricket-match-card-tearoff-stats > span {
+  white-space: nowrap;
+}
+.cricket-match-card-tearoff-stats strong {
+  font-family: var(--cv-display);
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 800;
+  color: var(--theme-text-dark);
+  font-variant-numeric: tabular-nums;
+}
+.cricket-match-card-tearoff-kind {
+  margin-right: 4px;
+  font-size: var(--fs-2xs);
+  color: var(--muted-color);
+}
+.cricket-match-card-tearoff-stats small {
+  font-size: var(--fs-2xs);
+  color: var(--muted-color);
 }
 /* Home page: why a card is shown (MatchTag), as a quiet strip along its top edge. */
 .cricket-match-card-tag {
@@ -607,7 +757,6 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  margin: -14px -16px 0;
   padding: 7px 16px;
   border-bottom: 1px solid var(--adm-line);
   background: var(--adm-raised);
@@ -617,8 +766,18 @@
   white-space: nowrap;
 }
 .cricket-match-card-tag span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* The short side stays whole and the long one gives way with "…": on a
+   live card "Live now" stays and "… batting" shortens; elsewhere the label
+   (a tournament name) shortens and the time ("3 days ago") stays. */
+.cricket-match-card.is-live .cricket-match-card-tag > span:not(.cricket-match-card-tag-aside) {
+  flex: none;
+}
+.cricket-match-card.is-live .cricket-match-card-tag-aside {
+  flex: 0 1 auto;
 }
 .cricket-match-card.is-live .cricket-match-card-tag {
   color: var(--danger);
