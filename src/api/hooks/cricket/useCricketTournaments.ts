@@ -93,6 +93,7 @@ export function useTournamentPlayerMobiles(id: number, enabled = true) {
 function useTournamentMutation<TVars>(
   request: (vars: TVars) => Promise<{ data: ApiEnvelope<CricketTournament> }>,
   meta?: Record<string, unknown>,
+  { refreshMatches = false } = {},
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -101,6 +102,7 @@ function useTournamentMutation<TVars>(
     onSuccess: (tournament) => {
       queryClient.setQueryData(["cricket-tournaments", tournament.id], tournament);
       queryClient.invalidateQueries({ queryKey: ["cricket-tournaments"], exact: true });
+      if (refreshMatches) queryClient.invalidateQueries({ queryKey: ["cricket-matches"] });
     },
   });
 }
@@ -126,9 +128,13 @@ export function useSetCricketTournamentOrganisers() {
   );
 }
 
+// Its matches take some of what changes (public or not; overs, ground and
+// playing conditions for those not played yet), so they're fetched again.
 export function useUpdateCricketTournament() {
-  return useTournamentMutation(({ id, ...input }: CricketTournamentInput & { id: number }) =>
-    apiClient.put(`/admin/cricket/tournaments/${id}`, input),
+  return useTournamentMutation(
+    ({ id, ...input }: CricketTournamentInput & { id: number }) => apiClient.put(`/admin/cricket/tournaments/${id}`, input),
+    undefined,
+    { refreshMatches: true },
   );
 }
 

@@ -183,7 +183,9 @@ export function CricketMatchForm({
   const [freeHit, setFreeHit] = useState(existing?.freeHit !== false);
   const [hasPowerplay, setHasPowerplay] = useState(Boolean(existing?.powerplayOvers));
   const [powerplayOvers, setPowerplayOvers] = useState(existing?.powerplayOvers ? String(existing.powerplayOvers) : "");
-  const [isPublic, setIsPublic] = useState(Boolean(existing?.isPublic));
+  // A new match is public (anyone can follow it, and its players' profiles
+  // show it); one in a tournament takes the tournament's setting (fillFrom).
+  const [isPublic, setIsPublic] = useState(existing ? Boolean(existing.isPublic) : true);
   // A rain-cut chase's new target (blank = first innings + 1).
   const [revisedTarget, setRevisedTarget] = useState(existing?.revisedTarget ? String(existing.revisedTarget) : "");
   const live = existing?.status === "live";
@@ -285,7 +287,7 @@ export function CricketMatchForm({
     setVenue(t.ground ?? "");
     setCity(t.city ?? "");
     pickMatchType(t.matchType);
-    if (t.isPublic) setIsPublic(true);
+    setIsPublic(Boolean(t.isPublic));
     setBallType(t.ballType);
     setPitchType(t.pitchType);
     // The tournament's playing conditions (after the match type, which may
