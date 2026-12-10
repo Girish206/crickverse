@@ -200,16 +200,6 @@
    }
 }
 
-/* A screen opening crossfades from the old one (router.tsx turns on the
-   browser's view transition for a new path): the old page fades out as the
-   new one fades in, so there's never a blank moment. (Fading the new page
-   in from nothing on its own read as a blink.) */
-::view-transition-old(root),
-::view-transition-new(root) {
-   animation-duration: 0.2s;
-   animation-timing-function: ease-out;
-}
-
 /* ===========================
    SUB-PAGES (no navbar / sidebar)
    =========================== */

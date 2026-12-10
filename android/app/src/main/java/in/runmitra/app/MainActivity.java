@@ -26,10 +26,6 @@ public class MainActivity extends BridgeActivity {
         View webView = getBridge().getWebView();
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
-        // Pulling past the top or end of a page would stretch the whole web
-        // view (Android 12+), fixed navbar and bottom tabs with it. The page's
-        // own pull-to-refresh (PullToRefresh.tsx) doesn't need it.
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
     }
 
     // Every page sits between the status bar and the navigation buttons, and

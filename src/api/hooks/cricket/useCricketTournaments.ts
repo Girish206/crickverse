@@ -312,6 +312,7 @@ export function useDeleteCricketTournament() {
       queryClient.invalidateQueries({ queryKey: ["cricket-tournaments"] });
       // Its matches are deleted with it.
       queryClient.invalidateQueries({ queryKey: ["cricket-matches"] });
+      queryClient.invalidateQueries({ queryKey: ["cricket-me"] });
     },
   });
 }

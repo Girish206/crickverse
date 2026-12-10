@@ -687,7 +687,17 @@ export function useDeleteCricketMatch() {
     mutationFn: async (id: number) => {
       await apiClient.delete(url(id));
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cricket-matches", "list"] }),
+    // Everything worked out from matches goes with it: badges, careers and
+    // leaders (all under "cricket-matches"), My Performance, tournament
+    // tables and team pages. Not the deleted match's own queries: the page
+    // being left would ask for it again and get a 404.
+    onSuccess: (_, id) => {
+      clearQueue(id);
+      queryClient.invalidateQueries({ queryKey: ["cricket-matches"], predicate: (q) => q.queryKey[1] !== id });
+      for (const key of ["cricket-me", "cricket-tournaments", "cricket-saved-team", "cricket-public"]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
+    },
   });
 }
 

@@ -210,29 +210,3 @@ export const router = createBrowserRouter([
     ],
   },
 ]);
-
-// Opening another page crossfades from the old one to the new (the browser's
-// view transition; Layout.css sets its timing), so it neither snaps in nor
-// flashes blank. Only a new path: a tab kept in the URL (?tab=) has its own
-// swipe. Where the browser can't, the page just opens. Every Link and
-// useNavigate goes through router.navigate, so this covers them all.
-const routerNavigate = router.navigate.bind(router);
-const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-
-function opensAnotherPage(to: unknown) {
-  if (typeof to === "string") return new URL(to, window.location.href).pathname !== window.location.pathname;
-  if (to && typeof to === "object" && "pathname" in to && typeof to.pathname === "string") {
-    return new URL(to.pathname, window.location.href).pathname !== window.location.pathname;
-  }
-  return false;
-}
-
-router.navigate = ((to: unknown, opts?: Record<string, unknown>) => {
-  if (typeof to === "number") return routerNavigate(to);
-  const fade = opensAnotherPage(to) && !reducedMotion?.matches;
-  // A Link passes viewTransition: undefined when it has no say of its own.
-  return routerNavigate(to as Parameters<typeof routerNavigate>[0], {
-    ...opts,
-    viewTransition: (opts?.viewTransition as boolean | undefined) ?? fade,
-  });
-}) as typeof router.navigate;
