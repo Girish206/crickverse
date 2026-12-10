@@ -47,8 +47,12 @@ public class AppWindowPlugin extends Plugin {
         });
     }
 
-    // Two colours: the top half for the status bar's strip, the bottom half for
-    // the navigation buttons' (the web view covers everything between).
+    // Two colours: the top one for the status bar's strip only, the bottom one
+    // for the rest, down through the navigation buttons' strip. The web view
+    // normally covers everything between, but coming back to the app (from
+    // WhatsApp, say) it shows nothing for a moment while it redraws, and this
+    // shows through: split down the middle, that was half red, half black.
+    // Now it reads as a blank page under the status bar.
     @PluginMethod
     public void setBarColors(PluginCall call) {
         int top;
@@ -62,16 +66,18 @@ public class AppWindowPlugin extends Plugin {
         }
         getActivity().runOnUiThread(() -> {
             View frame = (View) getBridge().getWebView().getParent();
-            frame.setBackground(new SplitColor(top, bottom));
+            frame.setBackground(new SplitColor(frame, top, bottom));
             call.resolve();
         });
     }
 
     private static final class SplitColor extends Drawable {
+        private final View frame;
         private final Paint top = new Paint();
         private final Paint bottom = new Paint();
 
-        SplitColor(int topColor, int bottomColor) {
+        SplitColor(View frame, int topColor, int bottomColor) {
+            this.frame = frame;
             top.setColor(topColor);
             bottom.setColor(bottomColor);
         }
@@ -79,9 +85,10 @@ public class AppWindowPlugin extends Plugin {
         @Override
         public void draw(Canvas canvas) {
             Rect b = getBounds();
-            int middle = b.centerY();
-            canvas.drawRect(b.left, b.top, b.right, middle, top);
-            canvas.drawRect(b.left, middle, b.right, b.bottom, bottom);
+            // MainActivity pads the frame by the status bar's height.
+            int strip = Math.min(b.top + frame.getPaddingTop(), b.bottom);
+            canvas.drawRect(b.left, b.top, b.right, strip, top);
+            canvas.drawRect(b.left, strip, b.right, b.bottom, bottom);
         }
 
         @Override

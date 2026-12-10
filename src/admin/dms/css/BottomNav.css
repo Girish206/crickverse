@@ -64,7 +64,20 @@
   box-sizing: content-box;
   font-size: 1.05rem;
   border-radius: 50%;
-  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, margin 0.2s ease;
+  /* Every icon carries the active circle's box, cancelled by a negative
+     margin and drawn transparent, so switching tabs only animates margin,
+     colours and shadow: nothing jumps in size mid-way (the circle used to
+     pop in at full size, and the old one shrank to a fading dot). */
+  padding: 11px;
+  margin: -11px;
+  /* The circle's gradient (gradients don't fade) grows out from the middle. */
+  background: var(--cv-header-bg) center / 0% 0% no-repeat;
+  box-shadow:
+    inset 0 0 0 1.5px transparent,
+    0 0 0 0 transparent,
+    0 0 0 transparent;
+  transition: transform 0.2s ease, background-size 0.2s ease, color 0.2s ease, margin 0.2s ease,
+    box-shadow 0.2s ease;
 }
 .cv-bottom-tab span {
   max-width: 100%;
@@ -84,9 +97,8 @@
   color: var(--bar-ink);
 }
 .cv-bottom-tab.is-active .app-icon {
-  padding: 11px;
-  margin-top: -26px;
-  background: var(--cv-header-bg);
+  margin: -26px 0 0;
+  background-size: 100% 100%;
   color: #fff;
   /* As defined as the dark one: a deep red edge on the circle, then the
      ring in the bar's colour. */
