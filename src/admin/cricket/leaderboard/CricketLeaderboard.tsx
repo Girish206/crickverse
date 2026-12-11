@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useCricketMatches } from "../../../api/hooks/cricket/useCricketMatches";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
@@ -46,7 +46,7 @@ import { EmptyState } from "../../components/EmptyState";
 type Category = "overall" | "batting" | "bowling" | "fielding";
 
 const CATEGORIES: { value: Category; label: string }[] = [
-  { value: "overall", label: "Overall" },
+  { value: "overall", label: "MVP" },
   { value: "batting", label: "Batting" },
   { value: "bowling", label: "Bowling" },
   { value: "fielding", label: "Fielding" },
@@ -355,8 +355,30 @@ function StatsBoards({ rows, matches }: { rows: PlayerStats[]; matches: CricketM
     observer.observe(tabs);
     return () => observer.disconnect();
   }, []);
+  // Pinned, the chips' background runs to the screen's edges (see
+  // .is-tabs-stuck in cricket.css), so the rows don't show beside them.
+  const statsRef = useRef<HTMLElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const bar = statsRef.current?.querySelector<HTMLElement>(".cricket-stats-tabs");
+    if (!bar) return;
+    const check = () => {
+      const pinAt = parseFloat(getComputedStyle(bar).top) || 0;
+      setStuck(bar.getBoundingClientRect().top <= pinAt + 1 && statsRef.current!.getBoundingClientRect().top < pinAt);
+    };
+    check();
+    document.addEventListener("scroll", check, { capture: true, passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      document.removeEventListener("scroll", check, { capture: true });
+      window.removeEventListener("resize", check);
+    };
+  }, []);
   return (
-    <section className="cricket-stats" style={{ "--cv-page-tabs-h": `${pageTabsH}px` } as CSSProperties}>
+    <section
+      ref={statsRef}
+      className={`cricket-stats${stuck ? " is-tabs-stuck" : ""}`}
+      style={{ "--cv-page-tabs-h": `${pageTabsH}px` } as CSSProperties}>
       <div ref={swipeRef} className="admin-segmented cricket-tabs cricket-stats-tabs" role="tablist" aria-label="Stat category">
         {CATEGORIES.map((c) => (
           <button

@@ -630,7 +630,7 @@ export function CricketMatchPage() {
     <MatchPlayerProfiles match={match}>
       <TournamentBannerHead tournament={tournament}>
       <div
-        className={`cricket-page ${onScoreScreen ? "cricket-scorer-page" : ""} ${(!onScoreScreen && canManage && upcoming) || hasLiveActionBar ? "has-action-bar" : ""
+        className={`cricket-page cricket-match-page ${onScoreScreen ? "cricket-scorer-page" : ""} ${(!onScoreScreen && canManage && upcoming) || hasLiveActionBar ? "has-action-bar" : ""
           }`.trim()}
       >
         {tips.element}
@@ -771,8 +771,9 @@ export function CricketMatchPage() {
                 <ListCard
                   title=""
                   bodyClassName={tab === "live" ? "cricket-live-body" : undefined}
-                  // No card round the insights, whose sections are cards of their own.
-                  plain={tab === "insights"}
+                  // No card round the insights or the scorecard, whose sections
+                  // (each innings) are cards of their own.
+                  plain={tab === "insights" || tab === "scorecard"}
                 >
                   {/* A crash in one tab stays in that tab. */}
                   <SectionBoundary where={`match: ${tab}`} resetKey={tab}>

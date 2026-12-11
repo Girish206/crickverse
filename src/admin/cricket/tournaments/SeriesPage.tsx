@@ -88,7 +88,7 @@ export function SeriesPage() {
   const players = new Set(seasons.flatMap((t) => t.playerIds)).size;
 
   return (
-    <div className="cricket-page">
+    <div className="cricket-page cricket-tour-page">
       <PageHeader title={seriesName} subtitle="Tournament" back={backTo} backLabel="Back" />
       <div className="cricket-th-sticky">
         <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Tournament sections">
@@ -135,7 +135,8 @@ export function SeriesPage() {
         {(tab) => (
           <>
             {tab === "seasons" && (
-              <ListCard>
+              // Plain: the seasons are cards of their own, so no card around them.
+              <ListCard plain>
                 {canAddSeason && (
                   <button type="button" className="btn btn-outline-custom-primary w-100 mb-3" onClick={() => setAdding(true)}>
                     <i className="fa-solid fa-plus me-1" aria-hidden="true"></i> New season of {seriesName}

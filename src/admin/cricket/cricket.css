@@ -991,6 +991,8 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   overflow: hidden;
+  /* The Scorecard tab has no card round it, so each innings is the card. */
+  background: var(--bs-card-bg, var(--bs-body-bg));
 }
 .cricket-innings-bar {
   display: flex;
@@ -1024,8 +1026,146 @@
 .cricket-innings-score small {
   color: var(--muted-color);
 }
+/* An open innings: its bar in the page header's colour (red in the light,
+   maroon in the dark), text in white. */
+.cricket-innings-bar[aria-expanded="true"] {
+  background: var(--cv-header-bg);
+  color: #fff;
+}
+.cricket-innings-bar[aria-expanded="true"] .cricket-innings-score small {
+  color: rgba(255, 255, 255, 0.75);
+}
+/* Opening an innings unrolls its body down from the bar, closing rolls it
+   back up: a one-row grid going between 0fr and 1fr animates to the body's
+   own height, whatever it is. */
+.cricket-innings-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.3s ease,
+    opacity 0.25s ease;
+}
+.cricket-innings-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.cricket-innings-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cricket-innings-collapse {
+    transition: none;
+  }
+}
+/* Partnerships: the two batters either side with their own runs (balls),
+   the stand in the middle, and a bar under them split by who made what
+   (extras in grey between). */
+.cricket-sc-stand {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas:
+    "a total b"
+    "bar bar bar";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 7px;
+}
+.cricket-sc-stand-bat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.cricket-sc-stand-bat.is-a {
+  grid-area: a;
+}
+.cricket-sc-stand-bat.is-b {
+  grid-area: b;
+  align-items: flex-end;
+  text-align: right;
+}
+.cricket-sc-stand-bat .cricket-bat-name {
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.cricket-sc-stand-bat small {
+  font-size: var(--fs-xs);
+  color: var(--muted-color);
+}
+.cricket-sc-stand-bat small b {
+  color: var(--theme-text-dark);
+  font-weight: 700;
+}
+.cricket-sc-stand-total {
+  grid-area: total;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 56px;
+  padding: 3px 10px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--primary-rgb), 0.07);
+  line-height: 1.15;
+}
+.cricket-sc-stand-total strong {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  color: var(--theme-text-dark);
+}
+.cricket-sc-stand-total small {
+  font-size: var(--fs-2xs);
+  color: var(--muted-color);
+  white-space: nowrap;
+}
+.is-unbroken .cricket-sc-stand-total strong {
+  color: var(--primary);
+}
+.cricket-sc-stand-bar {
+  grid-area: bar;
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--border-color);
+}
+.cricket-sc-stand-bar i {
+  display: block;
+  height: 100%;
+  transition: width 0.4s ease;
+}
+.cricket-sc-stand-bar i[style*="width: 0%"] {
+  display: none;
+}
+.cricket-sc-stand-bar .is-a {
+  background: var(--primary);
+}
+.cricket-sc-stand-bar .is-extras {
+  background: var(--muted-color);
+  opacity: 0.45;
+}
+.cricket-sc-stand-bar .is-b {
+  background: rgba(var(--primary-rgb), 0.45);
+}
+@media (max-width: 560px) {
+  .cricket-sc-stand {
+    column-gap: 8px;
+  }
+  .cricket-sc-stand-total strong {
+    font-size: var(--fs-md);
+  }
+}
+/* The Scorecard tab has no card round it: a little room under the tab bar. */
+.cricket-match-page .cricket-scorecard {
+  padding-top: 6px;
+}
+/* The side padding (--inn-pad) is on the rows, not the box, so the section
+   header bands run the full width. */
 .cricket-innings-body {
-  padding: 4px 14px 12px;
+  --inn-pad: 14px;
+  padding: 0 0 12px; /* the Batters band sits right under the innings bar */
 }
 :root .cricket-innings table.cricket-table {
   width: 100%;
@@ -1125,7 +1265,8 @@
     font-size: var(--fs-2xs);
   }
   .cricket-innings-body {
-    padding: 2px 10px 10px;
+    --inn-pad: 10px;
+    padding: 0 0 10px;
   }
   :root .cricket-innings table.cricket-table th,
   :root .cricket-innings table.cricket-table td {
@@ -1167,6 +1308,65 @@
 /* Bowling: name gets what's left after nine number columns. */
 :root .cricket-innings table.cricket-table.cricket-fow {
   margin-top: 6px;
+}
+/* Sections (Batters + total, Bowlers, Fall of wickets): each table's header
+   row is a tinted band, which is what divides them: the Bowlers band sits
+   straight under Total, and Fall of wickets straight under the last bowler. */
+.cricket-innings-body > .cricket-bowl-scroll {
+  margin-top: 0;
+}
+:root .cricket-innings .cricket-bowl-scroll table.cricket-table {
+  margin-bottom: 0;
+}
+:root .cricket-innings .cricket-innings-body > table.cricket-table.cricket-fow {
+  margin-top: 0;
+  margin-bottom: 0; /* Partnerships' band sits straight under the last wicket */
+}
+/* The innings' very last row (whichever section ends it) has no line under it. */
+:root .cricket-innings .cricket-innings-body > :last-child tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+/* Bowlers: when the nine columns don't fit, the table scrolls sideways
+   rather than cutting the last ones off; names keep a readable width. */
+.cricket-bowl-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+:root .cricket-innings .cricket-bowl-scroll table.cricket-table td:first-child,
+:root .cricket-innings .cricket-bowl-scroll table.cricket-table th:first-child {
+  min-width: 130px;
+  padding-right: 32px !important; /* a gap before the figures start */
+}
+:root .cricket-innings table.cricket-table thead th {
+  background: rgba(var(--primary-rgb), 0.07) !important;
+  border-bottom: 0 !important;
+}
+/* The bands run edge to edge; the rows, Extras, Total and notes keep the
+   innings' side padding, in line with the band's text. */
+:root .cricket-innings table.cricket-table th:first-child,
+:root .cricket-innings table.cricket-table td:first-child {
+  padding-left: var(--inn-pad) !important;
+}
+:root .cricket-innings table.cricket-table th:last-child,
+:root .cricket-innings table.cricket-table td:last-child {
+  padding-right: var(--inn-pad) !important;
+}
+.cricket-innings .cricket-innings-row {
+  padding-inline: var(--inn-pad);
+}
+.cricket-innings .cricket-innings-note {
+  margin-inline: var(--inn-pad);
+}
+/* Lines between rows (players, Extras, Total) at about half strength, so the
+   header bands are what divide the sections. */
+:root .cricket-innings table.cricket-table td,
+.cricket-innings .cricket-innings-row {
+  border-bottom-color: color-mix(in srgb, var(--border-color) 50%, transparent) !important;
+}
+:root .cricket-innings table.cricket-table thead th:first-child {
+  color: var(--theme-text-dark) !important;
+  font-weight: 700;
 }
 @media (max-width: 560px) {
   :root .cricket-innings table.cricket-table th,
@@ -4203,7 +4403,51 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
   margin: -8px 0 4px;
   padding: 8px 0;
   background: var(--bs-card-bg, var(--bs-body-bg));
-}.cricket-stats-head {
+}
+/* Pinned: its background runs to both screen edges, past the card's padding,
+   border and the page's gutter, with a hairline under it, so it reads as part
+   of the tab bar and nothing scrolling under it shows at the sides. A spread
+   shadow does the painting (the bar's own overflow doesn't clip it), cut to
+   the bar's height plus the 1px line. */
+.cricket-stats.is-tabs-stuck .cricket-stats-tabs {
+  box-shadow:
+    0 0 0 100vmax var(--bs-card-bg, var(--bs-body-bg)),
+    0 1px 0 100vmax var(--border-color);
+  clip-path: inset(0 -100vmax -1px);
+}
+/* The leaderboard's rows and the Stats tab's tiles are boxed on their own, so
+   on phones the card around them keeps only a thin edge, not its full padding. */
+@media (max-width: 560px) {
+  .cricket-module .admin-card-body:has(.cricket-stats),
+  .cricket-module .admin-card-body:has(.cricket-team-stats),
+  /* Every tab of a tournament (and a series) page, so they all match. */
+  .cricket-module .cricket-tour-page .admin-card-body,
+  /* And a match page's tabs, all but Live, which has its own 8px. */
+  .cricket-module .cricket-match-page .admin-card-body:not(.cricket-live-body) {
+    padding: 6px;
+  }
+  /* Except text-and-list tabs (Players), which need room off the border. */
+  .cricket-module .cricket-tour-page .admin-card-body.cricket-roomy-body {
+    padding: 12px;
+  }
+}
+/* On phones the four categories share the row evenly instead of scrolling,
+   so the last one isn't cut off at the edge. */
+@media (max-width: 768px) {
+  /* cricket-matches.css makes .cricket-tabs inline-flex (shrunk to its
+     content); this row spans the card. */
+  .cricket-stats .admin-segmented.cricket-stats-tabs {
+    display: flex;
+    width: 100%;
+    overflow-x: visible;
+  }
+  .cricket-stats .admin-segmented.cricket-stats-tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 6px;
+  }
+}
+.cricket-stats-head {
   display: flex;
   align-items: center;
   justify-content: space-between;

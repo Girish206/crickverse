@@ -456,7 +456,7 @@ export function CricketTournamentPage() {
   );
 
   return (
-    <div className="cricket-page">
+    <div className="cricket-page cricket-tour-page">
       {tips.element}
       <PageHeader
         // A season: its own name big, its tournament's name small.
@@ -655,7 +655,7 @@ export function CricketTournamentPage() {
             )}
 
             {tab === "players" && (
-              <ListCard>
+              <ListCard title="Players" icon="fa-solid fa-users" bodyClassName="cricket-roomy-body">
                 <TournamentPlayers tournament={tournament} />
               </ListCard>
             )}
@@ -669,6 +669,9 @@ export function CricketTournamentPage() {
             {tab === "matches" && (
               <ListCard
                 plain
+                title="Matches"
+                icon="fa-solid fa-calendar-days"
+                subtitle="Fixtures, live games and results"
                 action={
                   // With no matches yet, the empty list's "Schedule a match" is the one button.
                   canAdd && (matches ?? []).length > 0 ? (
