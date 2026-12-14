@@ -96,7 +96,7 @@ export function MyPerformancePage() {
   if (!me) {
     return (
       <div className="cricket-page cv-me cv-perf">
-        <PageHeader title={TITLE.title} back="/me" backLabel="My profile" />
+        <PageHeader title={TITLE.title} back="/me" />
         {fallback}
       </div>
     );
@@ -114,7 +114,6 @@ export function MyPerformancePage() {
           <PlayerAvatar name={player.name} photoUrl={player.photoUrl} className="cricket-player-avatar" />
         }
         back="/me"
-        backLabel="My profile"
         actions={
           <PillSelect
             label="Matches"

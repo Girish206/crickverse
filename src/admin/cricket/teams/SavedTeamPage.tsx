@@ -313,7 +313,7 @@ export function SavedTeamPage() {
   async function handleDelete() {
     if (await confirmAction(`Delete ${team!.name}?`, "Its matches stay, as a friendly team.", "Yes, delete")) {
       await deleteTeam.mutateAsync(team!.id);
-      navigate(backTo);
+      navigate(backTo, { replace: true });
     }
   }
 

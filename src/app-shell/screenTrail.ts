@@ -34,15 +34,14 @@ export function useScreenTrail() {
   }, [key, pathname]);
 }
 
-// How far back (a negative number, for navigate()) the nearest screen outside
-// `isOwn` is; null when there's none, as on a page opened straight from a link.
-export function stepsBackOutOf(isOwn: (pathname: string) => boolean): number | null {
-  const trail = readTrail();
-  const here = position();
+// How far back (a negative number, for navigate()) the nearest screen that
+// isn't `own` or one under it is (a match's setup and scoring, a tournament's
+// teams); null when there's none, as on a page opened straight from a link.
+export function stepsBackOutOf(own: string, trail = readTrail(), here = position()): number | null {
   for (let at = here - 1; at >= 0; at--) {
     const pathname = trail[at];
     if (!pathname) return null;
-    if (!isOwn(pathname)) return at - here;
+    if (pathname !== own && !pathname.startsWith(`${own}/`)) return at - here;
   }
   return null;
 }

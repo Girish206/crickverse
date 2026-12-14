@@ -463,7 +463,6 @@ export function CricketTournamentPage() {
         title={asSeason?.season ?? tournament.name}
         subtitle={asSeason?.tournament ?? "Tournament"}
         back={backTo}
-        backLabel={admin?.isSuperAdmin ? "All tournaments" : "My tournaments"}
         actions={
           <>
             <SettingsMenu

@@ -164,7 +164,7 @@ export function CricketFormatPage() {
   if (isLoading || loadingMatches || problem) {
     return (
       <>
-        <PageHeader title="Tournament Format" back={backTo} backLabel="Back to points table" />
+        <PageHeader title="Tournament Format" back={backTo} />
         {isLoading || loadingMatches ? (
           <Loader page />
         ) : (
@@ -347,7 +347,7 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
         return; // Shown as a toast.
       }
       toast.success("Format updated");
-      navigate(backTo);
+      navigate(backTo, { replace: true });
       return;
     }
     if (tournament.format) {
@@ -368,7 +368,7 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
       return; // Shown as a toast.
     }
     toast.success(fixtures.length ? `Format saved — ${fixtures.length} matches scheduled` : "Format saved");
-    navigate(backTo);
+    navigate(backTo, { replace: true });
   }
 
   async function remove() {
@@ -379,13 +379,13 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
     } catch {
       return;
     }
-    navigate(backTo);
+    navigate(backTo, { replace: true });
   }
 
   if (nothingToChange) {
     return (
       <div className="cricket-page cricket-format-page">
-        <PageHeader title="Tournament Format" subtitle={tournament.name} back={backTo} backLabel="Back to points table" />
+        <PageHeader title="Tournament Format" subtitle={tournament.name} back={backTo} />
         <ListCard title="Tournament Format">
           <p>Matches have been played, and nothing about this format can change now: the rounds still to come depend on how it's being played.</p>
         </ListCard>
@@ -400,7 +400,7 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
 
   return (
     <div className="cricket-page cricket-format-page has-action-bar">
-      <PageHeader title="Tournament Format" subtitle={tournament.name} back={backTo} backLabel="Back to points table" />
+      <PageHeader title="Tournament Format" subtitle={tournament.name} back={backTo} />
 
       {locked && (
         <div className="admin-banner mb-3">

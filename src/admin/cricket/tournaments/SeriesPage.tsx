@@ -89,7 +89,7 @@ export function SeriesPage() {
 
   return (
     <div className="cricket-page cricket-tour-page">
-      <PageHeader title={seriesName} subtitle="Tournament" back={backTo} backLabel="Back" />
+      <PageHeader title={seriesName} subtitle="Tournament" back={backTo} />
       <div className="cricket-th-sticky">
         <div ref={swipeRef} className="cricket-match-tabs" role="tablist" aria-label="Tournament sections">
           {TABS.map((t) => (

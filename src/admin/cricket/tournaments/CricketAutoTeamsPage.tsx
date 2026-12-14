@@ -105,7 +105,7 @@ export function CricketAutoTeamsPage() {
   if (isLoading || loadingMatches || !tournament || !canManage || started || finished) {
     return (
       <>
-        <PageHeader title="Create Teams" back={backTo} backLabel="Back to teams" />
+        <PageHeader title="Create Teams" back={backTo} />
         {isLoading || loadingMatches ? (
           <Loader page />
         ) : (
@@ -196,7 +196,7 @@ export function CricketAutoTeamsPage() {
       setPreview(null);
       // Done here: straight to the teams just made.
       toast.success(regenerating ? "Teams updated" : `${preview.length} teams created`);
-      navigate(backTo);
+      navigate(backTo, { replace: true });
     } catch {
       // Shown as a toast (e.g. the sets changed meanwhile: shuffle again).
     }
@@ -214,7 +214,7 @@ export function CricketAutoTeamsPage() {
 
   return (
     <div className="cricket-page has-action-bar">
-      <PageHeader title="Create Teams" subtitle={tournament.name} back={backTo} backLabel="Back to teams" />
+      <PageHeader title="Create Teams" subtitle={tournament.name} back={backTo} />
 
       <ol className="cricket-build-progress" aria-label="Steps">
         {steps.map((step, index) => (

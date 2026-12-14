@@ -145,7 +145,6 @@ export function FriendlyTeamPage() {
         title={displayName}
         subtitle="Team"
         back={backTo}
-        backLabel="Back"
         actions={<PageHeaderAction icon="fa-solid fa-share-nodes" label="Share" tour="share" active={sharing} onClick={() => setSharing(true)} />}
       />
       <div className="cricket-th-sticky">

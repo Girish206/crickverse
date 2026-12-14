@@ -48,7 +48,6 @@ export function CricketMatchSetupPage() {
       match={match}
       lastLeaders={lastLeaders}
       nameOf={nameOf}
-      onExit={() => navigate(`/matches/${id}`)}
       onStarted={() => {
         navigate(`/matches/${id}/score`, { replace: true });
       }}
@@ -60,7 +59,6 @@ interface MatchSetupProps {
   match: CricketMatch;
   lastLeaders?: [CricketLastLeaders, CricketLastLeaders];
   nameOf: NameOf;
-  onExit: () => void;
   onStarted: () => void;
 }
 
@@ -69,7 +67,7 @@ interface MatchSetupProps {
 // team's tournament roster; other tournament players can be brought in. A
 // standalone match picks both squads from every player. (A match created
 // with "Start Match" does its toss in the new-match sheet instead.)
-function MatchSetup({ match, lastLeaders, nameOf, onExit, onStarted }: MatchSetupProps) {
+function MatchSetup({ match, lastLeaders, nameOf, onStarted }: MatchSetupProps) {
   const { data: tournament } = useCricketTournament(match.tournamentId ?? 0, match.tournamentId !== null);
   const { start: startWithToss, busy } = useStartWithToss();
 
@@ -178,7 +176,7 @@ function MatchSetup({ match, lastLeaders, nameOf, onExit, onStarted }: MatchSetu
       <PageHeader
         title={step === "edit" ? "Start Match" : "Toss & Openers"}
         subtitle={`Step ${step === "edit" ? 1 : 2} of 2 · ${match.teams[0].name} vs ${match.teams[1].name}`}
-        back={step === "toss" ? () => setStep("edit") : onExit}
+        back={step === "toss" ? () => setStep("edit") : `/matches/${match.id}`}
         backLabel={step === "toss" ? "Back to match details" : "Back to match"}
       />
       <div className="cricket-setup-steps" aria-hidden="true">

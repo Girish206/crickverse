@@ -230,7 +230,7 @@ export function CricketMatchPage() {
   async function handleDelete() {
     if (await confirmDelete("match", `${match!.teams[0].name} vs ${match!.teams[1].name}`)) {
       await deleteMatch.mutateAsync(match!.id);
-      navigate(matchesList);
+      navigate(matchesList, { replace: true });
     }
   }
 
@@ -730,9 +730,8 @@ export function CricketMatchPage() {
                 // Back to wherever the match was opened from, past its own
                 // setup and scoring screens; opened straight from a link,
                 // nothing's behind it, so the matches list.
-                const own = `/matches/${match.id}`;
-                const steps = stepsBackOutOf((path) => path === own || path.startsWith(`${own}/`));
-                if (steps === null) navigate(matchesList);
+                const steps = stepsBackOutOf(`/matches/${match.id}`);
+                if (steps === null) navigate(matchesList, { replace: true });
                 else navigate(steps);
               }}
               actions={

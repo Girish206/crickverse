@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { stepsBackOutOf } from "../../app-shell/screenTrail";
 import "./PageHeader.css";
 import { useAppNode } from "../cricket/appText";
 
@@ -9,8 +10,9 @@ export interface PageHeaderProps {
   subtitle?: ReactNode;
   // Something small right after the title (a match's status).
   titleAside?: ReactNode;
-  // Where the back button goes: a path, or a handler for in-page steps.
-  // Defaults to the previous screen (home when there isn't one).
+  // The back button returns to the screen this one was opened from. A path
+  // here is where it goes when there isn't one (opened straight from a
+  // link; home by default); a handler takes over, for in-page steps.
   back?: string | (() => void);
   backLabel?: string;
   // A picture before the title (a player's photo on their own screens).
@@ -27,26 +29,24 @@ export function PageHeader({ title, subtitle, titleAside, back, backLabel = "Bac
   // Titles in the chosen language, where they're the app's own words.
   const tr = useAppNode();
   const navigate = useNavigate();
-  // A screen opened with `state: { from }` (e.g. from My Teams) goes back
-  // there rather than to its usual parent; in-page steps still win.
-  const from = (useLocation().state as { from?: string } | null)?.from;
+  const { pathname, state } = useLocation();
+  // Set by `state: { from }` (e.g. from My Teams): stands in for the usual
+  // parent when there's no screen behind.
+  const from = (state as { from?: string } | null)?.from;
 
   function goBack() {
-    if (typeof back === "function") back();
-    else if (from) {
-      if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
-      else navigate(from);
-    }
-    else if (back) navigate(back);
-    // history.state.idx is react-router's position in this tab's history.
-    else if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
-    else navigate("/");
+    if (typeof back === "function") return back();
+    // Back through the history, never on to a new copy of the parent: that
+    // one's own back button would lead here again, round and round.
+    const steps = stepsBackOutOf(pathname.replace(/\/+$/, ""));
+    if (steps !== null) navigate(steps);
+    else navigate(from ?? back ?? "/", { replace: true });
   }
 
   return (
     <header className="cv-page-header">
-      <button type="button" className="cv-page-header-btn" onClick={goBack} aria-label={backLabel} title={backLabel}>
-        <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      <button type="button" className="cv-page-header-back" onClick={goBack} aria-label={backLabel} title={backLabel}>
+        <i className="fa-solid fa-chevron-left" aria-hidden="true"></i>
       </button>
       {avatar && <div className="cv-page-header-avatar">{avatar}</div>}
       <div className="cv-page-header-title">

@@ -165,7 +165,7 @@ export function CricketTeamPage() {
       )
     ) {
       await removeTeam.mutateAsync({ id, index: teamIndex });
-      navigate(backTo);
+      navigate(backTo, { replace: true });
     }
   }
 
@@ -198,7 +198,6 @@ export function CricketTeamPage() {
         title={team.name}
         subtitle={fromMyTeams ? "Team" : tournament.name}
         back={backTo}
-        backLabel="All teams"
         actions={
           <>
             <PageHeaderAction icon="fa-solid fa-share-nodes" label="Share" tour="share" active={sharing} onClick={() => setSharing(true)} />
