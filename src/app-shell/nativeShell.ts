@@ -2,9 +2,13 @@ import { App } from "@capacitor/app";
 import { Clipboard } from "@capacitor/clipboard";
 import { registerPlugin, SystemBars, SystemBarsStyle, SystemBarType } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
+import { PushNotifications } from "@capacitor/push-notifications";
 import { Share } from "@capacitor/share";
 import { toast } from "sonner";
+import { getAdminToken } from "../api/client";
+import { renewPhonePush } from "../api/hooks/cricket/useCricketPush";
 import { router } from "../routes/router";
+import { hasNativePush } from "./nativePush";
 import { siteOrigin } from "./platform";
 
 // What the Android app adds on top of the website. Loaded only in the app
@@ -103,6 +107,21 @@ function openLinks() {
   });
 }
 
+// Match notifications (nativePush.ts): tapping one opens its match. While the
+// app is on screen Android doesn't show them, so they're a popup here.
+function handlePush() {
+  if (!hasNativePush()) return;
+  const open = (data: unknown) => {
+    const url = (data as { url?: string } | undefined)?.url;
+    if (url?.startsWith("/")) void router.navigate(url);
+  };
+  void PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => open(notification.data));
+  void PushNotifications.addListener("pushNotificationReceived", ({ title, body, data }) => {
+    toast(title ?? "RunMitra", { description: body, duration: 8000, action: { label: "View", onClick: () => open(data) } });
+  });
+  if (getAdminToken()) renewPhonePush().catch((err) => console.warn("Couldn't renew match notifications", err));
+}
+
 function base64Of(file: Blob) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -181,6 +200,7 @@ export function installNativeShell() {
   followThemeColor();
   handleBackButton();
   openLinks();
+  handlePush();
   fillInShare();
   fillInClipboard();
   fillInWakeLock();

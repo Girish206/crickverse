@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1080490139135",
+    "project_id": "runmitra-84efc",
+    "storage_bucket": "runmitra-84efc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1080490139135:android:b484a31cd6a4e31f14dbca",
+        "android_client_info": {
+          "package_name": "in.pocket.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAPFCHtd-nBx2W-nE0SjnvxLB8jYeQcgeg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1080490139135:android:e261376107f2311914dbca",
+        "android_client_info": {
+          "package_name": "in.runmitra.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAPFCHtd-nBx2W-nE0SjnvxLB8jYeQcgeg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

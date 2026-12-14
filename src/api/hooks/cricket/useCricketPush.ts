@@ -1,26 +1,38 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isNativeApp } from "../../../app-shell/platform";
+import {
+  askNativePushPermission,
+  getNativePushToken,
+  hasNativePush,
+  nativePushPermission,
+  nativePushToken,
+  rememberNativePushToken,
+  stopNativePush,
+} from "../../../app-shell/nativePush";
 import { apiClient } from "../../client";
 import type { ApiEnvelope } from "../../types";
 
-// Match notifications (Web Push) for this browser: the server knows the
-// account's subscriptions and holds the key; the service worker (public/sw.js)
-// shows what's pushed.
+// Match notifications for this browser (Web Push: the server knows the
+// account's subscriptions and holds the key; the service worker, public/sw.js,
+// shows what's pushed) or, in the Android app, this phone (Firebase:
+// app-shell/nativePush.ts).
 
 interface PushStatus {
   // The account has notifications on somewhere (any device).
   subscribed: boolean;
   // The server's VAPID key; null = notifications aren't set up there.
   publicKey: string | null;
+  // The server can send to the Android app. Missing = an older server.
+  app?: boolean;
 }
 
 // Why the switch can't work here, in words for the profile page; null = it can.
 export type PushBlocker = "app" | "unsupported" | "no-worker" | "no-key" | "denied" | null;
 
 export const PUSH_BLOCKER_TEXT: Record<Exclude<PushBlocker, null>, string> = {
-  // Web Push needs a browser; the Android app's web view has none of it.
-  app: "Match notifications aren't in the Android app yet. To get them, open app.runmitra.in in Chrome and turn them on there.",
+  // An install from before the app had them.
+  app: "Update RunMitra from the Play Store to get match notifications in the app.",
   unsupported:
     "This browser can't show notifications. On an iPhone, add RunMitra to your Home Screen and open it from there.",
   "no-worker": "Notifications work in the installed app / on the live site.",
@@ -58,6 +70,28 @@ async function workerRegistration() {
   ]);
 }
 
+// The Android app's: asks, gets the phone's token and gives it to the server.
+async function enableOnPhone() {
+  let answer = await nativePushPermission();
+  if (answer !== "granted") answer = await askNativePushPermission();
+  if (answer !== "granted") throw new PushSetupError(PUSH_BLOCKER_TEXT.denied);
+  const token = await getNativePushToken();
+  // The server also sends a test notification.
+  await apiClient.post("/admin/cricket/push/phone", { token, test: true });
+  rememberNativePushToken(token);
+}
+
+// On opening the app signed in, with notifications on: the phone's token can
+// have changed, so the server gets it again.
+export async function renewPhonePush() {
+  if (!nativePushToken() || (await nativePushPermission()) !== "granted") return;
+  const token = await getNativePushToken();
+  // Signed out or turned off meanwhile.
+  if (!nativePushToken()) return;
+  await apiClient.post("/admin/cricket/push/phone", { token });
+  if (nativePushToken()) rememberNativePushToken(token);
+}
+
 export function useCricketPush() {
   const queryClient = useQueryClient();
   const status = useQuery({
@@ -75,6 +109,13 @@ export function useCricketPush() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
+      if (isNativeApp) {
+        const allowed = hasNativePush() && (await nativePushPermission().catch(() => "denied")) === "granted";
+        if (cancelled) return;
+        setWorker("ok");
+        setSubscribedHere(allowed && nativePushToken() !== null);
+        return;
+      }
       const registration = await workerRegistration().catch(() => null);
       if (cancelled) return;
       setWorker(registration ? "ok" : "none");
@@ -87,7 +128,11 @@ export function useCricketPush() {
   }, []);
 
   const blocker: PushBlocker = isNativeApp
-    ? "app"
+    ? !hasNativePush()
+      ? "app"
+      : status.data && !status.data.app
+        ? "no-key"
+        : null
     : !pushSupported()
       ? "unsupported"
       : worker === "none"
@@ -101,7 +146,10 @@ export function useCricketPush() {
   const enable = useMutation({
     meta: { skipGlobalError: true },
     mutationFn: async () => {
-      if (isNativeApp) throw new PushSetupError(PUSH_BLOCKER_TEXT.app);
+      if (isNativeApp) {
+        if (!hasNativePush()) throw new PushSetupError(PUSH_BLOCKER_TEXT.app);
+        return enableOnPhone();
+      }
       if (!pushSupported()) throw new PushSetupError(PUSH_BLOCKER_TEXT.unsupported);
       // Couldn't ask the server (offline): the caller's generic message.
       if (!status.data) throw new Error("Push status not loaded");
@@ -132,6 +180,11 @@ export function useCricketPush() {
   const disable = useMutation({
     meta: { skipGlobalError: true },
     mutationFn: async () => {
+      if (isNativeApp) {
+        const endpoint = await stopNativePush();
+        if (endpoint) await apiClient.delete("/admin/cricket/push", { data: { endpoint } });
+        return;
+      }
       const registration = await workerRegistration();
       const subscription = await registration?.pushManager.getSubscription();
       if (!subscription) return;

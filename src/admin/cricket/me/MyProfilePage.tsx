@@ -470,7 +470,7 @@ function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-// "Match notifications": this browser's push switch. When it can't work
+// "Match notifications": this browser's (or phone's, in the app) push switch. When it can't work
 // here (no service worker in dev, no server key, blocked) the line under it
 // says why instead.
 function NotificationsRow() {
