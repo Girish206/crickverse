@@ -642,6 +642,18 @@ export interface ReleaseNoteItem {
   text: string;
 }
 
+// One line of the notifications list (the bell).
+export interface AppNotification {
+  id: number;
+  kind: "started" | "result" | "milestone" | "award" | "team" | "fixture" | "role" | "follower";
+  title: string;
+  body: string;
+  // The page it opens.
+  url: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
 export interface ReleaseNote {
   id: number;
   // "YYYY-MM-DD".

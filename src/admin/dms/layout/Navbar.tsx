@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { QuickCreate } from "../../cricket/QuickCreate";
 import { GlobalSearch } from "../../cricket/GlobalSearch";
+import { NotificationBell } from "../../cricket/notifications/NotificationBell";
 import { formatMobile } from "../../cricket/mobile";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
 import { LANGS } from "../../cricket/i18n";
@@ -104,12 +105,13 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
                         </div>
                     </div>
 
-                    {/* Right side: search, quick create, theme, and (wider
+                    {/* Right side: search, quick create, notifications, theme, and (wider
                         screens) the account menu */}
                     <div className="d-flex align-items-center gap-2">
                     <GlobalSearch />
                     {/* Anyone can create a match or tournament (and then manage it). */}
                     <QuickCreate />
+                    <NotificationBell />
                     <button
                         type="button"
                         className="navbar-theme-btn navbar-theme-toggle"

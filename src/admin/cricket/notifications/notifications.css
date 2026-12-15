@@ -1,0 +1,119 @@
+/* /notifications (NotificationsPage.tsx): one narrow column, as /profile. */
+.cv-notifications {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.cv-notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--adm-surface, #fff);
+  color: var(--theme-text-dark);
+  text-decoration: none;
+}
+.cv-notification:hover {
+  background: var(--adm-hover);
+}
+.cv-notification.is-new {
+  border-color: rgba(var(--primary-rgb), 0.35);
+}
+.cv-notification-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(var(--primary-rgb), 0.1);
+  color: var(--primary);
+  font-size: var(--fs-sm);
+}
+.cv-notification-icon.is-result {
+  background: rgba(var(--success-rgb), 0.12);
+  color: var(--success);
+}
+.cv-notification-icon.is-milestone,
+.cv-notification-icon.is-award {
+  background: rgba(var(--warning-rgb), 0.15);
+  color: var(--warning);
+}
+.cv-notification-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.cv-notification-text strong {
+  font-weight: 600;
+}
+.cv-notification-text small {
+  color: var(--muted-color);
+  font-size: var(--fs-xs);
+}
+.cv-notification-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--brand-accent-fill);
+}
+
+/* "Phone alerts": a label row with a switch, at the top of
+   Account's ⚙ sheet (NotificationsRow.tsx). */
+.cv-profile-switch {
+  display: flex;
+  margin-bottom: 12px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--adm-surface, #fff);
+  box-shadow: var(--shadow-card);
+  color: var(--theme-text-dark);
+  cursor: pointer;
+}
+.cv-profile-switch > i {
+  color: var(--primary);
+}
+.cv-profile-switch-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cv-profile-switch-text strong {
+  font-weight: 600;
+}
+.cv-profile-switch-text small {
+  font-size: var(--fs-xs);
+  color: var(--muted-color);
+  line-height: 1.35;
+}
+.cv-profile-switch .form-check-input {
+  width: 2.6em;
+  height: 1.4em;
+  cursor: pointer;
+}
+.cv-profile-switch.is-blocked {
+  cursor: default;
+}

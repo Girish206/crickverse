@@ -78,7 +78,9 @@ and navigation bar colours from the page's `theme-color`).
 `android/.../MainActivity.java` keeps every page between the status bar and
 the navigation buttons, so no screen needs its own safe-area CSS. The API
 allows the app's address (`https://localhost`) in `runmitra-api`'s
-`config/cors.ts`. Match notifications (Web Push) aren't in the app yet.
+`config/cors.ts`. Match notifications reach the
+app through Firebase (`src/app-shell/nativePush.ts`) and browsers through Web
+Push; both are also kept in the list behind the top bar's bell.
 
 **Play Store updates.** The app asks people to update when a newer release is
 out (`src/app-shell/StoreUpdatePrompt.tsx`): Google Play tells it, or, for

@@ -32,11 +32,11 @@ export type PushBlocker = "app" | "unsupported" | "no-worker" | "no-key" | "deni
 
 export const PUSH_BLOCKER_TEXT: Record<Exclude<PushBlocker, null>, string> = {
   // An install from before the app had them.
-  app: "Update RunMitra from the Play Store to get match notifications in the app.",
+  app: "Update RunMitra from the Play Store to get phone alerts in the app.",
   unsupported:
     "This browser can't show notifications. On an iPhone, add RunMitra to your Home Screen and open it from there.",
-  "no-worker": "Notifications work in the installed app / on the live site.",
-  "no-key": "Notifications aren't set up on the server yet.",
+  "no-worker": "Phone alerts work in the installed app / on the live site.",
+  "no-key": "Phone alerts aren't set up on the server yet.",
   denied:
     "Notifications are blocked for RunMitra. Allow them in your browser's site settings (the icon beside the address) or your phone's app settings, then try again.",
 };

@@ -8,7 +8,6 @@ import {
   useUpdateMyProfile,
 } from "../../../api/hooks/cricket/useCricketPlayers";
 import { messageFor } from "../../../api/mutationErrors";
-import { PUSH_BLOCKER_TEXT, PushSetupError, useCricketPush } from "../../../api/hooks/cricket/useCricketPush";
 import type { CricketMe, CricketPlayer, CricketPlayerRole } from "../../../api/types";
 import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { compressImage, MAX_UPLOAD_BYTES, PLAYER_PHOTO } from "../../../utils/compressImage";
@@ -23,6 +22,7 @@ import { ShareAppSheet } from "../ShareMenu";
 import { SettingsMenu } from "../SettingsMenu";
 import { BottomSheet } from "../BottomSheet";
 import { DELETE_ACCOUNT_URL, PRIVACY_URL, TERMS_URL, openWebsite } from "../legalLinks";
+import { NotificationsRow } from "../notifications/NotificationsRow";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { PlayerQrSheet } from "../qr/ShowQrSheets";
 import "../../dms/css/adminDisplays.css";
@@ -467,55 +467,5 @@ function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
         </a>
       </form>
     </BottomSheet>
-  );
-}
-
-// "Match notifications": this browser's (or phone's, in the app) push switch. When it can't work
-// here (no service worker in dev, no server key, blocked) the line under it
-// says why instead.
-function NotificationsRow() {
-  const push = useCricketPush();
-  const blocked = push.blocker !== null && !push.on;
-  const note = blocked
-    ? PUSH_BLOCKER_TEXT[push.blocker!]
-    : push.onElsewhere
-      ? "On for another of your devices — turn it on here too."
-      : "Hear when your matches — and the ones you follow — start and finish.";
-
-  function toggle() {
-    if (push.busy) return;
-    if (push.on) {
-      push.disable.mutate(undefined, {
-        onSuccess: () => toast.success("Match notifications off on this device"),
-        onError: () => toast.error("Turned off here, but couldn't tell the server. It'll stop sending soon."),
-      });
-    } else {
-      push.enable.mutate(undefined, {
-        onSuccess: () => toast.success("Match notifications on — we've sent you a test one"),
-        onError: (error) =>
-          toast.error(error instanceof PushSetupError ? error.message : "Couldn't turn notifications on. Try again."),
-      });
-    }
-  }
-
-  return (
-    <label className={`cv-profile-switch${blocked ? " is-blocked" : ""}`}>
-      <i className="fa-solid fa-bell" aria-hidden="true"></i>
-      <span className="cv-profile-switch-text">
-        <strong>Match notifications</strong>
-        <small>{note}</small>
-      </span>
-      <span className="form-check form-switch m-0">
-        <input
-          type="checkbox"
-          role="switch"
-          className="form-check-input"
-          checked={push.on}
-          disabled={!push.ready || push.busy || blocked}
-          onChange={toggle}
-          aria-label="Match notifications"
-        />
-      </span>
-    </label>
   );
 }

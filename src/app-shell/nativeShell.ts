@@ -9,6 +9,7 @@ import { getAdminToken } from "../api/client";
 import { renewPhonePush } from "../api/hooks/cricket/useCricketPush";
 import { router } from "../routes/router";
 import { hasNativePush } from "./nativePush";
+import { NOTIFICATION_EVENT } from "./notificationEvent";
 import { siteOrigin } from "./platform";
 
 // What the Android app adds on top of the website. Loaded only in the app
@@ -117,6 +118,7 @@ function handlePush() {
   };
   void PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => open(notification.data));
   void PushNotifications.addListener("pushNotificationReceived", ({ title, body, data }) => {
+    window.dispatchEvent(new Event(NOTIFICATION_EVENT));
     toast(title ?? "RunMitra", { description: body, duration: 8000, action: { label: "View", onClick: () => open(data) } });
   });
   if (getAdminToken()) renewPhonePush().catch((err) => console.warn("Couldn't renew match notifications", err));
