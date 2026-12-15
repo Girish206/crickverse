@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useQueryClient } from "@tanstack/react-query";
 import { apiClient, getAdminToken, SESSION_ENDED, setAdminToken } from "../api/client";
 import { forgetMatches } from "../api/hooks/cricket/matchLists";
+import { startPhonePush } from "../api/hooks/cricket/useCricketPush";
 import { stopPushHere } from "../api/pushOff";
 import type { ApiEnvelope } from "../api/types";
 
@@ -112,6 +113,12 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => undefined);
   }, []);
+
+  // The Android app: this account's notifications come to this phone.
+  const accountId = admin?.sub;
+  useEffect(() => {
+    if (accountId) startPhonePush().catch((err) => console.warn("Couldn't turn on phone alerts", err));
+  }, [accountId]);
 
   // The API turned the session down (api/client.ts): sign out here, without
   // a page load, so the routes can send them on from where they are.

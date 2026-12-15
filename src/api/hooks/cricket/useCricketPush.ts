@@ -3,14 +3,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isNativeApp } from "../../../app-shell/platform";
 import {
   askNativePushPermission,
+  dropNativePushToken,
   getNativePushToken,
   hasNativePush,
   nativePushPermission,
+  nativePushSwitchedOff,
   nativePushToken,
   rememberNativePushToken,
+  setNativePushSwitchedOff,
   stopNativePush,
 } from "../../../app-shell/nativePush";
-import { apiClient } from "../../client";
+import { apiClient, getAdminToken } from "../../client";
 import type { ApiEnvelope } from "../../types";
 
 // Match notifications for this browser (Web Push: the server knows the
@@ -79,17 +82,24 @@ async function enableOnPhone() {
   // The server also sends a test notification.
   await apiClient.post("/admin/cricket/push/phone", { token, test: true });
   rememberNativePushToken(token);
+  setNativePushSwitchedOff(false);
 }
 
-// On opening the app signed in, with notifications on: the phone's token can
-// have changed, so the server gets it again.
-export async function renewPhonePush() {
-  if (!nativePushToken() || (await nativePushPermission()) !== "granted") return;
+// The Android app, on opening signed in and on signing in: notifications are
+// on unless they were switched off here. Asks for permission the first time
+// (a "no" is left alone), and gives the server the phone's token, which can
+// have changed since last time.
+export async function startPhonePush() {
+  if (!hasNativePush() || nativePushSwitchedOff()) return;
+  let answer = await nativePushPermission();
+  if (answer === "prompt") answer = await askNativePushPermission();
+  if (answer !== "granted") return;
   const token = await getNativePushToken();
-  // Signed out or turned off meanwhile.
-  if (!nativePushToken()) return;
+  // Signed out or switched off meanwhile.
+  if (!getAdminToken() || nativePushSwitchedOff()) return;
   await apiClient.post("/admin/cricket/push/phone", { token });
-  if (nativePushToken()) rememberNativePushToken(token);
+  if (getAdminToken() && !nativePushSwitchedOff()) rememberNativePushToken(token);
+  else await dropNativePushToken();
 }
 
 export function useCricketPush() {
@@ -181,6 +191,7 @@ export function useCricketPush() {
     meta: { skipGlobalError: true },
     mutationFn: async () => {
       if (isNativeApp) {
+        setNativePushSwitchedOff(true);
         const endpoint = await stopNativePush();
         if (endpoint) await apiClient.delete("/admin/cricket/push", { data: { endpoint } });
         return;

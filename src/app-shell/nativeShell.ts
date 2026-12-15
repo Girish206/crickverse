@@ -5,8 +5,6 @@ import { Directory, Filesystem } from "@capacitor/filesystem";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { Share } from "@capacitor/share";
 import { toast } from "sonner";
-import { getAdminToken } from "../api/client";
-import { renewPhonePush } from "../api/hooks/cricket/useCricketPush";
 import { router } from "../routes/router";
 import { hasNativePush } from "./nativePush";
 import { NOTIFICATION_EVENT } from "./notificationEvent";
@@ -121,7 +119,6 @@ function handlePush() {
     window.dispatchEvent(new Event(NOTIFICATION_EVENT));
     toast(title ?? "RunMitra", { description: body, duration: 8000, action: { label: "View", onClick: () => open(data) } });
   });
-  if (getAdminToken()) renewPhonePush().catch((err) => console.warn("Couldn't renew match notifications", err));
 }
 
 function base64Of(file: Blob) {
