@@ -640,6 +640,8 @@ export interface ReleaseNoteItem {
   title: string;
   // One short line after it; may be "".
   text: string;
+  // A picture shown under it (/api/files/<id>).
+  imageUrl?: string;
 }
 
 // One line of the notifications list (the bell).

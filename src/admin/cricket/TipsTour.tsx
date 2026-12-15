@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useScrollLock } from "../../app-shell/scrollLock";
 import "./TipsTour.css";
 
 // One tip: the element it points at (its data-tour="…" value) and what to say.
@@ -142,6 +143,9 @@ function TipsOverlay({
   const [card, setCard] = useState<HTMLDivElement | null>(null);
   const step = steps[index];
   const last = index === steps.length - 1;
+
+  // Only the tour moves the page, to each tip's element.
+  useScrollLock();
 
   // Bring the element into view, then follow it as the page scrolls or resizes.
   useLayoutEffect(() => {

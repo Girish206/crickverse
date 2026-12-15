@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useScrollLock } from "../../../app-shell/scrollLock";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { PlayerLink } from "../players/PlayerProfileSheet";
 import { AwardShareButton, AwardShareSheet, useBannerHead } from "./AwardShare";
@@ -229,6 +230,8 @@ export function AwardCard({
 // photo viewer's dark backdrop (cricket.css). Tap outside it, press Escape
 // or Android's back button to close.
 function AwardCardViewer({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  useScrollLock();
+
   useEffect(() => {
     // Captured first and stopped, so Escape doesn't also close a sheet
     // underneath.
@@ -237,11 +240,8 @@ function AwardCardViewer({ label, onClose, children }: { label: string; onClose:
       e.stopImmediatePropagation();
       onClose();
     };
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey, true);
     return () => {
-      document.body.style.overflow = overflow;
       window.removeEventListener("keydown", onKey, true);
     };
   }, [onClose]);

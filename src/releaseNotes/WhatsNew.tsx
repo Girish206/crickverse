@@ -3,32 +3,61 @@ import { BottomSheet } from "../admin/cricket/BottomSheet";
 import { useReleaseNotes } from "../api/hooks/cricket/useReleaseNotes";
 import type { ReleaseNote } from "../api/types";
 import { isBusy } from "../app-shell/updateTiming";
-import { markReleaseNotesSeen, SHOW_WHATS_NEW_EVENT, unseenReleaseNotes } from "./releaseNotes";
-import { ReleaseNotesList } from "./ReleaseNotesList";
+import { ReleaseNoteContent } from "./ReleaseNoteContent";
+import {
+  formatReleaseDate,
+  markReleaseNotesSeen,
+  RELEASE_NOTE_KINDS,
+  SHOW_WHATS_NEW_EVENT,
+  unseenReleaseNotes,
+} from "./releaseNotes";
 import "./whatsNew.css";
 
 // "What's new": opens by itself with the published notes this device hasn't
 // shown yet (as soon as they're published, see releaseNotes.ts), and from
 // the menu with all of them.
 
-// The coloured top: rings, a little confetti, the logo, the title.
-function Hero() {
+// The coloured top: the logo, the version and date, and how many changes of
+// each kind there are.
+function Hero({ note }: { note?: ReleaseNote }) {
+  const counts = RELEASE_NOTE_KINDS.map(({ kind, label, icon }) => ({
+    kind,
+    label,
+    icon,
+    count: note?.items.filter((item) => item.kind === kind).length ?? 0,
+  })).filter(({ count }) => count > 0);
   return (
     <div className="wn-hero">
       <span className="wn-handle" aria-hidden="true" />
       <span className="wn-ring wn-ring-1" aria-hidden="true" />
       <span className="wn-ring wn-ring-2" aria-hidden="true" />
-      {Array.from({ length: 6 }, (_, i) => (
-        <span key={i} className={`wn-confetti wn-confetti-${i + 1}`} aria-hidden="true" />
-      ))}
-      <span className="wn-logo-tile">
+      <span className="wn-ring wn-ring-3" aria-hidden="true" />
+      <div className="wn-hero-top">
         <img src="/logo-mark.svg" alt="" className="wn-logo" />
-        <span className="wn-logo-badge" aria-hidden="true">
-          <i className="fa-solid fa-wand-magic-sparkles"></i>
-        </span>
-      </span>
-      <h2 className="wn-title">What's new</h2>
-      <p className="wn-subtitle">RunMitra just got better</p>
+        <div>
+          <h2 className="wn-title">What's new</h2>
+          <p className="wn-subtitle">
+            {note ? (
+              <>
+                {note.version && <>Version {note.version} · </>}
+                <time dateTime={note.date}>{formatReleaseDate(note.date)}</time>
+                {!note.isPublished && <> · Draft</>}
+              </>
+            ) : (
+              "RunMitra keeps getting better"
+            )}
+          </p>
+        </div>
+      </div>
+      {counts.length > 0 && (
+        <ul className="wn-counts">
+          {counts.map(({ kind, label, icon, count }) => (
+            <li key={kind}>
+              <i className={`fa-solid ${icon}`} aria-hidden="true"></i> <b>{count}</b> {label}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -82,20 +111,23 @@ export function WhatsNew() {
     setShown(null);
   };
 
+  // Only ever one: the latest, or the one being previewed.
+  const note = shown.notes.at(0);
+
   return (
     <BottomSheet
       title="What's new"
       className="whats-new-sheet"
       onClose={close}
-      hero={<Hero />}
+      hero={<Hero note={note} />}
       footer={
         <button type="button" className="wn-done" onClick={close}>
           Got it <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
         </button>
       }
     >
-      {shown.notes.length ? (
-        <ReleaseNotesList notes={shown.notes} latestId={published?.[0]?.id} />
+      {note ? (
+        <ReleaseNoteContent note={note} />
       ) : (
         <p className="wn-empty">No updates yet. New features and fixes will show up here.</p>
       )}

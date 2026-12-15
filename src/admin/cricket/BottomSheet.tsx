@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ModalContext, type CloseVia } from "../dms/components/modalContext";
+import { useScrollLock } from "../../app-shell/scrollLock";
 import { useAppText } from "./appText";
+import { useSheetDrag } from "./useSheetDrag";
 
 // Open sheets, innermost last — Escape closes only the top one.
 const openSheets: object[] = [];
@@ -57,28 +59,33 @@ export function BottomSheet({
     guardRef.current = guard;
   }, []);
 
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  // False when it stays open: the content handled the close itself.
   const requestClose = useCallback((via: CloseVia = "back") => {
-    if (closingRef.current) return;
-    if (guardRef.current?.(via)) return;
+    if (closingRef.current) return true;
+    if (guardRef.current?.(via)) return false;
+    // Dragged earlier, its animations are off: the closing one is needed now
+    // (closing by a drag turns it off again and slides from the finger).
+    if (sheetRef.current) sheetRef.current.style.animation = "";
     closingRef.current = true;
     setClosing(true);
     setTimeout(() => {
       onCloseRef.current();
     }, 200);
+    return true;
   }, []);
+
+  useScrollLock();
+  useSheetDrag(sheetRef, requestClose);
 
   useEffect(() => {
     const self = {};
     openSheets.push(self);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && openSheets.at(-1) === self && requestClose();
-    // The page stays locked while any sheet is open. Restoring a saved value
-    // instead would leave it stuck when sheets close out of order (e.g. a
-    // parent sheet unmounting before the one opened from it).
-    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKey);
     return () => {
       openSheets.splice(openSheets.indexOf(self), 1);
-      if (openSheets.length === 0) document.body.style.overflow = "";
       document.removeEventListener("keydown", onKey);
     };
   }, [requestClose]);
@@ -91,6 +98,7 @@ export function BottomSheet({
   return createPortal(
     <div className={`cricket-sheet-backdrop ${closing ? "is-closing" : ""}`.trim()} onClick={() => requestClose("back")}>
       <div
+        ref={sheetRef}
         className={`cricket-sheet ${fullScreen ? "is-full" : ""} ${wide ? "is-wide" : ""} ${closing ? "is-closing" : ""} ${className}`.trim()}
         role="dialog"
         aria-modal="true"

@@ -11,6 +11,7 @@ import { SectionBoundary } from "../../../app-shell/SectionBoundary";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
 import { useAdminBodyClass } from "../../useAdminBodyClass";
 import { useAdminTheme } from "../../useAdminTheme";
+import { lockScroll } from "../../../app-shell/scrollLock";
 import { isNativeApp } from "../../../app-shell/platform";
 import { showWhatsNew } from "../../../releaseNotes/releaseNotes";
 import { WhatsNew } from "../../../releaseNotes/WhatsNew";
@@ -88,10 +89,7 @@ const Layout = ({
     const drawerOpen = isMainScreen && isSidebarOpen;
     useEffect(() => {
         if (!drawerOpen || !window.matchMedia("(max-width: 769px)").matches) return;
-        document.body.style.overflow = "hidden";
-        return () => {
-            document.body.style.overflow = "";
-        };
+        return lockScroll();
     }, [drawerOpen]);
 
     // The phone drawer sits above sheets, so it closes first.

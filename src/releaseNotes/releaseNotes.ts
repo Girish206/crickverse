@@ -62,11 +62,11 @@ export const SHOW_WHATS_NEW_EVENT = "runmitra:show-whats-new";
 export const showWhatsNew = (preview?: ReleaseNote[]) =>
   window.dispatchEvent(new CustomEvent<ReleaseNote[] | undefined>(SHOW_WHATS_NEW_EVENT, { detail: preview }));
 
-// How notes are grouped when shown, in this order.
-export const RELEASE_NOTE_GROUPS: { kind: ReleaseNoteKind; label: string }[] = [
-  { kind: "new", label: "New" },
-  { kind: "improved", label: "Improvements" },
-  { kind: "fixed", label: "Bug fixes" },
+// The kinds of change, in the order they're shown.
+export const RELEASE_NOTE_KINDS: { kind: ReleaseNoteKind; label: string; icon: string }[] = [
+  { kind: "new", label: "New", icon: "fa-star" },
+  { kind: "improved", label: "Improved", icon: "fa-arrow-trend-up" },
+  { kind: "fixed", label: "Fixed", icon: "fa-wrench" },
 ];
 
 export const formatReleaseDate = (date: string) =>

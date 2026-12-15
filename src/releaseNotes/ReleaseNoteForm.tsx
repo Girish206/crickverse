@@ -1,9 +1,10 @@
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { BottomSheet } from "../admin/cricket/BottomSheet";
-import { useSaveReleaseNote } from "../api/hooks/cricket/useReleaseNotes";
+import { useSaveReleaseNote, useUploadReleaseNoteImage } from "../api/hooks/cricket/useReleaseNotes";
 import type { ReleaseNote, ReleaseNoteItem, ReleaseNoteKind } from "../api/types";
-import { showWhatsNew } from "./releaseNotes";
+import { compressImage, MAX_UPLOAD_BYTES, RELEASE_NOTE_IMAGE } from "../utils/compressImage";
+import { RELEASE_NOTE_KINDS, showWhatsNew } from "./releaseNotes";
 import { parsePastedList } from "./pasteList";
 import "./releaseNotesAdmin.css";
 
@@ -14,16 +15,14 @@ const MAX_ITEMS = 20;
 const TITLE_MAX = 60;
 const TEXT_MAX = 300;
 
-const KINDS: { kind: ReleaseNoteKind; label: string; icon: string }[] = [
-  { kind: "new", label: "New", icon: "fa-star" },
-  { kind: "improved", label: "Improved", icon: "fa-arrow-trend-up" },
-  { kind: "fixed", label: "Fixed", icon: "fa-wrench" },
-];
-
 // A change being edited; the key keeps React's rows steady while reordering.
 type Draft = ReleaseNoteItem & { key: number };
 let nextKey = 1;
 const draftOf = (item: ReleaseNoteItem): Draft => ({ ...item, key: nextKey++ });
+
+// The Android app gets pictures with the API's full address; they're saved
+// as the plain path.
+const storedPath = (url: string) => url.slice(Math.max(0, url.indexOf("/api/files/")));
 
 function today() {
   const now = new Date();
@@ -33,6 +32,18 @@ function today() {
 
 export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose: () => void }) {
   const save = useSaveReleaseNote();
+  const uploadImage = useUploadReleaseNoteImage();
+  const [saving, setSaving] = useState(false);
+  // Pictures picked here show from a local (blob:) address and are uploaded
+  // only on saving. `path` is kept so a retry doesn't upload one twice.
+  const picked = useRef(new Map<string, { file: File; path?: string }>());
+  useEffect(() => {
+    const urls = picked.current;
+    return () => urls.forEach((_, url) => URL.revokeObjectURL(url));
+  }, []);
+  // Shrinking a picked picture; it's dropped if the box moved on meanwhile.
+  const [readingImage, setReadingImage] = useState(false);
+  const imagePick = useRef(0);
   const [date, setDate] = useState(note?.date ?? today());
   const [version, setVersion] = useState(note?.version ?? "");
   const [isPublished, setIsPublished] = useState(note?.isPublished ?? false);
@@ -60,18 +71,61 @@ export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose
   };
   const hasErrors = !!errors.date || !!errors.items;
 
+  const dropImagePick = () => {
+    imagePick.current++;
+    setReadingImage(false);
+  };
+
+  const pickImage = async (e: ChangeEvent<HTMLInputElement>) => {
+    const original = e.target.files?.[0];
+    e.target.value = "";
+    if (!original) return;
+    setEntryError("");
+    if (!original.type.startsWith("image/")) {
+      setEntryError("Choose an image file");
+      return;
+    }
+    const pick = ++imagePick.current;
+    setReadingImage(true);
+    try {
+      const file = await compressImage(original, RELEASE_NOTE_IMAGE);
+      if (pick !== imagePick.current) return;
+      if (file.size > MAX_UPLOAD_BYTES) {
+        setEntryError("This image is too large. Try a smaller one.");
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      picked.current.set(url, { file });
+      setEntry((v) => ({ ...v, imageUrl: url }));
+    } catch (err) {
+      if (pick === imagePick.current) setEntryError((err as Error).message);
+    } finally {
+      if (pick === imagePick.current) setReadingImage(false);
+    }
+  };
+
+  // The change's picture as it's saved: uploaded first if picked here.
+  const savedImage = async (url: string) => {
+    const local = picked.current.get(url);
+    if (!local) return storedPath(url);
+    local.path ??= storedPath(await uploadImage.mutateAsync(local.file));
+    return local.path;
+  };
+
   const resetEntry = (kind: ReleaseNoteKind = entry.kind) => {
+    dropImagePick();
     setEntry({ kind, title: "", text: "" });
     setEditingKey(null);
     setEntryError("");
   };
 
   const commitEntry = () => {
+    if (readingImage) return;
     if (!entry.title.trim()) {
       setEntryError("Give it a title");
       return;
     }
-    const clean = { kind: entry.kind, title: entry.title.trim(), text: entry.text.trim() };
+    const clean = { kind: entry.kind, title: entry.title.trim(), text: entry.text.trim(), imageUrl: entry.imageUrl };
     if (editingKey !== null) {
       setItems((list) => list.map((item) => (item.key === editingKey ? { ...item, ...clean } : item)));
     } else {
@@ -85,9 +139,10 @@ export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose
   };
 
   const startEdit = (item: Draft) => {
+    dropImagePick();
     setMode("single");
     setEditingKey(item.key);
-    setEntry({ kind: item.kind, title: item.title, text: item.text });
+    setEntry({ kind: item.kind, title: item.title, text: item.text, imageUrl: item.imageUrl });
     setEntryError("");
   };
   const remove = (key: number) => {
@@ -127,7 +182,7 @@ export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose
     id: note?.id ?? 0,
     date,
     version: version.trim() || null,
-    items: finalItems.map(({ kind, title, text }) => ({ kind, title: title.trim(), text: text.trim() })),
+    items: finalItems.map(({ kind, title, text, imageUrl }) => ({ kind, title: title.trim(), text: text.trim(), imageUrl })),
     isPublished,
     createdAt: note?.createdAt ?? "",
     updatedAt: note?.updatedAt ?? "",
@@ -142,17 +197,29 @@ export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose
   };
 
   const submit = async () => {
+    // A picture waiting in the box would be lost without a title.
+    if (mode === "single" && entry.imageUrl && !entry.title.trim()) {
+      setEntryError("Give it a title");
+      return;
+    }
     if (hasErrors) {
       setShowErrors(true);
       return;
     }
     const { date: d, version: v, items: list, isPublished: published } = toNote();
+    setSaving(true);
     try {
-      await save.mutateAsync({ id: note?.id, date: d, version: v, items: list, isPublished: published });
+      const withImages: ReleaseNoteItem[] = [];
+      for (const item of list) {
+        withImages.push(item.imageUrl ? { ...item, imageUrl: await savedImage(item.imageUrl) } : item);
+      }
+      await save.mutateAsync({ id: note?.id, date: d, version: v, items: withImages, isPublished: published });
       toast.success(published ? "Published — everyone sees it on their next visit" : "Draft saved");
       onClose();
     } catch {
       // The app's own handler says what went wrong (main.tsx); the form stays.
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -168,8 +235,8 @@ export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose
           <button type="button" className="rn-preview" onClick={preview}>
             <i className="fa-regular fa-eye" aria-hidden="true"></i> Preview
           </button>
-          <button type="button" className="rn-save" onClick={submit} disabled={save.isPending}>
-            {save.isPending ? "Saving…" : saveLabel}
+          <button type="button" className="rn-save" onClick={submit} disabled={saving || readingImage}>
+            {saving ? "Saving…" : saveLabel}
           </button>
         </div>
       }
@@ -217,7 +284,7 @@ export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose
         {items.length > 0 && (
           <ul className="rn-items">
             {items.map((item, index) => {
-              const kind = KINDS.find((k) => k.kind === item.kind)!;
+              const kind = RELEASE_NOTE_KINDS.find((k) => k.kind === item.kind)!;
               return (
                 <li key={item.key} className={`rn-item${item.key === editingKey ? " is-editing" : ""}`}>
                   <button type="button" className="rn-item-main" onClick={() => startEdit(item)} title="Edit">
@@ -228,6 +295,7 @@ export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose
                       <strong>{item.title}</strong>
                       {item.text && <small>{item.text}</small>}
                     </span>
+                    {item.imageUrl && <img src={item.imageUrl} alt="" className="rn-item-thumb" />}
                   </button>
                   <span className="rn-change-tools">
                     <button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move up">
@@ -255,7 +323,7 @@ export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose
               </span>
             ) : (
               <div className="rn-kinds" role="radiogroup" aria-label="Kind of change">
-                {KINDS.map(({ kind, label, icon }) => (
+                {RELEASE_NOTE_KINDS.map(({ kind, label, icon }) => (
                   <button
                     key={kind}
                     type="button"
@@ -302,6 +370,26 @@ export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose
                 onChange={(e) => setEntry((v) => ({ ...v, text: e.target.value }))}
                 onKeyDown={onEnter}
               />
+              <div className="rn-image">
+                {entry.imageUrl && <img src={entry.imageUrl} alt="Picked image" className="rn-image-shown" />}
+                <label className="rn-mode rn-image-pick">
+                  <input type="file" accept="image/*" onChange={pickImage} disabled={readingImage} />
+                  <i className="fa-regular fa-image" aria-hidden="true"></i>
+                  {readingImage ? "Adding…" : entry.imageUrl ? "Change image" : "Add image"}
+                </label>
+                {entry.imageUrl && (
+                  <button
+                    type="button"
+                    className="rn-mode"
+                    onClick={() => {
+                      dropImagePick();
+                      setEntry((v) => ({ ...v, imageUrl: undefined }));
+                    }}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
               {entryError && <small className="rn-error">{entryError}</small>}
               <div className="rn-entry-actions">
                 {editingKey !== null && (
@@ -313,7 +401,7 @@ export function ReleaseNoteForm({ note, onClose }: { note?: ReleaseNote; onClose
                   type="button"
                   className="rn-add"
                   onClick={commitEntry}
-                  disabled={editingKey === null && items.length >= MAX_ITEMS}
+                  disabled={readingImage || (editingKey === null && items.length >= MAX_ITEMS)}
                 >
                   <i className={`fa-solid ${editingKey !== null ? "fa-check" : "fa-plus"}`} aria-hidden="true"></i>
                   {editingKey !== null ? "Update" : "Add"}

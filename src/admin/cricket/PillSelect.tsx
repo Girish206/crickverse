@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useScrollLock } from "../../app-shell/scrollLock";
 
 // The tallest the menu gets (its CSS max-height too).
 const MENU_MAX = 280;
@@ -28,7 +29,7 @@ export function PillSelect<T extends string>({
   // Where the menu opens: above the pill when there isn't room for it below
   // (in the window, or the sheet or list it scrolls in) and there's more
   // above, and how tall it may be there.
-  const [place, setPlace] = useState<{ up: boolean; maxHeight: number } | null>(null);
+  const [place, setPlace] = useState<{ up: boolean; maxHeight: number; fits: boolean } | null>(null);
   const menu = useRef<HTMLUListElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -61,7 +62,8 @@ export function PillSelect<T extends string>({
     if (!list || !pill) return;
     let top = 0;
     let bottom = window.innerHeight;
-    for (let el = root.current?.parentElement; el; el = el.parentElement) {
+    // <body> clips to the window, not to its own (maybe short) box.
+    for (let el = root.current?.parentElement; el && el !== document.body; el = el.parentElement) {
       const { overflowY } = getComputedStyle(el);
       if (overflowY === "visible") continue;
       const box = el.getBoundingClientRect();
@@ -74,8 +76,13 @@ export function PillSelect<T extends string>({
     const above = at.top - top - gap;
     const wanted = Math.min(MENU_MAX, list.scrollHeight);
     const up = below < wanted && above > below;
-    setPlace({ up, maxHeight: Math.max(120, Math.min(MENU_MAX, up ? above : below)) });
+    const room = up ? above : below;
+    setPlace({ up, maxHeight: Math.max(120, Math.min(MENU_MAX, room)), fits: room >= Math.min(120, wanted) });
   }, [open]);
+
+  // What's behind stays still, unless the menu is cut off in a short sheet:
+  // then scrolling the sheet is the way to the rest of it.
+  useScrollLock(open && place?.fits === true, root);
 
   // Opened on the chosen option: the list scrolled to put it in the middle
   // (once its height is settled above).

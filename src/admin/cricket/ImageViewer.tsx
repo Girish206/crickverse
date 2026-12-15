@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type WheelEvent } from "react";
 import { createPortal } from "react-dom";
+import { useScrollLock } from "../../app-shell/scrollLock";
 
 // How far in a pinch, the wheel or a double tap can zoom.
 const MAX_SCALE = 5;
@@ -66,6 +67,8 @@ export function ImageViewer({
   const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
   const zoomed = view.s > 1;
 
+  useScrollLock();
+
   useEffect(() => {
     // Captured first and stopped, so Escape doesn't also close a sheet
     // underneath.
@@ -74,11 +77,8 @@ export function ImageViewer({
       e.stopImmediatePropagation();
       onClose();
     };
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey, true);
     return () => {
-      document.body.style.overflow = overflow;
       window.removeEventListener("keydown", onKey, true);
     };
   }, [onClose]);

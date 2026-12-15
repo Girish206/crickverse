@@ -4,6 +4,7 @@ import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { QuickCreate } from "../../cricket/QuickCreate";
 import { GlobalSearch } from "../../cricket/GlobalSearch";
 import { NotificationBell } from "../../cricket/notifications/NotificationBell";
+import { useScrollLock } from "../../../app-shell/scrollLock";
 import { formatMobile } from "../../cricket/mobile";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
 import { LANGS } from "../../cricket/i18n";
@@ -37,6 +38,8 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
         window.addEventListener("scroll", handleScroll);
         return () => window.removeEventListener("scroll", handleScroll);
     }, []);
+
+    useScrollLock(menuOpen, menuRef);
 
     // Close the account menu on an outside click or Escape.
     useEffect(() => {

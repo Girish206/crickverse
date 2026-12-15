@@ -3,6 +3,7 @@ import Select from "react-select";
 import CreatableSelect from "react-select/creatable";
 import "../css/components/SelectInput.css";
 import { visibleArea } from "../../../app-shell/keyboard";
+import { useScrollLock } from "../../../app-shell/scrollLock";
 
 // The menu's height: react-select's usual 300 at most, shrunk to the room
 // there is (never below a few rows), and it flips above the field when there
@@ -91,6 +92,9 @@ const SelectInput: React.FC<SelectProps> = ({
             window.removeEventListener("resize", placeMenu);
         };
     }, [menuOpen, placeMenu]);
+
+    // The page (and the sheet the field is in) stays still behind the menu.
+    useScrollLock(menuOpen, wrapperRef);
 
     const hasValue = isMulti
         ? Array.isArray(value) && value.length > 0

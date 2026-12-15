@@ -1,16 +1,22 @@
-/* The What's new sheet: a brand-coloured hero on top, the notes grouped
-   below, and a full-width "Got it". Colours follow the app's theme
-   (--primary-fill). */
+/* The What's new sheet: a brand-coloured header, the highlights as cards to
+   swipe through, the rest as a short list, and a full-width "Got it".
+   Colours follow the app's theme (--primary-fill). */
 
 .cricket-sheet.whats-new-sheet {
   overflow: hidden;
-  max-width: 440px;
+  max-width: 460px;
   padding-top: 0;
   /* The brand red deepened so white text reads well on it, in both themes. */
   --wn-gradient: linear-gradient(
     135deg,
     color-mix(in srgb, var(--primary-fill) 92%, #000) 0%,
-    color-mix(in srgb, var(--primary-fill) 62%, #000) 100%
+    color-mix(in srgb, var(--primary-fill) 58%, #000) 100%
+  );
+  /* The header is a larger area, so darker still. */
+  --wn-hero: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--primary-fill) 52%, #0f1012) 0%,
+    color-mix(in srgb, var(--primary-fill) 20%, #0f1012) 100%
   );
 }
 
@@ -18,119 +24,113 @@
 .wn-hero {
   position: relative;
   flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   overflow: hidden;
-  margin: 0 -12px 4px;
-  padding: 18px 16px 12px;
-  background: var(--wn-gradient);
+  margin: 0 -12px 6px;
+  padding: 18px 14px 11px;
+  background: var(--wn-hero);
   color: #fff;
-  text-align: center;
 }
 .wn-handle {
   position: absolute;
   top: 6px;
-  width: 40px;
+  left: 50%;
+  width: 36px;
   height: 4px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.35);
+  transform: translateX(-50%);
 }
 
-/* Soft rings behind the logo. */
+/* Boundary-rope arcs in the far corner. */
 .wn-ring {
   position: absolute;
-  top: 41px;
-  left: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  top: 0;
+  right: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(42%, -42%);
   pointer-events: none;
 }
 .wn-ring-1 {
-  width: 100px;
-  height: 100px;
+  width: 130px;
+  height: 130px;
+  background: rgba(255, 255, 255, 0.04);
 }
 .wn-ring-2 {
-  width: 160px;
-  height: 160px;
-  border-color: rgba(255, 255, 255, 0.09);
+  width: 220px;
+  height: 220px;
+}
+.wn-ring-3 {
+  width: 320px;
+  height: 320px;
+  border-color: rgba(255, 255, 255, 0.06);
+  border-style: dashed;
 }
 
-/* Little bits of confetti. */
-.wn-confetti {
-  position: absolute;
-  width: 6px;
-  height: 10px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.45);
-  pointer-events: none;
-}
-.wn-confetti-1 { top: 4px; left: 9%; transform: rotate(28deg); }
-.wn-confetti-2 { top: 52px; left: 7%; transform: rotate(-35deg); width: 5px; height: 8px; }
-.wn-confetti-3 { top: 26px; left: 30%; transform: rotate(60deg); opacity: 0.6; }
-.wn-confetti-4 { top: 6px; right: 12%; transform: rotate(-20deg); }
-.wn-confetti-5 { top: 36px; right: 6%; transform: rotate(40deg); opacity: 0.7; }
-.wn-confetti-6 { top: 62px; right: 27%; transform: rotate(-60deg); width: 5px; height: 8px; opacity: 0.5; }
-
-.wn-logo-tile {
+.wn-hero-top {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
-  background: #fff;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
-  animation: wn-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .wn-logo {
-  width: 26px;
-  height: 26px;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.35));
+  animation: wn-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-.wn-logo-badge {
-  position: absolute;
-  right: -6px;
-  bottom: -6px;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border: 2px solid #fff;
-  border-radius: 7px;
-  background: var(--wn-gradient);
-  color: #fff;
-  font-size: 0.5rem;
-}
-
 .wn-title {
-  margin: 8px 0 1px;
+  margin: 0;
   color: #fff;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 800;
+  line-height: 1.15;
 }
 .wn-subtitle {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.75rem;
+  margin: 1px 0 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.74rem;
   font-weight: 600;
 }
+.wn-counts {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wn-counts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.11);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.wn-counts i {
+  font-size: 0.64rem;
+}
 
-/* The notes. */
-.wn-body {
+/* The note. */
+.wn-note {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  min-width: 0;
 }
-.wn-release + .wn-release {
-  padding-top: 16px;
-  border-top: 1px solid color-mix(in srgb, var(--primary) 12%, transparent);
+.wn-note > section {
+  min-width: 0;
 }
+/* The Release notes page's version, date and badge. */
 .wn-meta {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 8px;
   font-size: 0.75rem;
   opacity: 0.85;
 }
@@ -144,43 +144,229 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.wn-group + .wn-group {
-  margin-top: 10px;
+.wn-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  margin-bottom: 6px;
 }
-.wn-group-label {
-  margin: 0 0 6px;
-  color: var(--primary);
-  font-size: 0.8rem;
+.wn-section-head h3 {
+  margin: 0;
+  color: var(--theme-text-dark);
+  font-size: 0.92rem;
   font-weight: 800;
 }
-.wn-items {
+
+/* The arrows are for a mouse; a finger swipes. */
+.wn-arrows {
+  display: none;
+  gap: 6px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wn-arrows {
+    display: flex;
+  }
+}
+.wn-arrows button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  background: var(--adm-surface);
+  color: var(--primary);
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+.wn-arrows button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The highlights: the next card peeks in, so it's clear there are more. */
+.wn-rail {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.wn-rail::-webkit-scrollbar {
+  display: none;
+}
+.wn-card {
+  display: flex;
+  flex: 0 0 86%;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  background: var(--adm-surface);
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+.wn-rail.is-single .wn-card {
+  flex-basis: 100%;
+}
+
+/* Every picture gets the same stage and fills its width: a short one sits in
+   the middle, a tall one runs off the bottom (tap for all of it). */
+.wn-shot {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  height: 206px;
+  padding: 16px 16px 0;
+  background:
+    radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--primary) 34%, transparent), transparent 62%),
+    color-mix(in srgb, var(--primary) 12%, transparent);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.wn-shot img {
+  flex-shrink: 0;
+  width: 100%;
+  height: auto;
+  margin: auto 0;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.wn-shot-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(15, 16, 18, 0.72);
+  color: #fff;
+  font-size: 0.72rem;
+}
+.wn-shot:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -3px;
+}
+.wn-card-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px 14px 14px;
+}
+.wn-card-text strong {
+  color: var(--theme-text-dark);
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.wn-card-text p {
+  margin: 3px 0 0;
+  color: var(--muted-color);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/* What kind of change: a pill on a card, a tile in the list. */
+.wn-kind,
+.wn-row-icon {
+  --wn-tone: var(--primary);
+  background: color-mix(in srgb, var(--wn-tone) 13%, transparent);
+  color: var(--wn-tone);
+}
+.wn-kind.is-improved,
+.wn-row-icon.is-improved {
+  --wn-tone: var(--ball-four);
+}
+.wn-kind.is-fixed,
+.wn-row-icon.is-fixed {
+  --wn-tone: var(--success);
+}
+.wn-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 7px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.wn-kind i {
+  font-size: 0.58rem;
+}
+
+.wn-dots {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+/* Bigger to tap than it looks. */
+.wn-dots button {
+  display: grid;
+  place-items: center;
+  padding: 7px 4px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.wn-dots button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted-color) 40%, transparent);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.wn-dots button.is-current::before {
+  width: 20px;
+  background: var(--primary);
+}
+
+/* The changes without a picture. */
+.wn-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.wn-items li {
-  position: relative;
-  padding-left: 16px;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--muted-color);
+.wn-rows li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
 }
-.wn-items li::before {
-  content: "";
-  position: absolute;
-  top: 0.55em;
-  left: 2px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--primary);
+.wn-row-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  font-size: 0.78rem;
 }
-.wn-items strong {
+.wn-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+.wn-row-text strong {
   color: var(--theme-text-dark);
+  font-size: 0.87rem;
   font-weight: 700;
+}
+.wn-row-text span {
+  color: var(--muted-color);
+  font-size: 0.8rem;
 }
 
 /* Got it: full width, in the brand gradient. */
@@ -220,7 +406,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wn-logo-tile {
+  .wn-logo {
     animation: none;
   }
 }

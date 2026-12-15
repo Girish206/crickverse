@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useScrollLock } from "../../../../app-shell/scrollLock";
 import type { CricketInnings } from "../../../../api/types";
 import { ballChipClass, ballLabel, isLegal, isWicket, oversOf, type BowlingRow, type NameOf } from "../../stats";
 import { ScrollableOverBalls } from "../Scorecard";
@@ -39,6 +40,7 @@ export function OversPopover({
   onCorrect: (ballIndex: number) => void;
   onClosed: () => void;
 }) {
+  useScrollLock();
   const [closing, setClosing] = useState(false);
   const [allShown, setAllShown] = useState(false);
 

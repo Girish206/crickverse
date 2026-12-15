@@ -22,6 +22,18 @@ export function useReleaseNotes({ withDrafts = false, enabled = true } = {}) {
   });
 }
 
+// Stores a picture for a change; its path then goes on the saved note.
+export function useUploadReleaseNoteImage() {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("image", file);
+      const { data } = await apiClient.post<ApiEnvelope<{ url: string }>>("/admin/cricket/release-notes/images", form);
+      return data.data.url;
+    },
+  });
+}
+
 export function useSaveReleaseNote() {
   const queryClient = useQueryClient();
   return useMutation({

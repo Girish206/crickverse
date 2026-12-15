@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { visibleArea } from "../../app-shell/keyboard";
+import { lockScroll } from "../../app-shell/scrollLock";
 
 // The list scrolls; this just keeps a huge one from rendering in full.
 const MAX_SHOWN = 50;
@@ -75,6 +76,11 @@ export function useSuggestions({
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
+  }, [shown, input]);
+
+  // The form behind stays still while the list is up.
+  useLayoutEffect(() => {
+    if (shown && input) return lockScroll(input);
   }, [shown, input]);
 
   function pick(index: number) {

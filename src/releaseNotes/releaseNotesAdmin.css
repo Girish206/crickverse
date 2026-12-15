@@ -452,3 +452,39 @@
 .rn-paste-title i {
   color: var(--primary);
 }
+
+/* A change's optional picture: in the entry box, and small in the list. */
+.rn-image {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rn-image-shown {
+  max-width: 96px;
+  max-height: 64px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+.rn-image-pick {
+  position: relative;
+  margin: 0;
+}
+/* Unseen, but still reached with the keyboard. */
+.rn-image-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.rn-image-pick:focus-within {
+  outline: 2px solid var(--primary);
+}
+.rn-item-thumb {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  border-radius: 6px;
+  object-fit: cover;
+}

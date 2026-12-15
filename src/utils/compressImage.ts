@@ -22,6 +22,8 @@ export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 export const PLAYER_PHOTO: CompressOptions = { maxSize: 1080, quality: 0.86, maxBytes: 200 * 1024 };
 export const TOURNAMENT_LOGO: CompressOptions = { maxSize: 512, quality: 0.88, maxBytes: 80 * 1024 };
 export const TOURNAMENT_BANNER: CompressOptions = { maxSize: 1600, quality: 0.84, maxBytes: 250 * 1024 };
+// Often a screenshot, so big enough for its text to stay readable.
+export const RELEASE_NOTE_IMAGE: CompressOptions = { maxSize: 1440, quality: 0.88, maxBytes: 250 * 1024 };
 
 // Below these the image looks too poor, so shrink it instead.
 const MIN_QUALITY = 0.65;

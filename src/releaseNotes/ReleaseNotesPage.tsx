@@ -8,7 +8,7 @@ import { useDeleteReleaseNote, useReleaseNotes } from "../api/hooks/cricket/useR
 import { messageFor } from "../api/mutationErrors";
 import type { ReleaseNote } from "../api/types";
 import { ReleaseNoteForm } from "./ReleaseNoteForm";
-import { ReleaseNoteContent } from "./ReleaseNotesList";
+import { ReleaseNoteContent } from "./ReleaseNoteContent";
 import { showWhatsNew } from "./releaseNotes";
 import "../admin/dms/css/adminDisplays.css";
 import "../admin/admin.css";
@@ -65,6 +65,7 @@ export function ReleaseNotesPage() {
             <article key={note.id} className={`rn-card${note.isPublished ? "" : " is-draft"}`}>
               <ReleaseNoteContent
                 note={note}
+                withMeta
                 badge={!note.isPublished ? "Draft" : note.id === latestPublishedId ? "Latest" : undefined}
               />
               <div className="rn-card-actions">

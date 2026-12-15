@@ -2211,6 +2211,8 @@
 .cricket-sheet-body {
   flex: 1;
   overflow-y: auto;
+  /* At either end, the page behind doesn't scroll on. */
+  overscroll-behavior: contain;
   /* Scrolling clips the sides too, so the body reaches 6px into the sheet's
      padding: selection rings, focus outlines and shadows at the edges show
      in full, and the content keeps its width. */
