@@ -25,21 +25,19 @@ interface AdminIdentity {
 interface RegisterInput {
   name?: string;
   mobile: string;
-  // Optional: where sign-in and password-reset codes go. Saved only once
-  // it's confirmed with `emailCode`.
-  email?: string;
-  // The code the API emailed to `email` when the form was first sent.
-  emailCode?: string;
+  // A new number: the code the API sent on WhatsApp when the form was first sent.
+  mobileCode?: string;
   password: string;
   inviteCode?: string;
-  // A new number with no email: the captcha picture and what they typed.
+  // A new number while the API can't send WhatsApp codes: the captcha
+  // picture and what they typed.
   captchaId?: string;
   captchaAnswer?: string;
 }
 
-// Where the API sent the code confirming the sign-up email: no account yet,
+// Where the API sent the code confirming a new number: no account yet,
 // until the form is sent again with that code.
-export interface EmailToVerify {
+export interface MobileToVerify {
   sentTo: string;
   expiresInMinutes: number;
   resendInSeconds: number;
@@ -55,8 +53,8 @@ interface AdminAuthContextValue {
   // Sets a new password using a code sent to the account, and signs in.
   resetPassword: (identifier: string, code: string, newPassword: string) => Promise<void>;
   // Signs in with the new account, or returns where the code confirming
-  // the email went (nothing is created until it's sent with the code).
-  register: (input: RegisterInput) => Promise<EmailToVerify | null>;
+  // the number went (nothing is created until it's sent with the code).
+  register: (input: RegisterInput) => Promise<MobileToVerify | null>;
   // Signs in with a token the API just issued (e.g. after a profile edit,
   // which changes the name and mobile it carries).
   applyToken: (token: string) => void;
@@ -180,11 +178,11 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function register(input: RegisterInput) {
-    const { data } = await apiClient.post<ApiEnvelope<{ token?: string; verifyEmail?: EmailToVerify }>>(
+    const { data } = await apiClient.post<ApiEnvelope<{ token?: string; verifyMobile?: MobileToVerify }>>(
       "/admin/cricket/register",
       input,
     );
-    if (data.data.verifyEmail) return data.data.verifyEmail;
+    if (data.data.verifyMobile) return data.data.verifyMobile;
     signInWith(data.data.token!, true);
     return null;
   }

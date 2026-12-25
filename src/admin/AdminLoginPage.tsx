@@ -14,12 +14,11 @@ import { SignUpCaptcha, type Captcha } from "./SignUpCaptcha";
 
 // What the API says comes after "Next" (runmitra-api lookupSignIn).
 // "code" and "reset" come from the password step: a code sent on WhatsApp or
-// by email to sign in with, or to set a new password with. "verifyEmail"
-// comes after joining with an email: the code the API sent to confirm it,
-// before the account is made.
-// "captcha" comes after Create Account with no email, in its place.
-type Step = "identify" | "password" | "setPassword" | "register" | "code" | "reset" | "verifyEmail" | "captcha";
-type JoinStep = "setPassword" | "register";
+// by email to sign in with, or to set a new password with. "verifyMobile"
+// comes after Create Account: the code the API sent on WhatsApp to confirm
+// the number, before the account is made. "captcha" takes its place while
+// the API can't send WhatsApp codes.
+type Step = "identify" | "password" | "setPassword" | "register" | "code" | "reset" | "verifyMobile" | "captcha";
 // Where a sign-in or reset code went (runmitra-api requestCode).
 type CodeChannel = "whatsapp" | "email";
 
@@ -65,13 +64,13 @@ const COPY: Record<Step, { heading: string; subtitle: string; submit: string; lo
   register: {
     heading: "Create Account",
     subtitle: "Join in — track your runs, wickets and every match you play.",
-    // Always a second step: the email's code, or the captcha.
+    // Always a second step: the WhatsApp code (or the captcha).
     submit: "Continue",
     loading: "Sending code...",
   },
-  verifyEmail: {
-    heading: "Confirm Your Email",
-    subtitle: "Enter the code we sent to your email to finish creating your account.",
+  verifyMobile: {
+    heading: "Check WhatsApp",
+    subtitle: "Enter the code we sent on WhatsApp to confirm your number and create your account.",
     submit: "Verify and Create Account",
     loading: "Creating account...",
   },
@@ -95,11 +94,10 @@ const PERKS = [
 // straight away (on WhatsApp, or by email), with its password as the other
 // way in; an email goes to the password. A team-added player who has no
 // password yet gets the invite code and a new password (the code proves the
-// number is theirs), and a new number gets name and password. Both ways of
-// joining can add an email, where sign-in codes can go as well as WhatsApp;
-// it's confirmed with a code emailed to it before the account is made. A new
-// number with no email solves a captcha on that next screen instead. Signing
-// in once keeps them signed in on this device.
+// number is theirs), and a new number gets name and password, then confirms
+// the number with a code sent to it on WhatsApp before the account is made.
+// An email is added later, from the profile. Signing in once keeps them
+// signed in on this device.
 export function AdminLoginPage() {
   const { login, loginWithCode, resetPassword, register } = useAdminAuth();
   const navigate = useNavigate();
@@ -112,7 +110,6 @@ export function AdminLoginPage() {
   // The six digits the organiser who added them shared (set-password step).
   const [inviteCode, setInviteCode] = useState("");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -130,8 +127,6 @@ export function AdminLoginPage() {
   // so coming back to it within the resend wait goes to that code instead of
   // asking for another.
   const [lastCode, setLastCode] = useState<{ for: string; purpose: "login" | "reset" } | null>(null);
-  // Which way they were joining when asked for the email's code or the captcha.
-  const [joinedVia, setJoinedVia] = useState<JoinStep>("register");
   // The captcha step: the picture, what they typed, and whether asking for a
   // picture is under way or failed.
   const [captcha, setCaptcha] = useState<Captcha | null>(null);
@@ -146,11 +141,11 @@ export function AdminLoginPage() {
   const who = mobile ?? identifier.trim().toLowerCase();
   const hasLoginCode = lastCode?.for === who && lastCode.purpose === "login";
   const copy = COPY[step];
-  const usesCode = step === "code" || step === "reset" || step === "verifyEmail";
+  const usesCode = step === "code" || step === "reset" || step === "verifyMobile";
   const joining = step === "setPassword" || step === "register";
   const setsPassword = joining || step === "reset";
   // After the sign-up form, before the account is made.
-  const confirming = step === "verifyEmail" || step === "captcha";
+  const confirming = step === "verifyMobile" || step === "captcha";
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -175,11 +170,10 @@ export function AdminLoginPage() {
     }
   }
 
-  // Create Account with no email: a new number has nothing else to show a
-  // person is signing up, so the captcha comes next. (Claiming an invite has
-  // the organiser's code, so it needs neither.)
+  // Create Account while the API can't send WhatsApp codes: a new number has
+  // nothing else to show a person is signing up, so the captcha comes next.
+  // (Claiming an invite has the organiser's code, so it needs neither.)
   function askForCaptcha() {
-    setJoinedVia("register");
     setErrors({});
     setStep("captcha");
     void loadCaptcha();
@@ -200,7 +194,6 @@ export function AdminLoginPage() {
       next.identifier = "Enter your 10-digit mobile number";
     if (step === "password" && !password) next.password = "Enter your password";
     if (step === "register" && name.trim().length < 2) next.name = "Enter your name";
-    if (joining && email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) next.email = "Enter a valid email address";
     if (step === "setPassword" && !/^\d{6}$/.test(inviteCode.trim())) next.inviteCode = "Enter the 6-digit invite code";
     if (usesCode && !/^\d{6}$/.test(code)) next.code = "Enter the 6-digit code";
     if (step === "captcha" && !captcha) next.captcha = "Wait for the picture, or tap the arrow for a new one";
@@ -289,18 +282,18 @@ export function AdminLoginPage() {
     }
   }
 
-  // Sends the sign-up form. With an email but no code yet, the API emails the
-  // code instead of making the account, and it's asked for next; sent again
-  // with it, the account is made and they're signed in.
-  async function join(emailCode?: string) {
-    const via = confirming ? joinedVia : (step as JoinStep);
+  // Sends the sign-up form. For a new number with no code yet, the API sends
+  // the code on WhatsApp instead of making the account, and it's asked for
+  // next; sent again with it, the account is made and they're signed in.
+  // Claiming an invite is made straight away.
+  async function join(mobileCode?: string) {
+    const claiming = step === "setPassword";
     const toVerify = await register({
-      name: via === "register" ? name.trim() : undefined,
+      name: claiming ? undefined : name.trim(),
       mobile: mobile!,
-      email: email.trim() || undefined,
-      emailCode,
+      mobileCode,
       password,
-      inviteCode: via === "setPassword" ? inviteCode.trim() : undefined,
+      inviteCode: claiming ? inviteCode.trim() : undefined,
       captchaId: step === "captcha" ? captcha?.captchaId : undefined,
       captchaAnswer: step === "captcha" ? captchaAnswer.trim() : undefined,
     });
@@ -308,14 +301,24 @@ export function AdminLoginPage() {
       navigate(backTo, { replace: true });
       return;
     }
-    setJoinedVia(via);
     setSentTo(toVerify.sentTo);
-    setSentVia("email");
+    setSentVia("whatsapp");
     setAlternative(null);
     setResendIn(toVerify.resendInSeconds);
     setCode("");
     setErrors({});
-    setStep("verifyEmail");
+    setStep("verifyMobile");
+  }
+
+  // Create Account: the code is sent, unless the API can't send WhatsApp
+  // codes just now and asks for the captcha instead.
+  async function createAccount() {
+    try {
+      await join();
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.data?.error?.code === "CAPTCHA") askForCaptcha();
+      else throw err;
+    }
   }
 
   async function resendSignUpCode() {
@@ -332,7 +335,7 @@ export function AdminLoginPage() {
 
   // Back to the form they filled in, keeping what they typed.
   function changeDetails() {
-    setStep(joinedVia);
+    setStep("register");
     setErrors({});
     setError("");
   }
@@ -351,10 +354,10 @@ export function AdminLoginPage() {
       } else if (step === "reset") {
         await resetPassword(identifier, code, password);
         navigate(backTo, { replace: true });
-      } else if (step === "register" && !email.trim()) {
-        askForCaptcha();
+      } else if (step === "register") {
+        await createAccount();
       } else {
-        await join(step === "verifyEmail" ? code : undefined);
+        await join(step === "verifyMobile" ? code : undefined);
       }
     } catch (err) {
       setError(err instanceof NoCricketAccessError ? err.message : messageFor(err));
@@ -441,27 +444,6 @@ export function AdminLoginPage() {
             label="Invite code"
             error={errors.inviteCode}
           />
-        )}
-
-        {joining && (
-          <>
-            <InputComp
-              type="email"
-              name="signupEmail"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              floating={true}
-              icon="fa-solid fa-envelope"
-              iconPosition="right"
-              label="Email (optional)"
-              error={errors.email}
-            />
-            <p className="admin-login-note mt-0 mb-2">
-              Add your email to get sign-in codes by email. We'll email you a code to confirm it.
-            </p>
-          </>
         )}
 
         {usesCode && (
@@ -585,7 +567,7 @@ export function AdminLoginPage() {
         )}
         {usesCode && (
           <div className="admin-login-links">
-            {step === "verifyEmail" ? (
+            {step === "verifyMobile" ? (
               <button type="button" disabled={loading} onClick={changeDetails}>
                 Change details
               </button>
@@ -598,7 +580,7 @@ export function AdminLoginPage() {
               type="button"
               disabled={loading || resendIn > 0}
               onClick={() =>
-                step === "verifyEmail" ? resendSignUpCode() : sendCode(step === "reset" ? "reset" : "code", sentVia)
+                step === "verifyMobile" ? resendSignUpCode() : sendCode(step === "reset" ? "reset" : "code", sentVia)
               }
             >
               {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
@@ -606,7 +588,7 @@ export function AdminLoginPage() {
           </div>
         )}
         {/* WhatsApp only reaches a number that has it, so the other way is offered once a resend is allowed. */}
-        {usesCode && step !== "verifyEmail" && alternative && (
+        {usesCode && step !== "verifyMobile" && alternative && (
           <div className="admin-login-links justify-content-center mt-1">
             <button
               type="button"
@@ -622,6 +604,14 @@ export function AdminLoginPage() {
         )}
         {step === "setPassword" && (
           <p className="admin-login-hint">No code? Ask the organiser or captain who added you to send your invite.</p>
+        )}
+        {step === "register" && (
+          <p className="admin-login-hint">We'll send a code on WhatsApp to confirm this number is yours.</p>
+        )}
+        {step === "verifyMobile" && (
+          <p className="admin-login-hint">
+            No WhatsApp on this number? Ask an organiser to add you to a team and send you an invite code.
+          </p>
         )}
         {(joining || confirming) && (
           <p className="admin-login-note admin-login-legal">
