@@ -315,10 +315,12 @@
   text-align: center;
 }
 
+/* The sign-in screen's backdrop is light in the light theme: the monogram
+   keeps Girish Creations' amber there instead of white. */
 :root[data-bs-theme="light"] .brand-signature-on-dark {
   --sig-label: rgba(var(--brand-navy-rgb), 0.55);
   --sig-line: rgba(var(--brand-navy-rgb), 0.2);
-  --sig-name: rgb(var(--brand-navy-rgb));
+  --sig-logo: #d9901a;
 }
 
 /* The ways to switch between password, emailed code and forgot password. */

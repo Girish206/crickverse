@@ -1,17 +1,20 @@
 .brand-signature {
   --sig-label: var(--bs-secondary-color);
   --sig-line: rgba(var(--bs-emphasis-color-rgb), 0.18);
-  --sig-name: var(--bs-emphasis-color);
+  /* Girish Creations' own amber, the colour of its logo (and Pocket's). */
+  --sig-logo: #d9901a;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
 }
 
+/* On the sign-in screen's dark backdrop (Login.css re-colours it for the
+   light one). */
 .brand-signature-on-dark {
   --sig-label: rgba(255, 255, 255, 0.5);
   --sig-line: rgba(255, 255, 255, 0.25);
-  --sig-name: #fff;
+  --sig-logo: #fff;
   margin: 1.5rem 0 0;
 }
 
@@ -39,30 +42,20 @@
   background: linear-gradient(90deg, var(--sig-line), transparent);
 }
 
-.brand-signature-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
+/* The GC monogram. */
 .brand-signature-logo {
-  width: 26px;
-  height: 26px;
-  object-fit: contain;}
-
-.brand-signature-name {
-  color: var(--sig-name);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  display: block;
+  width: 44px;
+  height: 30px;
+  color: var(--sig-logo);
 }
 
-/* Under Logout in the phone menu drawer: smaller and quieter than on the
-   sign-in screen. */
+/* At the foot of pages and under Logout in the phone menu drawer: smaller
+   and quieter than on the sign-in screen. */
 .brand-signature-sm {
   max-width: 220px;
   margin: 14px auto 0;
-  gap: 4px;
+  gap: 6px;
 }
 
 .brand-signature-sm .brand-signature-by {
@@ -70,24 +63,7 @@
   gap: 10px;
 }
 
-.brand-signature-sm .brand-signature-brand {
-  gap: 6px;
-}
-
 .brand-signature-sm .brand-signature-logo {
-  width: 20px;
-  height: 20px;
-}
-
-.brand-signature-sm .brand-signature-name {
-  font-size: 0.75rem;
-  opacity: 0.8;
-}
-
-/* Hidden for now. Delete this rule to show the signature again. Its
-   desktop wrapper (.main-signature in Layout.tsx) is hidden too, so pages
-   do not keep an empty gap at the bottom. */
-.brand-signature,
-.main-signature {
-  display: none;
+  width: 32px;
+  height: 22px;
 }
