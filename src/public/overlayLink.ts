@@ -1,16 +1,7 @@
-import { toast } from "sonner";
 import { siteOrigin } from "../app-shell/platform";
+import { overlayQuery, type OverlayOptions } from "./overlayOptions";
 
-// The live-stream scorebug for a public match (OverlayPage), as a full link
-// to paste into OBS / Streamlabs as a browser source.
-export const overlayUrl = (matchId: number) => new URL(`/overlay/${matchId}`, siteOrigin()).toString();
-
-export async function copyOverlayLink(matchId: number) {
-  const url = overlayUrl(matchId);
-  try {
-    await navigator.clipboard.writeText(url);
-    toast.success("Overlay link copied — add it as a Browser source (1920×1080) in OBS");
-  } catch {
-    toast(url, { description: "Copy this link into OBS as a Browser source", duration: 15000 });
-  }
-}
+// The live-stream overlay for a public match (OverlayPage), as a full link
+// to paste into OBS / Streamlabs as a browser source, with what it shows.
+export const overlayUrl = (matchId: number, options?: OverlayOptions) =>
+  new URL(`/overlay/${matchId}${options ? overlayQuery(options) : ""}`, siteOrigin()).toString();

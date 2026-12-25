@@ -1,5 +1,7 @@
-/* The live-stream scorebug (OverlayPage). Sized in vw so it reads the same
-   at 1280×720 or 1920×1080, and see-through behind everything. */
+/* The live-stream overlay (OverlayScreen). Everything is sized in --ov-u, a
+   hundredth of the stage's width (1vw on the stream page, the box's width in
+   the Go live sheet's preview), so it reads the same at 1280×720 or
+   1920×1080 and the preview is a true miniature. See-through behind it all. */
 html.cv-overlay-root,
 html.cv-overlay-root body,
 html.cv-overlay-root #root {
@@ -7,47 +9,156 @@ html.cv-overlay-root #root {
   overflow: hidden;
 }
 
-.cv-overlay {
+.cv-ov-stage {
+  --ov-u: 1vw;
   --ov-bg: rgba(15, 16, 18, 0.92);
   --ov-panel: rgba(255, 255, 255, 0.08);
+  --ov-line: rgba(255, 255, 255, 0.1);
   --ov-text: #fff;
   --ov-muted: rgba(255, 255, 255, 0.7);
   --ov-accent: #f5b301;
+  --ov-on-accent: #111;
   position: fixed;
-  left: 2.5vw;
-  right: 2.5vw;
-  bottom: 3vw;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
   font-family: "Inter", system-ui, sans-serif;
   color: var(--ov-text);
-  font-size: 1.35vw;
+  font-size: calc(var(--ov-u) * 1.35);
   line-height: 1.2;
 }
+/* In the sheet: a 16:9 box over a stand-in for the camera (grass and the
+   strip), so the see-through overlay has something to sit on. */
+.cv-ov-stage.is-preview {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, transparent 43%, rgba(214, 190, 140, 0.55) 43%, rgba(214, 190, 140, 0.55) 57%, transparent 57%),
+    repeating-linear-gradient(90deg, #2f6b34 0 9%, #336f38 9% 18%),
+    #2f6b34;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.cv-ov-screen {
+  position: absolute;
+  inset: 0;
+  animation: cv-ov-in 0.45s ease-out both;
+}
+@keyframes cv-ov-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--ov-u) * 1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-ov-screen {
+    animation: none;
+  }
+}
+
+/* ===== The score bar ===== */
+
+.cv-overlay {
+  position: absolute;
+  left: calc(var(--ov-u) * 2.5);
+  right: calc(var(--ov-u) * 2.5);
+  bottom: calc(var(--ov-u) * 3);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
 .cv-overlay.is-top {
-  top: 2vw;
+  top: calc(var(--ov-u) * 2);
   bottom: auto;
+  flex-direction: column-reverse;
+}
+
+/* Tabs over the bar (under it at the top): tournament · stage · ground on
+   the left, the partnership on the right. */
+.cv-overlay-tabs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(var(--ov-u) * 2);
+}
+.cv-overlay.is-top .cv-overlay-tabs {
+  align-items: flex-start;
+}
+.cv-overlay-title {
+  min-width: 0;
+  max-width: 70%;
+  overflow: hidden;
+  padding: calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 1);
+  border-radius: calc(var(--ov-u) * 0.5) calc(var(--ov-u) * 0.5) 0 0;
+  background: var(--ov-accent);
+  color: var(--ov-on-accent);
+  font-size: calc(var(--ov-u) * 0.85);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-overlay-tab {
+  flex: none;
+  padding: calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 1);
+  border-radius: calc(var(--ov-u) * 0.5) calc(var(--ov-u) * 0.5) 0 0;
+  background: var(--ov-bg);
+  color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 0.95);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cv-overlay-tab b {
+  color: var(--ov-text);
+  font-weight: 800;
+}
+.cv-overlay.is-top .cv-overlay-title,
+.cv-overlay.is-top .cv-overlay-tab {
+  border-radius: 0 0 calc(var(--ov-u) * 0.5) calc(var(--ov-u) * 0.5);
 }
 
 .cv-overlay-bar {
   display: flex;
   align-items: stretch;
-  gap: 0.6vw;
-  padding: 0.5vw;
-  border-radius: 0.8vw;
+  gap: calc(var(--ov-u) * 0.6);
+  padding: calc(var(--ov-u) * 0.5);
+  border-radius: calc(var(--ov-u) * 0.8);
   background: var(--ov-bg);
-  box-shadow: 0 0.4vw 1.6vw rgba(0, 0, 0, 0.35);
+  box-shadow: 0 calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 1.6) rgba(0, 0, 0, 0.35);
+}
+/* Square where a tab meets it. */
+.cv-overlay.has-title:not(.is-top) .cv-overlay-bar {
+  border-top-left-radius: 0;
+}
+.cv-overlay.has-aside:not(.is-top) .cv-overlay-bar {
+  border-top-right-radius: 0;
+}
+.cv-overlay.is-top.has-title .cv-overlay-bar {
+  border-bottom-left-radius: 0;
+}
+.cv-overlay.is-top.has-aside .cv-overlay-bar {
+  border-bottom-right-radius: 0;
 }
 .cv-overlay-bar > * {
   display: flex;
   align-items: center;
-  gap: 0.6vw;
-  padding: 0.45vw 0.9vw;
-  border-radius: 0.5vw;
+  gap: calc(var(--ov-u) * 0.5);
+  padding: calc(var(--ov-u) * 0.45) calc(var(--ov-u) * 0.8);
+  border-radius: calc(var(--ov-u) * 0.5);
   background: var(--ov-panel);
   white-space: nowrap;
 }
 .cv-overlay-bar.is-simple {
   justify-content: space-between;
-  padding: 1vw 1.4vw;
+  padding: calc(var(--ov-u) * 1) calc(var(--ov-u) * 1.4);
 }
 .cv-overlay-bar.is-simple > * {
   background: none;
@@ -59,31 +170,55 @@ html.cv-overlay-root #root {
 
 .cv-overlay-score {
   background: var(--ov-accent) !important;
-  color: #111;
+  color: var(--ov-on-accent);
 }
 .cv-overlay-team {
+  font-size: 0.9em;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
 .cv-overlay-score strong {
-  font-size: 1.9vw;
+  font-size: calc(var(--ov-u) * 1.9);
   font-weight: 900;
+}
+.cv-overlay .cv-overlay-score small {
+  color: inherit;
+  opacity: 0.75;
 }
 .cv-overlay-vs {
   opacity: 0.7;
-  font-size: 1vw;
+  font-size: calc(var(--ov-u) * 1);
 }
 
 .cv-overlay-batters {
   flex: 1 1 auto;
   min-width: 0;
-  gap: 1.4vw !important;
+  gap: calc(var(--ov-u) * 1.1) !important;
 }
-.cv-overlay-batters span {
+/* Batters and bowler left out: the space they'd fill, kept open. */
+.cv-overlay-bar > .cv-overlay-spacer {
+  flex: 1 1 auto;
+  padding: 0;
+  background: none;
+}
+/* Each batter: only the name gives way when the bar runs short. */
+.cv-overlay-batters > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: calc(var(--ov-u) * 0.4);
+  min-width: 0;
+  color: var(--ov-muted);
+}
+.cv-overlay-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--ov-muted);
+  white-space: nowrap;
+}
+.cv-overlay-batters > span > b,
+.cv-overlay-batters > span > small {
+  flex: none;
 }
 .cv-overlay-batters .is-striker {
   color: var(--ov-text);
@@ -100,12 +235,13 @@ html.cv-overlay-root #root {
 }
 
 .cv-overlay-over {
-  gap: 0.3vw !important;
+  gap: calc(var(--ov-u) * 0.3) !important;
 }
 .cv-overlay-over .cricket-ball-chip {
-  min-width: 1.9vw;
-  height: 1.9vw;
-  font-size: 0.85vw;
+  min-width: calc(var(--ov-u) * 1.9);
+  height: calc(var(--ov-u) * 1.9);
+  padding: 0 calc(var(--ov-u) * 0.3);
+  font-size: calc(var(--ov-u) * 0.85);
 }
 
 .cv-overlay-status b {
@@ -123,25 +259,308 @@ html.cv-overlay-root #root {
 
 .cv-overlay-odds {
   display: flex;
-  margin-top: 0.4vw;
+  margin-top: calc(var(--ov-u) * 0.4);
   overflow: hidden;
-  border-radius: 0.4vw;
-  font-size: 0.9vw;
+  border-radius: calc(var(--ov-u) * 0.4);
+  font-size: calc(var(--ov-u) * 0.9);
   font-weight: 700;
+}
+.cv-overlay.is-top .cv-overlay-odds {
+  margin: 0 0 calc(var(--ov-u) * 0.4);
 }
 .cv-overlay-odds span {
   min-width: 12%;
-  padding: 0.2vw 0.6vw;
+  padding: calc(var(--ov-u) * 0.2) calc(var(--ov-u) * 0.6);
   white-space: nowrap;
   transition: width 0.6s ease;
 }
 .cv-overlay-odds span:first-child {
   background: var(--ov-accent);
-  color: #111;
+  color: var(--ov-on-accent);
 }
 .cv-overlay-odds span:last-child {
-  background: rgba(15, 16, 18, 0.92);
+  background: var(--ov-bg);
   text-align: right;
+}
+
+/* ===== The middle-of-the-screen cards: scorecard, teams, summary ===== */
+
+.cv-ov-panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(var(--ov-u) * 88);
+  max-height: calc(100% - var(--ov-u) * 4);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: calc(var(--ov-u) * 1);
+  background: var(--ov-bg);
+  box-shadow: 0 calc(var(--ov-u) * 0.6) calc(var(--ov-u) * 2.4) rgba(0, 0, 0, 0.45);
+  font-size: calc(var(--ov-u) * 1.05);
+}
+.cv-ov-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--ov-u) * 2);
+  padding: calc(var(--ov-u) * 1) calc(var(--ov-u) * 1.6);
+  background: var(--ov-accent);
+  color: var(--ov-on-accent);
+}
+.cv-ov-panel-head > div:first-child {
+  min-width: 0;
+}
+.cv-ov-kicker {
+  display: block;
+  font-size: calc(var(--ov-u) * 0.8);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.cv-ov-panel-title {
+  display: block;
+  overflow: hidden;
+  font-size: calc(var(--ov-u) * 1.8);
+  font-weight: 900;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-ov-vs {
+  font-weight: 500;
+  opacity: 0.65;
+}
+.cv-ov-panel-aside {
+  flex: none;
+  text-align: right;
+}
+.cv-ov-panel-aside strong {
+  display: block;
+  font-size: calc(var(--ov-u) * 2.4);
+  font-weight: 900;
+  line-height: 1;
+}
+.cv-ov-panel-aside small {
+  font-size: calc(var(--ov-u) * 0.9);
+  font-weight: 700;
+  opacity: 0.75;
+}
+.cv-ov-panel-body {
+  min-height: 0;
+  overflow: hidden;
+  padding: calc(var(--ov-u) * 1) calc(var(--ov-u) * 1.6);
+}
+.cv-ov-panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--ov-u) * 2);
+  padding: calc(var(--ov-u) * 0.7) calc(var(--ov-u) * 1.6);
+  border-top: 1px solid var(--ov-line);
+  background: var(--ov-panel);
+  color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 0.95);
+}
+.cv-ov-panel-foot b {
+  color: var(--ov-text);
+}
+.cv-ov-panel small {
+  color: var(--ov-muted);
+  font-size: 0.85em;
+}
+.cv-ov-panel-head small {
+  color: inherit;
+}
+.cv-ov-foot-others {
+  display: flex;
+  gap: calc(var(--ov-u) * 1.6);
+}
+.cv-ov-foot-state {
+  color: var(--ov-text);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* Scorecard: batting on the left, bowling on the right. */
+.cv-ov-card-cols {
+  display: grid;
+  grid-template-columns: 58fr 42fr;
+  gap: calc(var(--ov-u) * 2);
+  align-items: start;
+}
+/* Selectors doubled up, with !important, to beat the app's global table.css
+   and dark.css (they're loaded in the app, where the Go live preview is). */
+:root .cv-ov-stage table.cv-ov-table {
+  width: 100%;
+  border: 0 !important;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: inherit !important;
+}
+:root .cv-ov-stage table.cv-ov-table th,
+:root .cv-ov-stage table.cv-ov-table td {
+  border: 0 !important;
+  background: transparent !important;
+  vertical-align: middle !important;
+  white-space: nowrap;
+}
+:root .cv-ov-stage table.cv-ov-table th {
+  padding: 0 calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 0.4) !important;
+  color: var(--ov-muted) !important;
+  font-size: calc(var(--ov-u) * 0.8) !important;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: right;
+  text-transform: uppercase;
+}
+:root .cv-ov-stage table.cv-ov-table th:first-child,
+:root .cv-ov-stage table.cv-ov-table th:nth-child(2) {
+  text-align: left;
+}
+:root .cv-ov-stage table.cv-ov-table td {
+  padding: calc(var(--ov-u) * 0.32) calc(var(--ov-u) * 0.4) !important;
+  border-top: 1px solid var(--ov-line) !important;
+  color: var(--ov-text);
+  font-size: inherit !important;
+}
+:root .cv-ov-stage table.cv-ov-table tr.is-in td {
+  background: var(--ov-panel) !important;
+}
+:root .cv-ov-stage table.cv-ov-table tr.is-in td.cv-ov-name {
+  box-shadow: inset calc(var(--ov-u) * 0.25) 0 0 var(--ov-accent);
+}
+:root .cv-ov-stage table.cv-ov-table td.cv-ov-name {
+  max-width: calc(var(--ov-u) * 13);
+  overflow: hidden;
+  color: var(--ov-text);
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+:root .cv-ov-stage table.cv-ov-table td.cv-ov-how {
+  max-width: calc(var(--ov-u) * 15);
+  overflow: hidden;
+  color: var(--ov-muted);
+  font-size: 0.85em !important;
+  text-overflow: ellipsis;
+}
+:root .cv-ov-stage table.cv-ov-table td.cv-ov-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ov-muted);
+}
+:root .cv-ov-stage table.cv-ov-table td.cv-ov-num.is-main {
+  color: var(--ov-text);
+  font-weight: 800;
+}
+.cv-ov-line {
+  margin: calc(var(--ov-u) * 0.5) 0 0;
+  padding: 0 calc(var(--ov-u) * 0.4);
+  overflow: hidden;
+  font-size: calc(var(--ov-u) * 0.9);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.cv-ov-line > span {
+  color: var(--ov-muted);
+  font-weight: 700;
+}
+
+/* Playing XIs: a column a side. */
+.cv-ov-teams-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--ov-u) * 3);
+}
+.cv-ov-teams h3 {
+  margin: 0 0 calc(var(--ov-u) * 0.5);
+  padding-bottom: calc(var(--ov-u) * 0.4);
+  border-bottom: calc(var(--ov-u) * 0.15) solid var(--ov-accent);
+  color: var(--ov-text);
+  font-size: calc(var(--ov-u) * 1.3);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.cv-ov-teams ol {
+  margin: 0;
+  padding: 0 0 0 calc(var(--ov-u) * 2);
+}
+.cv-ov-teams ol.is-two {
+  columns: 2;
+  column-gap: calc(var(--ov-u) * 2.5);
+}
+.cv-ov-teams li {
+  padding: calc(var(--ov-u) * 0.22) 0;
+  break-inside: avoid;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cv-ov-teams li::marker {
+  color: var(--ov-muted);
+  font-size: 0.85em;
+}
+
+/* Summary: an innings a column, its top batters and bowlers side by side. */
+.cv-ov-summary .cv-ov-panel-title {
+  font-size: calc(var(--ov-u) * 1.5);
+  white-space: normal;
+}
+.cv-ov-summary-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--ov-u) * 38), 1fr));
+  gap: calc(var(--ov-u) * 1) calc(var(--ov-u) * 2.5);
+}
+.cv-ov-summary-head {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--ov-u) * 1);
+  margin-bottom: calc(var(--ov-u) * 0.5);
+  padding-bottom: calc(var(--ov-u) * 0.4);
+  border-bottom: calc(var(--ov-u) * 0.15) solid var(--ov-accent);
+  font-size: calc(var(--ov-u) * 1.25);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.cv-ov-summary-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--ov-u) * 1.5);
+}
+.cv-ov-summary-lists ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-ov-summary-lists li {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--ov-u) * 0.4);
+  padding: calc(var(--ov-u) * 0.25) 0;
+}
+.cv-ov-summary-lists li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-ov-summary-lists li b {
+  font-weight: 800;
+}
+.cv-ov-potm {
+  color: var(--ov-text);
+}
+.cv-ov-potm i {
+  color: var(--ov-accent);
+}
+.cv-ov-potm small {
+  margin-left: calc(var(--ov-u) * 0.6);
 }
 
 .cv-overlay-note {

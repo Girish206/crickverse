@@ -1,0 +1,147 @@
+/* Match settings' Go live sheet (GoLiveSheet): the overlay's live preview,
+   its options and the link. The overlay's own look is public/overlay.css. */
+
+.cricket-golive-sheet .cricket-settings-item small {
+  white-space: normal;
+}
+
+.cricket-golive-preview {
+  position: relative;
+  margin: 4px 0 6px;
+}
+.cricket-golive-preview-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--muted-color);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.cricket-golive-private {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(245, 158, 11, 0.1);
+  color: #b45309;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.cricket-golive-private > span {
+  flex: 1;
+  min-width: 0;
+}
+:root[data-bs-theme="dark"] .cricket-golive-private {
+  background: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+}
+
+/* "Recommended", beside the Auto choice's name. */
+.cricket-golive-tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(var(--primary-rgb), 0.12);
+  color: var(--primary);
+  font-size: var(--fs-2xs, 0.68rem);
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.cricket-settings-item.is-chosen {
+  background: rgba(var(--primary-rgb), 0.06);
+}
+.cricket-settings-item[role="radio"] > i:last-child {
+  flex: none;
+  color: var(--muted-color);
+}
+.cricket-settings-item.is-chosen > i:last-child {
+  color: var(--primary);
+}
+
+.cricket-golive-pos {
+  margin-bottom: 8px;
+}
+.cricket-golive-pos button i {
+  margin-right: 4px;
+}
+
+.cricket-golive-accents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cricket-golive-accents button {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  color: #111;
+  cursor: pointer;
+}
+.cricket-golive-accents button.is-on {
+  border-color: var(--theme-text-dark);
+}
+
+.cricket-golive-steps {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted-color);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.cricket-golive-steps li + li {
+  margin-top: 6px;
+}
+.cricket-golive-steps strong,
+.cricket-golive-steps em {
+  color: var(--theme-text-dark);
+}
+
+.cricket-golive-actions {
+  display: flex;
+  gap: 8px;
+}
+.cricket-golive-actions .cricket-sheet-submit {
+  flex: 1;
+}
+.cricket-golive-alt {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--theme-text-dark);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cricket-golive-private .cricket-golive-alt {
+  min-height: 36px;
+  padding: 0 12px;
+  border-color: currentColor;
+  color: inherit;
+}
+.cricket-golive-alt:disabled,
+.cricket-golive-alt.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.cricket-golive-alt:active:not(:disabled) {
+  transform: scale(0.97);
+}

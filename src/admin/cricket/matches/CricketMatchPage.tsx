@@ -39,7 +39,7 @@ import { FanZone } from "./FanZone";
 import { useBadgeUnlockToasts } from "../players/BadgeNews";
 import { HeadToHead } from "./HeadToHead";
 import { ListenSettings } from "./ListenSettings";
-import { copyOverlayLink } from "../../../public/overlayLink";
+import { GoLiveSheet } from "./GoLiveSheet";
 import { setBurstSoundsOn, useBurstSoundsOn } from "./burstSounds";
 import { setPinnedMatch, usePinnedMatch } from "./pinnedMatch";
 import { pinScore } from "./scoreWindow";
@@ -69,10 +69,6 @@ import { ResultSheet, type ResultSheetStart } from "./result/ResultSheet";
 import { KnockoutPrompt } from "./result/ResultNote";
 import { hasBalls, needsKnockoutWinner } from "./result/resultText";
 import "../../dms/css/adminDisplays.css";
-
-// The settings sheet's "Live-stream overlay" row (a scorebug link for OBS),
-// hidden for now. The overlay page itself still works.
-const SHOW_OVERLAY_LINK = false;
 import "../../admin.css";
 import "../cricket.css";
 import { Loader } from "../../components/Loader";
@@ -115,6 +111,8 @@ export function CricketMatchPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The share sheet, opened from the settings sheet's Share row.
   const [sharing, setSharing] = useState(false);
+  // The Go live sheet: the overlay for streaming the match, and its link.
+  const [goingLive, setGoingLive] = useState(false);
   const soundsOn = useBurstSoundsOn();
   const pinnedMatch = usePinnedMatch();
   const pinnedHere = pinnedMatch === id;
@@ -300,6 +298,18 @@ export function CricketMatchPage() {
           </span>
           <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
         </button>
+        {/* Streaming it: the score, scorecard, teams and summary over the
+            camera, for those who run the match. */}
+        {canManage && (
+          <button type="button" className="cricket-settings-item" onClick={settingsThen(() => setGoingLive(true))}>
+            <i className="fa-solid fa-tower-broadcast" aria-hidden="true"></i>
+            <span>
+              Go live
+              <small>Stream with the score, scorecard and more over your camera</small>
+            </span>
+            <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
+          </button>
+        )}
         {/* The scorecard as a file, once there's a ball to put on it. */}
         {hasBalls(match) && (
           <>
@@ -378,26 +388,6 @@ export function CricketMatchPage() {
           </button>
         )}
         <ListenSettings />
-        {/* Hidden for now: flip SHOW_OVERLAY_LINK to bring it back. */}
-        {SHOW_OVERLAY_LINK && canManage && (
-          <button
-            type="button"
-            className="cricket-settings-item"
-            disabled={!match.isPublic && !tournament?.isPublic}
-            onClick={settingsThen(() => void copyOverlayLink(match.id))}
-          >
-            <i className="fa-solid fa-tv" aria-hidden="true"></i>
-            <span>
-              Live-stream overlay
-              <small>
-                {match.isPublic || tournament?.isPublic
-                  ? "Copy a scorebug link for OBS / Streamlabs (browser source)"
-                  : "Make the match public first: the overlay is a public page"}
-              </small>
-            </span>
-            <i className="fa-solid fa-copy" aria-hidden="true"></i>
-          </button>
-        )}
         {canManage && match.status === "live" && (
           <button
             type="button"
@@ -872,6 +862,17 @@ export function CricketMatchPage() {
                   : "Only signed-in people who follow can open it."
             }
             onClose={() => setSharing(false)}
+          />
+        )}
+
+        {goingLive && (
+          <GoLiveSheet
+            match={match}
+            nameOf={nameOf}
+            tournament={tournament}
+            onMakePublic={organiser && editable ? () => void setPublic(true) : undefined}
+            makingPublic={updateMatch.isPending}
+            onClose={() => setGoingLive(false)}
           />
         )}
 
