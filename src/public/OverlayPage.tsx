@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePublicMatch } from "../api/hooks/cricket/useCricketPublic";
+import { usePublicMatch, usePublicPlayerCards } from "../api/hooks/cricket/useCricketPublic";
 import { OverlayScreen } from "./OverlayScreen";
 import { readOverlayOptions } from "./overlayOptions";
 import { useNameOf } from "./publicNames";
@@ -21,6 +21,8 @@ export function OverlayPage() {
   const [params] = useSearchParams();
   const options = useMemo(() => readOverlayOptions(params), [params]);
   const { data, error } = usePublicMatch(id);
+  // Each player's career and tournament figures, for the player cards.
+  const { data: figures } = usePublicPlayerCards(id, options.cards && Boolean(data));
   const queryClient = useQueryClient();
   const players = data?.players;
   const nameOf = useNameOf(players ?? NO_PLAYERS);
@@ -39,5 +41,15 @@ export function OverlayPage() {
   if (!data) {
     return error ? <div className="cv-overlay-note">Overlay unavailable: is the match public?</div> : null;
   }
-  return <OverlayScreen match={data.match} nameOf={nameOf} tournamentName={data.tournament?.name ?? null} options={options} />;
+  return (
+    <OverlayScreen
+      match={data.match}
+      nameOf={nameOf}
+      tournamentName={data.tournament?.name ?? null}
+      tournamentLogo={data.tournament?.logoUrl ?? null}
+      options={options}
+      players={data.players}
+      figures={figures}
+    />
+  );
 }

@@ -70,6 +70,27 @@
   margin-right: 4px;
 }
 
+/* The replay length: a word on what it means, then the lengths. */
+.cricket-golive-note {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0 8px;
+  color: var(--muted-color);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+.cricket-golive-note > i {
+  flex: none;
+  margin-top: 2px;
+  color: var(--primary);
+}
+.cricket-golive-note strong {
+  color: var(--theme-text-dark);
+}
+.cricket-golive-replay {
+  margin-bottom: 8px;
+}
+
 .cricket-golive-accents {
   display: flex;
   flex-wrap: wrap;
@@ -144,4 +165,103 @@
 }
 .cricket-golive-alt:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+/* Under the preview: play a replay, the transition and each of the bar's
+   graphics in it. */
+.cricket-golive-samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.cricket-golive-samples > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 2px;
+  color: var(--muted-color);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.cricket-golive-samples button {
+  padding: 4px 12px;
+  border: 1px solid var(--adm-line-strong);
+  border-radius: 999px;
+  background: var(--adm-surface, #fff);
+  color: var(--theme-text-dark);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+.cricket-golive-samples button[aria-pressed="true"] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.cricket-golive-samples button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The score bar's looks, each drawn small on this match: the foot of a
+   stream frame, so each shows how much of the picture it covers. */
+.cricket-golive-styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.cricket-golive-style {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 6px 10px;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--theme-text-dark);
+  text-align: left;
+  cursor: pointer;
+}
+.cricket-golive-style.is-chosen {
+  border-color: var(--primary);
+  background: rgba(var(--primary-rgb), 0.06);
+}
+.cricket-golive-style-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 1;
+  margin-bottom: 4px;
+  overflow: hidden;
+  border-radius: calc(var(--radius-md) - 4px);
+}
+.cricket-golive-style-thumb .cv-ov-stage.is-preview {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0;
+}
+.cricket-golive-style-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.cricket-golive-style-name i {
+  color: var(--muted-color);
+}
+.cricket-golive-style.is-chosen .cricket-golive-style-name i {
+  color: var(--primary);
+}
+.cricket-golive-style small {
+  padding: 0 4px;
+  color: var(--muted-color);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
 }

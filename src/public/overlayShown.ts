@@ -10,6 +10,14 @@ export type OverlayShown =
   | { kind: "card"; index: number }
   | { kind: "summary" };
 
+// A screen as a string, for telling when it changes ("bar", "card-1"), and
+// back.
+export const overlayShownKey = (shown: OverlayShown) => (shown.kind === "card" ? `card-${shown.index}` : shown.kind);
+export function overlayShownOfKey(key: string): OverlayShown {
+  if (key.startsWith("card-")) return { kind: "card", index: Number(key.slice(5)) };
+  return { kind: key as Exclude<OverlayShown["kind"], "card"> };
+}
+
 const hasPlayers = (match: CricketMatch) => match.teams.every((team) => team.playerIds.length > 0);
 
 // The innings to show on the scorecard: the one on, or at a break the one

@@ -13,7 +13,35 @@ import type { ApiEnvelope, CricketMatch, CricketPlayer, CricketTournament } from
 // These endpoints need no sign-in, and answer 404 for anything not public
 // (the same as a missing one), so a 404 never sends anyone to sign in.
 
-export type PublicPlayer = Pick<CricketPlayer, "id" | "name" | "role" | "photoUrl">;
+export type PublicPlayer = Pick<CricketPlayer, "id" | "name" | "role" | "photoUrl" | "battingStyle" | "bowlingStyle">;
+
+// A player's totals for the live-stream overlay's player card (the API's
+// cricket-player-cards.ts): counted as their profile counts them.
+export interface PlayerCardLine {
+  matches: number;
+  innings: number;
+  runs: number;
+  balls: number;
+  notOuts: number;
+  highest: number;
+  highestNotOut: boolean;
+  fifties: number;
+  hundreds: number;
+  bowlingInnings: number;
+  legalBalls: number;
+  conceded: number;
+  wickets: number;
+  bestWickets: number;
+  bestRuns: number;
+}
+
+// Their career before this match, and this tournament's part of it (null
+// for a match outside a tournament).
+export interface PlayerCardFigures {
+  id: number;
+  career: PlayerCardLine;
+  tournament: PlayerCardLine | null;
+}
 
 export interface PublicTournamentCard {
   id: number;
@@ -90,6 +118,24 @@ export function usePublicMatch(id: number) {
   }, [id, live, queryClient]);
 
   return query;
+}
+
+// The figures for a public match's player cards, by player id: asked once
+// (they're from other matches, so they don't move while this one is on).
+export function usePublicPlayerCards(id: number, enabled = true) {
+  return useQuery({
+    queryKey: ["cricket-public", "player-cards", id],
+    enabled: enabled && Number.isFinite(id) && id > 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: 2,
+    queryFn: async () => {
+      const { data } = await apiClient.get<ApiEnvelope<{ players: PlayerCardFigures[] }>>(
+        `/admin/cricket/public/matches/${id}/player-cards`,
+      );
+      return new Map(data.data.players.map((player) => [player.id, player]));
+    },
+  });
 }
 
 export function usePublicTournament(id: number) {

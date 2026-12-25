@@ -9,15 +9,23 @@ html.cv-overlay-root #root {
   overflow: hidden;
 }
 
+/* The app's colours (brand.css): graphite, its red (or the highlight picked
+   in Go live, set on the stage by accentStyle), gold for a six, crimson for
+   a wicket. */
 .cv-ov-stage {
   --ov-u: 1vw;
-  --ov-bg: rgba(15, 16, 18, 0.92);
-  --ov-panel: rgba(255, 255, 255, 0.08);
+  --ov-graphite: #17181c;
+  --ov-bg: rgba(23, 24, 28, 0.94);
+  --ov-panel: rgba(255, 255, 255, 0.07);
   --ov-line: rgba(255, 255, 255, 0.1);
   --ov-text: #fff;
   --ov-muted: rgba(255, 255, 255, 0.7);
-  --ov-accent: #f5b301;
-  --ov-on-accent: #111;
+  --ov-accent: #c62828;
+  --ov-on-accent: #fff;
+  --ov-accent-text: #f26d6d;
+  --ov-accent-deep: #9e1b1b;
+  --ov-gold: #d9a531;
+  --ov-wicket: #d7261e;
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -81,23 +89,25 @@ html.cv-overlay-root #root {
 }
 
 /* Tabs over the bar (under it at the top): tournament · stage · ground on
-   the left, the partnership on the right. */
+   the left, the partnership on the right; in from its round ends, and clear
+   of the score pill in the middle. */
 .cv-overlay-tabs {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: calc(var(--ov-u) * 2);
+  padding: 0 calc(var(--ov-u) * 2.2);
 }
 .cv-overlay.is-top .cv-overlay-tabs {
   align-items: flex-start;
 }
 .cv-overlay-title {
   min-width: 0;
-  max-width: 70%;
+  max-width: calc(50% - var(--ov-u) * 15);
   overflow: hidden;
   padding: calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 1);
   border-radius: calc(var(--ov-u) * 0.5) calc(var(--ov-u) * 0.5) 0 0;
-  background: var(--ov-accent);
+  background: linear-gradient(90deg, var(--ov-accent), var(--ov-accent-deep));
   color: var(--ov-on-accent);
   font-size: calc(var(--ov-u) * 0.85);
   font-weight: 800;
@@ -125,90 +135,175 @@ html.cv-overlay-root #root {
   border-radius: 0 0 calc(var(--ov-u) * 0.5) calc(var(--ov-u) * 0.5);
 }
 
+/* The bar: a long pill, graphite, with the batting side at the left end,
+   the score pill standing proud in the middle, the bowling side at the
+   right end. */
 .cv-overlay-bar {
-  display: flex;
+  --bar-r: calc(var(--ov-u) * 2.2);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: stretch;
-  gap: calc(var(--ov-u) * 0.6);
-  padding: calc(var(--ov-u) * 0.5);
-  border-radius: calc(var(--ov-u) * 0.8);
-  background: var(--ov-bg);
-  box-shadow: 0 calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 1.6) rgba(0, 0, 0, 0.35);
-}
-/* Square where a tab meets it. */
-.cv-overlay.has-title:not(.is-top) .cv-overlay-bar {
-  border-top-left-radius: 0;
-}
-.cv-overlay.has-aside:not(.is-top) .cv-overlay-bar {
-  border-top-right-radius: 0;
-}
-.cv-overlay.is-top.has-title .cv-overlay-bar {
-  border-bottom-left-radius: 0;
-}
-.cv-overlay.is-top.has-aside .cv-overlay-bar {
-  border-bottom-right-radius: 0;
-}
-.cv-overlay-bar > * {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--ov-u) * 0.5);
-  padding: calc(var(--ov-u) * 0.45) calc(var(--ov-u) * 0.8);
-  border-radius: calc(var(--ov-u) * 0.5);
-  background: var(--ov-panel);
-  white-space: nowrap;
+  gap: calc(var(--ov-u) * 0.9);
+  min-height: calc(var(--ov-u) * 3.6);
+  padding: calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 0.6);
+  border-radius: var(--bar-r);
+  background: linear-gradient(180deg, rgba(44, 45, 52, 0.96), rgba(23, 24, 28, 0.96));
+  box-shadow:
+    0 calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 1.6) rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .cv-overlay-bar.is-simple {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding: calc(var(--ov-u) * 1) calc(var(--ov-u) * 1.4);
-}
-.cv-overlay-bar.is-simple > * {
-  background: none;
+  padding: calc(var(--ov-u) * 1) calc(var(--ov-u) * 1.8);
 }
 .cv-overlay-bar.is-simple strong span {
   color: var(--ov-muted);
   font-weight: 500;
 }
 
-.cv-overlay-score {
-  background: var(--ov-accent) !important;
-  color: var(--ov-on-accent);
+/* Each side: its badge at the bar's end, then its players. */
+.cv-overlay-side {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 0.9);
+  min-width: 0;
 }
-.cv-overlay-team {
-  font-size: 0.9em;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+.cv-overlay-side.is-right {
+  justify-content: flex-end;
 }
-.cv-overlay-score strong {
-  font-size: calc(var(--ov-u) * 1.9);
+.cv-overlay-badge {
+  flex: none;
+  width: calc(var(--ov-u) * 2.8);
+  height: calc(var(--ov-u) * 2.8);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 calc(var(--ov-u) * 0.14) rgba(255, 255, 255, 0.22);
+  object-fit: cover;
+}
+.cv-overlay-badge.is-initials {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: calc(var(--ov-u) * 1);
   font-weight: 900;
 }
-.cv-overlay .cv-overlay-score small {
-  color: inherit;
-  opacity: 0.75;
+.cv-overlay-teamname {
+  min-width: 0;
+  overflow: hidden;
+  font-size: calc(var(--ov-u) * 1.2);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
-.cv-overlay-vs {
-  opacity: 0.7;
-  font-size: calc(var(--ov-u) * 1);
+.cv-overlay-teamname b {
+  margin-left: calc(var(--ov-u) * 0.3);
+  font-weight: 900;
 }
 
-.cv-overlay-batters {
+/* The batters, one below the other, the striker on top with the arrow; runs
+   and balls in columns, so they line up. Only a name gives way when the bar
+   runs short. */
+.cv-overlay-batters,
+.cv-overlay-bowling {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--ov-u) * 0.18);
   min-width: 0;
-  gap: calc(var(--ov-u) * 1.1) !important;
 }
-/* Batters and bowler left out: the space they'd fill, kept open. */
-.cv-overlay-bar > .cv-overlay-spacer {
-  flex: 1 1 auto;
-  padding: 0;
-  background: none;
-}
-/* Each batter: only the name gives way when the bar runs short. */
-.cv-overlay-batters > span {
-  display: inline-flex;
+.cv-overlay-batter {
+  display: grid;
+  grid-template-columns: calc(var(--ov-u) * 0.55) minmax(0, 1fr) calc(var(--ov-u) * 2.8) calc(var(--ov-u) * 2.3);
   align-items: baseline;
-  gap: calc(var(--ov-u) * 0.4);
-  min-width: 0;
+  column-gap: calc(var(--ov-u) * 0.45);
   color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 1.15);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+.cv-overlay-batter::before {
+  content: "";
+  align-self: center;
+  height: calc(var(--ov-u) * 0.7);
+}
+.cv-overlay-batter.is-striker {
+  color: var(--ov-text);
+  font-weight: 800;
+}
+.cv-overlay-batter.is-striker::before {
+  background: var(--ov-accent-text);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.cv-overlay-batter > b {
+  color: var(--ov-text);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.cv-overlay .cv-overlay-batter > small {
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+}
+/* The bowler's name and figures over this over's balls. */
+.cv-overlay-bowling {
+  gap: calc(var(--ov-u) * 0.3);
+}
+.cv-overlay-bowler {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto calc(var(--ov-u) * 2.3);
+  align-items: baseline;
+  column-gap: calc(var(--ov-u) * 0.5);
+  font-size: calc(var(--ov-u) * 1.15);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+.cv-overlay-bowler > b {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.cv-overlay .cv-overlay-bowler > small {
+  font-size: 0.8em;
+  text-align: right;
+}
+/* A new batter or bowler slides in; a batter's runs tick over. */
+.cv-overlay-batter,
+.cv-overlay-bowler {
+  animation: cv-ov-slide 0.45s ease-out both;
+}
+@keyframes cv-ov-slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--ov-u) * -1.5));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cv-overlay-tick {
+  display: inline-block;
+  animation: cv-ov-tick 0.45s ease-out both;
+}
+@keyframes cv-ov-tick {
+  from {
+    opacity: 0;
+    transform: translateY(-45%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .cv-overlay-name {
   min-width: 0;
@@ -216,45 +311,201 @@ html.cv-overlay-root #root {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cv-overlay-batters > span > b,
-.cv-overlay-batters > span > small {
-  flex: none;
-}
-.cv-overlay-batters .is-striker {
-  color: var(--ov-text);
-  font-weight: 700;
-}
-.cv-overlay-batters b,
-.cv-overlay-bowler b {
-  color: var(--ov-text);
-  font-weight: 800;
-}
 .cv-overlay small {
   color: var(--ov-muted);
   font-size: 0.85em;
 }
 
 .cv-overlay-over {
-  gap: calc(var(--ov-u) * 0.3) !important;
+  display: flex;
+  gap: calc(var(--ov-u) * 0.3);
 }
-.cv-overlay-over .cricket-ball-chip {
+.cv-overlay-over .cv-ov-ball {
+  min-width: calc(var(--ov-u) * 1.55);
+  height: calc(var(--ov-u) * 1.55);
+  font-size: calc(var(--ov-u) * 0.72);
+}
+/* A ball's chip, in the app's dark-theme ball colours (dark.css): it pops in
+   as the ball's added. */
+.cv-ov-ball {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: calc(var(--ov-u) * 1.9);
   height: calc(var(--ov-u) * 1.9);
-  padding: 0 calc(var(--ov-u) * 0.3);
+  padding: 0 calc(var(--ov-u) * 0.35);
+  border-radius: calc(var(--ov-u) * 1);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  color: #fff;
   font-size: calc(var(--ov-u) * 0.85);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  animation: cv-ov-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation-delay: calc(var(--i, 0) * 0.08s);
+}
+.cv-ov-ball.is-4 {
+  background: #38bdf8;
+  box-shadow: none;
+  color: var(--ov-graphite);
+}
+.cv-ov-ball.is-6 {
+  background: #fbbf24;
+  box-shadow: none;
+  color: var(--ov-graphite);
+}
+.cv-ov-ball.is-W {
+  background: var(--ov-wicket);
+  box-shadow: none;
+  color: #fff;
+}
+.cv-ov-ball.is-extra {
+  background: rgba(203, 213, 225, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(203, 213, 225, 0.55);
+  color: #dcdad4;
+}
+@keyframes cv-ov-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A dot ball is a dot; a ball still to come, an empty ring. */
+.cv-ov-ball.is-dot::after {
+  content: "";
+  width: 32%;
+  height: 32%;
+  border-radius: 50%;
+  background: #fff;
+}
+.cv-ov-ball.is-empty {
+  background: none;
+  box-shadow: inset 0 0 0 calc(var(--ov-u) * 0.12) rgba(255, 255, 255, 0.3);
+  animation: none;
 }
 
-.cv-overlay-status b {
-  color: var(--ov-accent);
+/* The score pill in the middle, standing proud of the bar: the bowling
+   side's code, the batting side's code and score on the highlight, PP in
+   the powerplay, the overs; under it the run rate or the chase, FREE HIT,
+   or the result. */
+.cv-overlay-mid {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--ov-u) * 0.35);
+  min-width: calc(var(--ov-u) * 24);
+  margin: calc(var(--ov-u) * -1.1) 0;
+  padding: calc(var(--ov-u) * 0.6) calc(var(--ov-u) * 1.8) calc(var(--ov-u) * 0.55);
+  border-radius: calc(var(--ov-u) * 1.8);
+  background: linear-gradient(180deg, #2e3037, var(--ov-graphite));
+  box-shadow:
+    0 0 0 calc(var(--ov-u) * 0.14) rgba(255, 255, 255, 0.16),
+    0 calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 1.2) rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
 }
-.cv-overlay-freehit {
-  color: var(--ov-accent);
+.cv-overlay-mid-top {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 0.8);
+}
+.cv-overlay-vs {
+  color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 1.2);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.cv-overlay-score {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--ov-u) * 0.6);
+  padding: calc(var(--ov-u) * 0.15) calc(var(--ov-u) * 1);
+  border-radius: calc(var(--ov-u) * 0.6);
+  background: linear-gradient(135deg, var(--ov-accent), var(--ov-accent-deep));
+  color: var(--ov-on-accent);
+}
+.cv-overlay-team {
+  font-size: calc(var(--ov-u) * 1.25);
   font-weight: 900;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
 }
-.cv-overlay-result {
-  flex: 1;
-  font-weight: 700;
+.cv-overlay-score strong {
+  font-size: calc(var(--ov-u) * 2.5);
+  font-weight: 900;
+  line-height: 1.05;
+}
+/* The score bumps as it changes (keyed by it). */
+.cv-overlay-runs {
+  display: inline-block;
+  animation: cv-ov-bump 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes cv-ov-bump {
+  from {
+    transform: scale(1.45);
+    text-shadow: 0 0 calc(var(--ov-u) * 1) rgba(255, 255, 255, 0.9);
+  }
+  to {
+    transform: none;
+    text-shadow: none;
+  }
+}
+.cv-overlay-pp {
+  padding: calc(var(--ov-u) * 0.08) calc(var(--ov-u) * 0.4);
+  border-radius: calc(var(--ov-u) * 0.3);
+  background: var(--ov-gold);
+  color: var(--ov-graphite);
+  font-size: calc(var(--ov-u) * 0.9);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.cv-overlay-overs {
+  font-size: calc(var(--ov-u) * 1.7);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.cv-overlay-mid-line {
+  color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 1.05);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cv-overlay-mid-line b {
+  color: var(--ov-accent-text);
+  font-size: 1.15em;
+  font-weight: 900;
+}
+.cv-overlay-mid-line.is-result {
+  color: var(--ov-text);
+  font-size: calc(var(--ov-u) * 1.1);
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+/* FREE HIT: lit up in the highlight, pulsing until it's bowled. */
+.cv-overlay-mid-line.is-freehit {
+  padding: calc(var(--ov-u) * 0.05) calc(var(--ov-u) * 0.6);
+  border-radius: calc(var(--ov-u) * 0.3);
+  background: var(--ov-accent);
+  color: var(--ov-on-accent);
+  font-weight: 900;
+  animation: cv-ov-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes cv-ov-pulse {
+  from {
+    box-shadow: 0 0 0 0 var(--ov-accent);
+    transform: scale(1);
+  }
+  to {
+    box-shadow: 0 0 calc(var(--ov-u) * 1) calc(var(--ov-u) * 0.15) var(--ov-accent);
+    transform: scale(1.06);
+  }
 }
 
 .cv-overlay-odds {
@@ -275,12 +526,347 @@ html.cv-overlay-root #root {
   transition: width 0.6s ease;
 }
 .cv-overlay-odds span:first-child {
-  background: var(--ov-accent);
+  background: linear-gradient(90deg, var(--ov-accent-deep), var(--ov-accent));
   color: var(--ov-on-accent);
 }
 .cv-overlay-odds span:last-child {
   background: var(--ov-bg);
   text-align: right;
+}
+
+/* ===== The tournament's badge (TournamentBug) =====
+   Top left, while the bar is up (bottom left while it runs along the top):
+   the logo on white, ringed in the highlight, and the name. Slides in. */
+.cv-ov-bug {
+  position: absolute;
+  top: calc(var(--ov-u) * 2);
+  left: calc(var(--ov-u) * 2.5);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 0.65);
+  max-width: calc(var(--ov-u) * 32);
+  padding: calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 1.3) calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 0.3);
+  border-radius: calc(var(--ov-u) * 3);
+  background: var(--ov-bg);
+  box-shadow:
+    inset calc(var(--ov-u) * -0.3) 0 0 var(--ov-accent),
+    0 calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 1.6) rgba(0, 0, 0, 0.35);
+  animation: cv-ov-bug-in 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-ov-bug.is-bottom {
+  top: auto;
+  bottom: calc(var(--ov-u) * 3);
+}
+.cv-ov-bug-logo {
+  box-sizing: border-box;
+  flex: none;
+  width: calc(var(--ov-u) * 2.7);
+  height: calc(var(--ov-u) * 2.7);
+  padding: calc(var(--ov-u) * 0.2);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 calc(var(--ov-u) * 0.15) var(--ov-accent);
+  object-fit: contain;
+}
+.cv-ov-bug-logo.is-initials {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: linear-gradient(135deg, var(--ov-accent), var(--ov-accent-deep));
+  color: var(--ov-on-accent);
+  font-size: calc(var(--ov-u) * 0.95);
+  font-weight: 900;
+}
+.cv-ov-bug-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: calc(var(--ov-u) * 1);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@keyframes cv-ov-bug-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--ov-u) * -3));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ===== RunMitra's mark (RunMitraBrand) =====
+   Top right on every screen (bottom right while the bar runs along the top):
+   the logo mark and the name as the app writes it, "Mitra" in gold. Under
+   the screens, so a panel or card covers it. */
+.cv-ov-brand {
+  position: absolute;
+  top: calc(var(--ov-u) * 2);
+  right: calc(var(--ov-u) * 2.5);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 0.4);
+  padding: calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 1.2) calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 0.6);
+  border-radius: calc(var(--ov-u) * 3);
+  background: rgba(23, 24, 28, 0.72);
+  box-shadow: 0 calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 1.2) rgba(0, 0, 0, 0.3);
+  animation: cv-ov-brand-in 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-ov-brand.is-bottom {
+  top: auto;
+  bottom: calc(var(--ov-u) * 3);
+}
+.cv-ov-brand img {
+  display: block;
+  width: auto;
+  height: calc(var(--ov-u) * 2.5);
+}
+.cv-ov-brand-name {
+  font-size: calc(var(--ov-u) * 1.15);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.cv-ov-brand-name b {
+  color: var(--ov-gold);
+  font-weight: 800;
+}
+@keyframes cv-ov-brand-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--ov-u) * 3));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ===== REPLAY (ReplayTag) =====
+   Under RunMitra's mark while a replay runs: a play sign blinking beside the
+   word, on the highlight. */
+.cv-ov-replay {
+  position: absolute;
+  top: calc(var(--ov-u) * 5.9);
+  right: calc(var(--ov-u) * 2.5);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 0.6);
+  padding: calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 1.2) calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 0.9);
+  border-radius: calc(var(--ov-u) * 0.4);
+  background: linear-gradient(135deg, var(--ov-accent), var(--ov-accent-deep));
+  box-shadow:
+    inset 0 calc(var(--ov-u) * -0.2) 0 var(--ov-gold),
+    0 calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 1.4) rgba(0, 0, 0, 0.35);
+  color: var(--ov-on-accent);
+  font-size: calc(var(--ov-u) * 1.2);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+  animation: cv-ov-brand-in 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-ov-replay.is-bottom {
+  top: auto;
+  bottom: calc(var(--ov-u) * 6.9);
+}
+.cv-ov-replay-play {
+  width: 0;
+  height: 0;
+  border-top: calc(var(--ov-u) * 0.5) solid transparent;
+  border-bottom: calc(var(--ov-u) * 0.5) solid transparent;
+  border-left: calc(var(--ov-u) * 0.8) solid currentColor;
+  animation: cv-ov-replay-blink 0.6s ease-in-out infinite alternate;
+}
+@keyframes cv-ov-replay-blink {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+
+/* ===== The logo transition (Sting) =====
+   Over everything: a band of the highlight sweeps across, the graphite one
+   (gold-edged) right behind it, and the tournament's logo and name come up
+   in the middle; the screen behind changes while it's covered, then the
+   graphite band leaves, the highlight after it. Its phases (in, hold, out)
+   are the component's, their times on the element (--sting-*). */
+.cv-ov-sting {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cv-ov-sting-band {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: -20%;
+  width: 140%;
+  transform: skewX(-14deg);
+}
+.cv-ov-sting-band.is-accent {
+  background: linear-gradient(90deg, var(--ov-accent-deep), var(--ov-accent) 70%);
+}
+.cv-ov-sting-band.is-dark {
+  background:
+    radial-gradient(ellipse 45% 55% at 50% 50%, rgba(255, 255, 255, 0.09), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--ov-u) * 4), rgba(255, 255, 255, 0.025) calc(var(--ov-u) * 4) calc(var(--ov-u) * 8)),
+    var(--ov-graphite);
+  box-shadow: calc(var(--ov-u) * 0.6) 0 0 var(--ov-gold);
+}
+.cv-ov-sting.is-in .cv-ov-sting-band {
+  animation: cv-ov-sting-in var(--sting-in-each) cubic-bezier(0.75, 0, 0.25, 1) backwards;
+}
+.cv-ov-sting.is-in .cv-ov-sting-band.is-dark {
+  animation-delay: var(--sting-in-gap);
+}
+.cv-ov-sting.is-out .cv-ov-sting-band {
+  animation: cv-ov-sting-out var(--sting-out-each) cubic-bezier(0.75, 0, 0.25, 1) forwards;
+}
+.cv-ov-sting.is-out .cv-ov-sting-band.is-accent {
+  animation-delay: var(--sting-out-gap);
+}
+@keyframes cv-ov-sting-in {
+  from {
+    transform: translateX(-100%) skewX(-14deg);
+  }
+  to {
+    transform: skewX(-14deg);
+  }
+}
+@keyframes cv-ov-sting-out {
+  from {
+    transform: skewX(-14deg);
+  }
+  to {
+    transform: translateX(100%) skewX(-14deg);
+  }
+}
+
+.cv-ov-sting-mark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--ov-u) * 1.2);
+  padding: 0 calc(var(--ov-u) * 10);
+  text-align: center;
+}
+.cv-ov-sting.is-in .cv-ov-sting-mark {
+  animation: cv-ov-sting-mark-in var(--sting-in) ease-out backwards;
+}
+.cv-ov-sting.is-out .cv-ov-sting-mark {
+  animation: cv-ov-sting-mark-out var(--sting-out) ease-in forwards;
+}
+@keyframes cv-ov-sting-mark-in {
+  0%,
+  55% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cv-ov-sting-mark-out {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+.cv-ov-sting-logo {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: calc(var(--ov-u) * 10);
+  height: calc(var(--ov-u) * 10);
+  overflow: hidden;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 calc(var(--ov-u) * 0.4) var(--ov-accent),
+    0 0 0 calc(var(--ov-u) * 0.65) var(--ov-gold),
+    0 calc(var(--ov-u) * 0.8) calc(var(--ov-u) * 3) rgba(0, 0, 0, 0.5);
+}
+.cv-ov-sting-logo img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+}
+.cv-ov-sting-logo.is-initials {
+  background: linear-gradient(135deg, var(--ov-accent), var(--ov-accent-deep));
+  color: var(--ov-on-accent);
+  font-size: calc(var(--ov-u) * 3.4);
+  font-weight: 900;
+}
+.cv-ov-sting-logo.is-brand {
+  background: var(--ov-graphite);
+}
+/* A light passing over it while it holds. */
+.cv-ov-sting-logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: cv-ov-sting-shine 0.9s ease-in-out calc(var(--sting-in) * 0.8) both;
+}
+@keyframes cv-ov-sting-shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+.cv-ov-sting-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: calc(var(--ov-u) * 2.6);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  text-shadow: 0 calc(var(--ov-u) * 0.2) calc(var(--ov-u) * 0.8) rgba(0, 0, 0, 0.5);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cv-ov-sting-label {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 1);
+  color: var(--ov-gold);
+  font-size: calc(var(--ov-u) * 1.5);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+}
+.cv-ov-sting-label::before,
+.cv-ov-sting-label::after {
+  content: "";
+  width: calc(var(--ov-u) * 5);
+  height: calc(var(--ov-u) * 0.15);
+  background: linear-gradient(90deg, transparent, var(--ov-gold));
+}
+.cv-ov-sting-label::after {
+  background: linear-gradient(90deg, var(--ov-gold), transparent);
 }
 
 /* ===== The middle-of-the-screen cards: scorecard, teams, summary ===== */
@@ -306,7 +892,7 @@ html.cv-overlay-root #root {
   justify-content: space-between;
   gap: calc(var(--ov-u) * 2);
   padding: calc(var(--ov-u) * 1) calc(var(--ov-u) * 1.6);
-  background: var(--ov-accent);
+  background: linear-gradient(120deg, var(--ov-accent), var(--ov-accent-deep));
   color: var(--ov-on-accent);
 }
 .cv-ov-panel-head > div:first-child {
@@ -557,7 +1143,7 @@ html.cv-overlay-root #root {
   color: var(--ov-text);
 }
 .cv-ov-potm i {
-  color: var(--ov-accent);
+  color: var(--ov-gold);
 }
 .cv-ov-potm small {
   margin-left: calc(var(--ov-u) * 0.6);
@@ -572,4 +1158,1543 @@ html.cv-overlay-root #root {
   background: rgba(0, 0, 0, 0.7);
   color: #fff;
   font: 600 1.2vw system-ui, sans-serif;
+}
+
+/* ===== The score bar's graphics (BarMoment) =====
+   FOUR or SIX opens out from the middle across the whole bar, a flash of
+   light as it does. WICKET and the over's summary open out of the score
+   pill to either side, a light edge leading each half, the score pill left
+   in sight between them; each stands a little proud of the bar. The word
+   slams down, the details follow, a shine passes over; then each closes
+   back the way it came. */
+.cv-overlay .cv-ov-moment {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 1.4);
+  padding: 0 calc(var(--ov-u) * 1.4);
+  overflow: hidden;
+  background: var(--ov-graphite);
+  box-shadow: 0 calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 1.6) rgba(0, 0, 0, 0.45);
+  color: #fff;
+  white-space: nowrap;
+}
+/* The halves: out to the bar's ends, and in under the score pill. */
+.cv-overlay-side.is-left > .cv-ov-moment {
+  inset: calc(var(--ov-u) * -0.85) calc(var(--ov-u) * -2.4) calc(var(--ov-u) * -0.45) calc(var(--ov-u) * -0.65);
+  padding-right: calc(var(--ov-u) * 3);
+  border-radius: var(--bar-r) 0 0 var(--bar-r);
+  animation: cv-ov-open-left 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-overlay-side.is-right > .cv-ov-moment {
+  inset: calc(var(--ov-u) * -0.85) calc(var(--ov-u) * -0.65) calc(var(--ov-u) * -0.45) calc(var(--ov-u) * -2.4);
+  padding-left: calc(var(--ov-u) * 3);
+  border-radius: 0 var(--bar-r) var(--bar-r) 0;
+  animation: cv-ov-open-right 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) 0.1s both;
+}
+.cv-overlay.is-top .cv-overlay-side > .cv-ov-moment {
+  top: calc(var(--ov-u) * -0.45);
+  bottom: calc(var(--ov-u) * -0.85);
+}
+/* A four or a six: the whole bar, over the score pill too. */
+.cv-overlay-bar > .cv-ov-moment.is-wide {
+  inset: calc(var(--ov-u) * -0.9) calc(var(--ov-u) * -0.45);
+  z-index: 6;
+  justify-content: center;
+  border-radius: calc(var(--bar-r) + var(--ov-u) * 0.45);
+  animation: cv-ov-open-mid 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-overlay-side.is-left > .cv-ov-moment.is-leaving {
+  animation: cv-ov-close-left 0.4s cubic-bezier(0.6, 0, 0.8, 0.4) both;
+}
+.cv-overlay-side.is-right > .cv-ov-moment.is-leaving {
+  animation: cv-ov-close-right 0.4s cubic-bezier(0.6, 0, 0.8, 0.4) both;
+}
+.cv-overlay-bar > .cv-ov-moment.is-wide.is-leaving {
+  animation: cv-ov-close-mid 0.4s cubic-bezier(0.6, 0, 0.8, 0.4) both;
+}
+@keyframes cv-ov-open-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes cv-ov-open-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes cv-ov-open-mid {
+  from {
+    clip-path: inset(0 50% 0 50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes cv-ov-close-left {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+@keyframes cv-ov-close-right {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes cv-ov-close-mid {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 50% 0 50%);
+  }
+}
+/* The light edge leading each half out; the flash as a four or six opens. */
+.cv-ov-moment::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: calc(var(--ov-u) * 2.5);
+  background: rgba(255, 255, 255, 0.95);
+  transform: skewX(-18deg);
+  pointer-events: none;
+}
+.cv-overlay-side.is-left > .cv-ov-moment::before {
+  animation: cv-ov-edge-left 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-overlay-side.is-right > .cv-ov-moment::before {
+  animation: cv-ov-edge-right 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) 0.1s both;
+}
+.cv-ov-moment.is-wide::before {
+  left: 0;
+  width: auto;
+  right: 0;
+  background: #fff;
+  transform: none;
+  animation: cv-ov-flash 0.55s ease-out both;
+}
+@keyframes cv-ov-edge-left {
+  from {
+    left: 100%;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    left: calc(var(--ov-u) * -3);
+    opacity: 0;
+  }
+}
+@keyframes cv-ov-edge-right {
+  from {
+    left: calc(var(--ov-u) * -3);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    left: 100%;
+    opacity: 0;
+  }
+}
+@keyframes cv-ov-flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.cv-ov-moment-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: cv-ov-shine 2s ease-in-out 0.5s 2;
+  pointer-events: none;
+}
+@keyframes cv-ov-shine {
+  0% {
+    transform: translateX(-100%);
+  }
+  50%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+.cv-ov-moment > :not(.cv-ov-moment-shine) {
+  position: relative;
+  z-index: 2;
+}
+
+.cv-ov-moment-word {
+  flex: none;
+  font-size: calc(var(--ov-u) * 3);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-shadow: 0 calc(var(--ov-u) * 0.15) calc(var(--ov-u) * 0.5) rgba(0, 0, 0, 0.35);
+  animation: cv-ov-slam 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both;
+}
+@keyframes cv-ov-slam {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+    filter: blur(calc(var(--ov-u) * 0.3));
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.94);
+    filter: none;
+  }
+  to {
+    transform: none;
+  }
+}
+.cv-ov-moment-who,
+.cv-ov-moment-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: calc(var(--ov-u) * 0.15);
+  animation: cv-ov-up 0.4s ease-out 0.35s both;
+}
+.cv-ov-moment-name {
+  overflow: hidden;
+  font-size: calc(var(--ov-u) * 1);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cv-ov-moment-who > b {
+  font-size: calc(var(--ov-u) * 1.7);
+  font-weight: 900;
+  line-height: 1;
+}
+.cv-ov-moment small {
+  color: inherit;
+  font-size: 0.6em;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.cv-ov-moment-meta {
+  display: flex;
+  gap: calc(var(--ov-u) * 1);
+  font-size: calc(var(--ov-u) * 0.9);
+  opacity: 0.9;
+  animation: cv-ov-up 0.4s ease-out 0.5s both;
+}
+.cv-ov-moment-meta b {
+  font-weight: 900;
+}
+@keyframes cv-ov-up {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--ov-u) * 0.8));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* FOUR and SIX: the word alone, wide-spaced, lines reaching out from it to
+   either side, stripes running behind. FOUR on the highlight; SIX in gold
+   on it, edged in gold, glowing. */
+.cv-ov-moment.is-four,
+.cv-ov-moment.is-six {
+  background: linear-gradient(90deg, var(--ov-accent-deep), var(--ov-accent) 50%, var(--ov-accent-deep));
+  color: var(--ov-on-accent);
+}
+.cv-ov-moment.is-six {
+  box-shadow:
+    inset 0 calc(var(--ov-u) * 0.22) 0 var(--ov-gold),
+    inset 0 calc(var(--ov-u) * -0.22) 0 var(--ov-gold),
+    0 calc(var(--ov-u) * 0.4) calc(var(--ov-u) * 1.6) rgba(0, 0, 0, 0.45);
+}
+.cv-ov-moment > .cv-ov-moment-stripes {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--ov-u) * -5);
+  right: calc(var(--ov-u) * -5);
+  z-index: 1;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 calc(var(--ov-u) * 1), transparent calc(var(--ov-u) * 1) calc(var(--ov-u) * 2.5));
+  transform: skewX(-25deg);
+  animation: cv-ov-stripes 0.9s linear infinite;
+}
+@keyframes cv-ov-stripes {
+  from {
+    transform: skewX(-25deg) translateX(0);
+  }
+  to {
+    transform: skewX(-25deg) translateX(calc(var(--ov-u) * 2.5));
+  }
+}
+.cv-ov-moment.is-wide .cv-ov-moment-word {
+  padding-left: 0.3em;
+  font-size: calc(var(--ov-u) * 3.4);
+  letter-spacing: 0.3em;
+}
+.cv-ov-moment.is-wide .cv-ov-moment-word::before,
+.cv-ov-moment.is-wide .cv-ov-moment-word::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: calc(var(--ov-u) * 14);
+  height: calc(var(--ov-u) * 0.22);
+  border-radius: calc(var(--ov-u) * 0.2);
+  background: currentColor;
+  opacity: 0.55;
+  animation: cv-ov-reach 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) 0.45s both;
+}
+.cv-ov-moment.is-wide .cv-ov-moment-word::before {
+  right: calc(100% + var(--ov-u) * 1.5);
+  transform-origin: right;
+}
+.cv-ov-moment.is-wide .cv-ov-moment-word::after {
+  left: calc(100% + var(--ov-u) * 1.2);
+  transform-origin: left;
+}
+@keyframes cv-ov-reach {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+.cv-ov-moment.is-six .cv-ov-moment-word {
+  color: #ffd76a;
+  font-size: calc(var(--ov-u) * 3.7);
+  animation:
+    cv-ov-slam 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both,
+    cv-ov-glow 0.7s ease-in-out 0.7s 4 alternate;
+}
+.cv-ov-moment.is-six .cv-ov-moment-word::before,
+.cv-ov-moment.is-six .cv-ov-moment-word::after {
+  background: var(--ov-gold);
+  opacity: 0.9;
+}
+@keyframes cv-ov-glow {
+  to {
+    text-shadow:
+      0 0 calc(var(--ov-u) * 0.6) rgba(255, 255, 255, 0.8),
+      0 0 calc(var(--ov-u) * 1.8) var(--ov-gold);
+  }
+}
+
+/* WICKET: graphite, the word in a crimson block that flashes. */
+.cv-ov-moment.is-wicket .cv-ov-moment-word,
+.cv-ov-moment.is-over .cv-ov-moment-word {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-left: calc(var(--ov-u) * -1.4);
+  padding: 0 calc(var(--ov-u) * 1.4);
+  font-style: normal;
+  text-shadow: none;
+}
+.cv-ov-moment.is-wicket .cv-ov-moment-word {
+  background: var(--ov-wicket);
+  color: #fff;
+  font-size: calc(var(--ov-u) * 2.4);
+  letter-spacing: 0.08em;
+  animation:
+    cv-ov-slam 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both,
+    cv-ov-blink 0.36s steps(1) 0.65s 4;
+}
+@keyframes cv-ov-blink {
+  0% {
+    background: #fff;
+    color: var(--ov-wicket);
+  }
+  50% {
+    background: var(--ov-wicket);
+    color: #fff;
+  }
+}
+.cv-ov-moment.is-wicket .cv-ov-moment-col {
+  flex: 1 1 auto;
+}
+.cv-ov-moment-how {
+  overflow: hidden;
+  font-size: calc(var(--ov-u) * 1.05);
+  font-style: italic;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-ov-moment.is-wicket .cv-ov-moment-meta {
+  color: var(--ov-muted);
+  opacity: 1;
+}
+.cv-ov-moment.is-wicket .cv-ov-moment-meta b {
+  color: #fff;
+}
+
+/* End of the over: its number on the highlight, its balls popping in one
+   by one, the runs off it, the bowler's figures, the score. */
+.cv-ov-moment.is-over .cv-ov-moment-word {
+  align-items: center;
+  background: linear-gradient(135deg, var(--ov-accent), var(--ov-accent-deep));
+  color: var(--ov-on-accent);
+  font-size: calc(var(--ov-u) * 2.2);
+}
+.cv-ov-moment.is-over .cv-ov-moment-word small {
+  font-size: calc(var(--ov-u) * 0.65);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cv-ov-moment-balls {
+  display: flex;
+  gap: calc(var(--ov-u) * 0.35);
+}
+.cv-ov-moment-balls .cv-ov-ball {
+  min-width: calc(var(--ov-u) * 2.2);
+  height: calc(var(--ov-u) * 2.2);
+  font-size: calc(var(--ov-u) * 0.95);
+  animation-delay: calc(0.45s + var(--i, 0) * 0.12s);
+}
+.cv-ov-moment-tally {
+  font-size: calc(var(--ov-u) * 1.05);
+  font-weight: 700;
+  white-space: nowrap;
+  animation: cv-ov-up 0.4s ease-out 1.1s both;
+}
+.cv-ov-moment-tally b {
+  color: var(--ov-accent-text);
+  font-size: calc(var(--ov-u) * 1.5);
+  font-weight: 900;
+}
+.cv-ov-moment-bowler {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: cv-ov-up 0.4s ease-out 1.25s both;
+}
+.cv-ov-moment-bowler b {
+  color: #fff;
+  font-weight: 900;
+}
+
+/* ===== WICKET and the over's summary across the bar (FullMoment) =====
+   On graphite lit from the left in the moment's colour: the word in its
+   block, slanted off; the player's face ringed in that colour, their name
+   over how they went (or their figures); the numbers large, and small
+   tiles, label over value, coming in one by one. */
+.cv-overlay .cv-ov-moment.is-full {
+  gap: calc(var(--ov-u) * 1.3);
+  padding-right: calc(var(--ov-u) * 1.6);
+}
+.cv-ov-moment.is-full.is-wicket {
+  --moment-tone: var(--ov-wicket);
+  background:
+    linear-gradient(90deg, rgba(215, 38, 30, 0.42), rgba(215, 38, 30, 0) 38%),
+    linear-gradient(180deg, #2b2d34, var(--ov-graphite) 75%);
+}
+.cv-ov-moment.is-full.is-over {
+  --moment-tone: var(--ov-accent);
+  background:
+    linear-gradient(90deg, var(--ov-accent-deep), rgba(0, 0, 0, 0) 34%),
+    linear-gradient(180deg, #2b2d34, var(--ov-graphite) 75%);
+}
+.cv-ov-moment.is-full .cv-ov-moment-word {
+  padding-right: calc(var(--ov-u) * 2.4);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--ov-u) * 1.1) 100%, 0 100%);
+}
+.cv-ov-moment.is-full.is-wicket .cv-ov-moment-word {
+  font-size: calc(var(--ov-u) * 2.1);
+}
+
+/* The player: face and name. */
+.cv-ov-moment-player {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 0.8);
+  min-width: 0;
+}
+.cv-ov-moment.is-wicket .cv-ov-moment-player {
+  flex: 1 1 auto;
+}
+.cv-ov-moment-face {
+  box-sizing: border-box;
+  flex: none;
+  width: calc(var(--ov-u) * 3.2);
+  height: calc(var(--ov-u) * 3.2);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 calc(var(--ov-u) * 0.18) var(--moment-tone, var(--ov-accent));
+  object-fit: cover;
+  animation: cv-ov-face-in 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) 0.3s both;
+}
+.cv-ov-moment-face.is-initials {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: calc(var(--ov-u) * 1.1);
+  font-weight: 900;
+}
+@keyframes cv-ov-face-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cv-ov-moment.is-full .cv-ov-moment-name {
+  font-size: calc(var(--ov-u) * 1.2);
+  font-weight: 900;
+}
+.cv-ov-moment.is-full .cv-ov-moment-how {
+  color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 0.95);
+}
+
+/* WICKET: their runs large, then 4s, 6s and SR. */
+.cv-ov-moment-runs {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: calc(var(--ov-u) * 0.3);
+  font-size: calc(var(--ov-u) * 2.6);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  animation: cv-ov-up 0.4s ease-out 0.45s both;
+}
+.cv-ov-moment .cv-ov-moment-runs small {
+  font-size: 0.45em;
+  font-weight: 800;
+  opacity: 0.75;
+}
+.cv-ov-moment-stats {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+}
+.cv-ov-moment-stats > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--ov-u) * 3.4);
+  padding: 0 calc(var(--ov-u) * 0.8);
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  animation: cv-ov-up 0.4s ease-out 0.6s both;
+}
+.cv-ov-moment-stats > span:nth-child(2) {
+  animation-delay: 0.72s;
+}
+.cv-ov-moment-stats > span:nth-child(3) {
+  animation-delay: 0.84s;
+}
+.cv-ov-moment .cv-ov-moment-stats small {
+  font-size: calc(var(--ov-u) * 0.75);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+}
+.cv-ov-moment-stats b {
+  font-size: calc(var(--ov-u) * 1.4);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* The over: its runs large (MAIDEN in gold), any wickets in crimson, then
+   the bowler. */
+.cv-ov-moment-total {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--ov-u) * 0.1);
+  line-height: 1;
+  animation: cv-ov-up 0.4s ease-out 1.1s both;
+}
+.cv-ov-moment-total b {
+  font-size: calc(var(--ov-u) * 2.3);
+  font-weight: 900;
+}
+.cv-ov-moment .cv-ov-moment-total small {
+  font-size: calc(var(--ov-u) * 0.75);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.75;
+  text-transform: uppercase;
+}
+.cv-ov-moment-total b.is-maiden {
+  padding: calc(var(--ov-u) * 0.25) calc(var(--ov-u) * 0.7);
+  border-radius: calc(var(--ov-u) * 0.35);
+  background: var(--ov-gold);
+  color: var(--ov-graphite);
+  font-size: calc(var(--ov-u) * 1.2);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cv-ov-moment-total em {
+  padding: calc(var(--ov-u) * 0.1) calc(var(--ov-u) * 0.45);
+  border-radius: calc(var(--ov-u) * 0.3);
+  background: var(--ov-wicket);
+  font-size: calc(var(--ov-u) * 0.75);
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cv-ov-moment-player.is-bowler {
+  flex: 0 1 auto;
+  padding-left: calc(var(--ov-u) * 1.3);
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  animation: cv-ov-up 0.4s ease-out 1.25s both;
+}
+.cv-ov-moment-player.is-bowler .cv-ov-moment-face {
+  animation-delay: 1.3s;
+}
+.cv-ov-moment-player.is-bowler .cv-ov-moment-who {
+  animation: none;
+}
+/* The bowler's ball, before their name; in the over's summary it rolls
+   in. */
+.cv-ov-ball-icon {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.35em;
+  vertical-align: -0.12em;
+  filter: drop-shadow(0 0.05em 0.1em rgba(0, 0, 0, 0.4));
+}
+.cv-ov-moment .cv-ov-ball-icon {
+  animation: cv-ov-roll 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) 1.35s both;
+}
+@keyframes cv-ov-roll {
+  from {
+    opacity: 0;
+    transform: translateX(-1.5em) rotate(-360deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cv-ov-moment-figs {
+  color: var(--ov-gold);
+  font-size: calc(var(--ov-u) * 1.15);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== The other bar styles =====
+   The broadcast bar above is the default; each style below lays the same
+   parts out its own way (ov-style-* on .cv-overlay). In them a WICKET or
+   the over's summary takes the whole bar ("full"), wiping in from the left. */
+.cv-overlay-bar > .cv-ov-moment.is-full {
+  inset: calc(var(--ov-u) * -0.45);
+  z-index: 6;
+  border-radius: calc(var(--bar-r) + var(--ov-u) * 0.45);
+  animation: cv-ov-open-right 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-overlay-bar > .cv-ov-moment.is-full::before {
+  animation: cv-ov-edge-right 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-overlay-bar > .cv-ov-moment.is-full.is-leaving {
+  animation: cv-ov-close-right 0.4s cubic-bezier(0.6, 0, 0.8, 0.4) both;
+}
+/* FOUR or SIX: just the bar, no pill to stand over. */
+.ov-style-ticker .cv-overlay-bar > .cv-ov-moment.is-wide,
+.ov-style-corner .cv-overlay-bar > .cv-ov-moment.is-wide,
+.ov-style-slim .cv-overlay-bar > .cv-ov-moment.is-wide {
+  inset: calc(var(--ov-u) * -0.45);
+}
+
+/* ----- Ticker: full width on two levels ----- */
+.cv-overlay-stack {
+  display: flex;
+  flex-direction: column;
+}
+.ov-style-ticker .cv-overlay-bar {
+  --bar-r: calc(var(--ov-u) * 0.9);
+  display: flex;
+  gap: calc(var(--ov-u) * 0.5);
+  padding: calc(var(--ov-u) * 0.4);
+  border-radius: var(--bar-r) var(--bar-r) 0 0;
+}
+.ov-style-ticker .cv-overlay-bar.is-simple {
+  border-radius: var(--bar-r);
+}
+.ov-style-ticker .cv-overlay-score {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 0.8);
+  padding: calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 1.3) calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 0.5);
+  border-radius: calc(var(--ov-u) * 0.6);
+  background: linear-gradient(135deg, var(--ov-accent), var(--ov-accent-deep));
+  color: var(--ov-on-accent);
+  white-space: nowrap;
+}
+.ov-style-ticker .cv-overlay-badge {
+  width: calc(var(--ov-u) * 2.6);
+  height: calc(var(--ov-u) * 2.6);
+}
+/* The side's name over "v" the other side. */
+.ov-style-ticker .cv-overlay-team {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ov-u) * 0.12);
+  min-width: 0;
+  max-width: calc(var(--ov-u) * 17);
+  text-transform: uppercase;
+}
+.ov-style-ticker .cv-overlay-team-name,
+.ov-style-ticker .cv-overlay-team small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ov-style-ticker .cv-overlay-team-name {
+  font-size: calc(var(--ov-u) * 1.15);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+.ov-style-ticker .cv-overlay-team small {
+  color: inherit;
+  font-size: calc(var(--ov-u) * 0.85);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  opacity: 0.88;
+}
+.cv-overlay-v {
+  text-transform: none;
+}
+.ov-style-ticker .cv-overlay-score strong {
+  font-size: calc(var(--ov-u) * 2.4);
+  font-weight: 900;
+  line-height: 1;
+}
+/* The overs ("13.4/20 ov") over the run rate. */
+.ov-style-ticker .cv-overlay-overs {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ov-u) * 0.1);
+  font-size: calc(var(--ov-u) * 1.3);
+  font-weight: 800;
+  line-height: 1.05;
+}
+.ov-style-ticker .cv-overlay-overs small {
+  color: inherit;
+  opacity: 0.8;
+}
+.cv-overlay-crr {
+  font-size: calc(var(--ov-u) * 0.85);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  opacity: 0.9;
+}
+.ov-style-ticker .cv-overlay-batters,
+.ov-style-ticker .cv-overlay-bowling {
+  padding: calc(var(--ov-u) * 0.35) calc(var(--ov-u) * 0.9) calc(var(--ov-u) * 0.35) calc(var(--ov-u) * 0.6);
+  border-radius: calc(var(--ov-u) * 0.6);
+  background: var(--ov-panel);
+}
+.ov-style-ticker .cv-overlay-bowling {
+  padding-left: calc(var(--ov-u) * 0.9);
+}
+.ov-style-ticker .cv-overlay-result {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding: 0 calc(var(--ov-u) * 1.2);
+  font-size: calc(var(--ov-u) * 1.25);
+  font-weight: 800;
+}
+/* Everything right of the score: the batters, the middle panel, the bowler
+   (or the result). The graphics play over this part alone, so the score
+   stays in sight. */
+.cv-overlay-rest {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  gap: calc(var(--ov-u) * 0.5);
+  min-width: 0;
+}
+.cv-overlay-rest > .cv-ov-moment {
+  inset: calc(var(--ov-u) * -0.4) calc(var(--ov-u) * -0.4) calc(var(--ov-u) * -0.4) 0;
+  z-index: 6;
+  border-radius: calc(var(--ov-u) * 0.6) var(--bar-r) 0 calc(var(--ov-u) * 0.6);
+}
+.cv-overlay-rest > .cv-ov-moment.is-wide {
+  justify-content: center;
+  animation: cv-ov-open-mid 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-overlay-rest > .cv-ov-moment.is-wide.is-leaving {
+  animation: cv-ov-close-mid 0.4s cubic-bezier(0.6, 0, 0.8, 0.4) both;
+}
+.cv-overlay-rest > .cv-ov-moment.is-full {
+  animation: cv-ov-open-right 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-overlay-rest > .cv-ov-moment.is-full::before {
+  animation: cv-ov-edge-right 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cv-overlay-rest > .cv-ov-moment.is-full.is-leaving {
+  animation: cv-ov-close-right 0.4s cubic-bezier(0.6, 0, 0.8, 0.4) both;
+}
+
+/* With the middle panel, the batters and the bowler keep to what they
+   need, and the panel takes the rest. */
+.ov-style-ticker .cv-overlay-bar.has-info .cv-overlay-batters {
+  flex: 0 1 calc(var(--ov-u) * 20);
+}
+.ov-style-ticker .cv-overlay-bar.has-info .cv-overlay-bowling {
+  flex: 0 1 calc(var(--ov-u) * 19);
+}
+.cv-overlay-keyinfo {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--ov-u) * 0.15);
+  min-width: 0;
+  padding: calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 1);
+  border-radius: calc(var(--ov-u) * 0.6);
+  background: var(--ov-panel);
+  box-shadow: inset 0 calc(var(--ov-u) * -0.22) 0 var(--ov-accent);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cv-overlay-keyinfo-main,
+.cv-overlay-keyinfo-sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cv-overlay-keyinfo-main {
+  font-size: calc(var(--ov-u) * 1.15);
+  font-weight: 800;
+}
+.cv-overlay-keyinfo-main b {
+  color: var(--ov-accent-text);
+  font-size: 1.2em;
+  font-weight: 900;
+}
+.cv-overlay-keyinfo-sub {
+  color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 0.9);
+  font-weight: 700;
+}
+.cv-overlay-keyinfo-sub b {
+  color: var(--ov-text);
+  font-weight: 900;
+}
+.cv-overlay-flag {
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--ov-u) * 1.1);
+  border-radius: calc(var(--ov-u) * 0.6);
+  background: var(--ov-accent);
+  color: var(--ov-on-accent);
+  font-size: calc(var(--ov-u) * 1.05);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: cv-ov-pulse 0.8s ease-in-out infinite alternate;
+}
+/* The running line: every detail, round and round, fading at its ends. */
+.cv-overlay-ticker {
+  display: flex;
+  overflow: hidden;
+  border-radius: 0 0 calc(var(--ov-u) * 0.9) calc(var(--ov-u) * 0.9);
+  background: linear-gradient(90deg, var(--ov-accent-deep), var(--ov-accent) 50%, var(--ov-accent-deep));
+  color: var(--ov-on-accent);
+  font-size: calc(var(--ov-u) * 1);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* The match's stage, standing at the strip's start: "League match",
+   "Semi-final", "Final". */
+.cv-overlay-ticker-cap {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--ov-u) * 2.2) 0 calc(var(--ov-u) * 1.3);
+  background: var(--ov-graphite);
+  color: var(--ov-gold);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--ov-u) * 1) 100%, 0 100%);
+}
+.cv-overlay-ticker-window {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: calc(var(--ov-u) * 0.4) 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
+}
+.cv-overlay-ticker b {
+  font-weight: 900;
+}
+.cv-overlay-ticker-track {
+  display: inline-flex;
+  animation: cv-ov-ticker var(--ticker-s, 30s) linear infinite;
+}
+.cv-overlay-ticker-run {
+  display: inline-flex;
+  flex: none;
+}
+.cv-overlay-ticker-run > span {
+  padding-right: calc(var(--ov-u) * 1.6);
+}
+.cv-overlay-ticker-run > span::before {
+  content: "";
+  display: inline-block;
+  width: calc(var(--ov-u) * 0.45);
+  height: calc(var(--ov-u) * 0.45);
+  margin-right: calc(var(--ov-u) * 1.6);
+  border-radius: 50%;
+  background: var(--ov-gold);
+  vertical-align: middle;
+}
+@keyframes cv-ov-ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ----- Corner: a compact box ----- */
+.cv-overlay.ov-style-corner {
+  right: auto;
+  width: calc(var(--ov-u) * 28);
+}
+.ov-style-corner .cv-overlay-tabs {
+  padding: 0 calc(var(--ov-u) * 1);
+}
+.ov-style-corner .cv-overlay-title {
+  max-width: 100%;
+}
+.ov-style-corner .cv-overlay-bar {
+  --bar-r: calc(var(--ov-u) * 1);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-height: 0;
+  padding: 0;
+  background: var(--ov-bg);
+}
+.ov-style-corner .cv-overlay-bar.is-simple {
+  gap: calc(var(--ov-u) * 0.3);
+  padding: calc(var(--ov-u) * 1) calc(var(--ov-u) * 1.2);
+}
+.ov-style-corner .cv-overlay-score {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 0.9);
+  padding: calc(var(--ov-u) * 0.8) calc(var(--ov-u) * 1.1);
+  border-radius: var(--bar-r) var(--bar-r) 0 0;
+  background: linear-gradient(135deg, var(--ov-accent), var(--ov-accent-deep));
+  color: var(--ov-on-accent);
+}
+.ov-style-corner .cv-overlay-badge {
+  width: calc(var(--ov-u) * 3.2);
+  height: calc(var(--ov-u) * 3.2);
+}
+.ov-style-corner .cv-overlay-team {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  font-size: calc(var(--ov-u) * 1.2);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ov-style-corner .cv-overlay-team small {
+  overflow: hidden;
+  color: inherit;
+  font-size: calc(var(--ov-u) * 0.85);
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0.8;
+  text-overflow: ellipsis;
+  text-transform: none;
+}
+.ov-style-corner .cv-overlay-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+.ov-style-corner .cv-overlay-total strong {
+  font-size: calc(var(--ov-u) * 2.6);
+  font-weight: 900;
+  line-height: 1;
+}
+.ov-style-corner .cv-overlay-total small {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 0.4);
+  color: inherit;
+  font-size: calc(var(--ov-u) * 0.95);
+  font-weight: 800;
+  opacity: 0.9;
+}
+.ov-style-corner .cv-overlay-batters,
+.ov-style-corner .cv-overlay-bowling {
+  gap: calc(var(--ov-u) * 0.25);
+  padding: calc(var(--ov-u) * 0.7) calc(var(--ov-u) * 1.1) calc(var(--ov-u) * 0.7) calc(var(--ov-u) * 0.9);
+  border-bottom: 1px solid var(--ov-line);
+}
+.ov-style-corner .cv-overlay-bowling {
+  gap: calc(var(--ov-u) * 0.45);
+  padding-left: calc(var(--ov-u) * 1.1);
+}
+.cv-overlay-foot {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ov-u) * 0.2);
+  padding: calc(var(--ov-u) * 0.6) calc(var(--ov-u) * 1.1) calc(var(--ov-u) * 0.7);
+  color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 0.95);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cv-overlay-foot b {
+  color: var(--ov-text);
+  font-weight: 900;
+}
+.cv-overlay-foot-line b {
+  color: var(--ov-accent-text);
+}
+.cv-overlay-foot.is-freehit .cv-overlay-foot-line {
+  align-self: flex-start;
+  padding: calc(var(--ov-u) * 0.1) calc(var(--ov-u) * 0.6);
+  border-radius: calc(var(--ov-u) * 0.3);
+  background: var(--ov-accent);
+  color: var(--ov-on-accent);
+  font-weight: 900;
+  animation: cv-ov-pulse 0.8s ease-in-out infinite alternate;
+}
+.cv-overlay-foot.is-result .cv-overlay-foot-line {
+  color: var(--ov-text);
+  font-size: calc(var(--ov-u) * 1.05);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ov-style-corner .cv-overlay-odds span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Its graphics stack up in the box. */
+.ov-style-corner .cv-overlay-bar > .cv-ov-moment.is-full {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: calc(var(--ov-u) * 0.7);
+  padding: calc(var(--ov-u) * 1.2);
+  white-space: normal;
+}
+.ov-style-corner .cv-ov-moment.is-full .cv-ov-moment-word {
+  align-items: center;
+  margin: 0;
+  padding: calc(var(--ov-u) * 0.5) calc(var(--ov-u) * 1);
+  border-radius: calc(var(--ov-u) * 0.5);
+  clip-path: none;
+}
+.ov-style-corner .cv-ov-moment.is-full .cv-ov-moment-player.is-bowler,
+.ov-style-corner .cv-ov-moment-stats > span:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.ov-style-corner .cv-ov-moment.is-full .cv-ov-moment-how {
+  white-space: normal;
+}
+.ov-style-corner .cv-ov-moment.is-full .cv-ov-moment-balls {
+  flex-wrap: wrap;
+}
+.ov-style-corner .cv-ov-moment.is-wide .cv-ov-moment-word {
+  font-size: calc(var(--ov-u) * 3.2);
+  letter-spacing: 0.2em;
+}
+.ov-style-corner .cv-ov-moment.is-wide .cv-ov-moment-word::before,
+.ov-style-corner .cv-ov-moment.is-wide .cv-ov-moment-word::after {
+  width: calc(var(--ov-u) * 3);
+}
+
+/* ----- Slim: one light line ----- */
+.ov-style-slim .cv-overlay-bar,
+.ov-style-slim .cv-overlay-tab {
+  --ov-text: #17181c;
+  --ov-muted: rgba(23, 24, 28, 0.6);
+  --ov-panel: rgba(23, 24, 28, 0.06);
+  --ov-line: rgba(23, 24, 28, 0.14);
+}
+.ov-style-slim .cv-overlay-bar {
+  --bar-r: calc(var(--ov-u) * 1.6);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ov-u) * 1);
+  min-height: 0;
+  padding: calc(var(--ov-u) * 0.35) calc(var(--ov-u) * 1.3) calc(var(--ov-u) * 0.35) calc(var(--ov-u) * 0.35);
+  background: rgba(255, 255, 255, 0.93);
+  -webkit-backdrop-filter: blur(calc(var(--ov-u) * 0.5));
+  backdrop-filter: blur(calc(var(--ov-u) * 0.5));
+  color: var(--ov-text);
+}
+.ov-style-slim .cv-overlay-bar.is-simple {
+  justify-content: space-between;
+  padding: calc(var(--ov-u) * 0.8) calc(var(--ov-u) * 1.6);
+}
+/* A graphic over it is dark again. */
+.ov-style-slim .cv-ov-moment {
+  --ov-text: #fff;
+  --ov-muted: rgba(255, 255, 255, 0.7);
+  --ov-panel: rgba(255, 255, 255, 0.07);
+  --ov-line: rgba(255, 255, 255, 0.1);
+}
+.ov-style-slim .cv-overlay-tab {
+  background: rgba(255, 255, 255, 0.93);
+}
+.ov-style-slim .cv-overlay-score {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--ov-u) * 0.55);
+  padding: calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 1.1);
+  border-radius: calc(var(--ov-u) * 1.3);
+  background: linear-gradient(135deg, var(--ov-accent), var(--ov-accent-deep));
+  color: var(--ov-on-accent);
+  white-space: nowrap;
+}
+.ov-style-slim .cv-overlay-team {
+  font-size: calc(var(--ov-u) * 1.05);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.ov-style-slim .cv-overlay-score strong {
+  font-size: calc(var(--ov-u) * 1.9);
+  font-weight: 900;
+  line-height: 1.1;
+}
+.ov-style-slim .cv-overlay-score small {
+  color: inherit;
+  font-size: calc(var(--ov-u) * 1.05);
+  font-weight: 800;
+  opacity: 0.85;
+}
+.ov-style-slim .cv-overlay-pp {
+  align-self: center;
+}
+.ov-style-slim .cv-overlay-batters {
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: calc(var(--ov-u) * 1.3);
+}
+.ov-style-slim .cv-overlay-batter,
+.ov-style-slim .cv-overlay-bowler {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--ov-u) * 0.35);
+  min-width: 0;
+  font-size: calc(var(--ov-u) * 1.1);
+}
+.ov-style-slim .cv-overlay-batter::before {
+  flex: none;
+  width: calc(var(--ov-u) * 0.5);
+}
+.ov-style-slim .cv-overlay-batter.is-striker::before {
+  background: var(--ov-accent);
+}
+.ov-style-slim .cv-overlay-name {
+  max-width: calc(var(--ov-u) * 11);
+}
+.ov-style-slim .cv-overlay-batter > small::before,
+.ov-style-slim .cv-overlay-bowler > small::before {
+  content: "(";
+}
+.ov-style-slim .cv-overlay-batter > small::after,
+.ov-style-slim .cv-overlay-bowler > small::after {
+  content: ")";
+}
+.ov-style-slim .cv-overlay-bowling,
+.ov-style-slim .cv-overlay-bar > .cv-overlay-over {
+  flex: 0 1 auto;
+  padding-left: calc(var(--ov-u) * 1);
+  border-left: 1px solid var(--ov-line);
+}
+.ov-style-slim .cv-overlay-over .cv-ov-ball.is-run {
+  background: rgba(23, 24, 28, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(23, 24, 28, 0.16);
+  color: #17181c;
+}
+.ov-style-slim .cv-overlay-over .cv-ov-ball.is-dot::after {
+  background: #17181c;
+}
+.ov-style-slim .cv-overlay-over .cv-ov-ball.is-4 {
+  background: #0369a1;
+  color: #fff;
+}
+.ov-style-slim .cv-overlay-over .cv-ov-ball.is-6 {
+  background: #b45309;
+  color: #fff;
+}
+.ov-style-slim .cv-overlay-over .cv-ov-ball.is-extra {
+  background: rgba(100, 116, 139, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(100, 116, 139, 0.5);
+  color: #4d4e56;
+}
+.ov-style-slim .cv-overlay-over .cv-ov-ball.is-empty {
+  box-shadow: inset 0 0 0 calc(var(--ov-u) * 0.12) rgba(23, 24, 28, 0.28);
+}
+.cv-overlay-line {
+  margin-left: auto;
+  padding-left: calc(var(--ov-u) * 1);
+  border-left: 1px solid var(--ov-line);
+  color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 0.95);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cv-overlay-line b {
+  color: var(--ov-accent);
+  font-weight: 900;
+}
+.cv-overlay-line.is-freehit {
+  padding: calc(var(--ov-u) * 0.15) calc(var(--ov-u) * 0.7);
+  border: 0;
+  border-radius: calc(var(--ov-u) * 0.4);
+  background: var(--ov-accent);
+  color: var(--ov-on-accent);
+  animation: cv-ov-pulse 0.8s ease-in-out infinite alternate;
+}
+.cv-overlay-line.is-result {
+  color: var(--ov-text);
+  font-size: calc(var(--ov-u) * 1.05);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ===== Player cards (PlayerCard) =====
+   A portrait card over the bar's left (under it at the top): the photo
+   large, easing in from a slight zoom, a shine passing over it, who and why
+   over its foot; the figures under it, one by one. Slides in from the side
+   and back out. */
+.cv-ov-pcard {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--ov-u) * 19);
+  margin-bottom: calc(var(--ov-u) * 1);
+  animation: cv-ov-pcard-in 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+/* The card itself, under its side's tab: gold brackets at its corners
+   over a fine gold outline. */
+.cv-ov-pcard-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: calc(var(--ov-u) * 0.5);
+  background: var(--ov-bg);
+  box-shadow: 0 calc(var(--ov-u) * 0.5) calc(var(--ov-u) * 2) rgba(0, 0, 0, 0.45);
+}
+.cv-ov-pcard-box::after {
+  --b: calc(var(--ov-u) * 0.3);
+  --l: calc(var(--ov-u) * 2.6);
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background:
+    linear-gradient(var(--ov-gold), var(--ov-gold)) top left / var(--l) var(--b),
+    linear-gradient(var(--ov-gold), var(--ov-gold)) top left / var(--b) var(--l),
+    linear-gradient(var(--ov-gold), var(--ov-gold)) top right / var(--l) var(--b),
+    linear-gradient(var(--ov-gold), var(--ov-gold)) top right / var(--b) var(--l),
+    linear-gradient(var(--ov-gold), var(--ov-gold)) bottom left / var(--l) var(--b),
+    linear-gradient(var(--ov-gold), var(--ov-gold)) bottom left / var(--b) var(--l),
+    linear-gradient(var(--ov-gold), var(--ov-gold)) bottom right / var(--l) var(--b),
+    linear-gradient(var(--ov-gold), var(--ov-gold)) bottom right / var(--b) var(--l);
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 calc(var(--ov-u) * 0.08) rgba(217, 165, 49, 0.55);
+  pointer-events: none;
+}
+.cv-overlay.is-top .cv-ov-pcard {
+  margin: calc(var(--ov-u) * 1) 0 0;
+}
+.cv-ov-pcard.is-leaving {
+  animation: cv-ov-pcard-out 0.45s ease-in both;
+}
+@keyframes cv-ov-pcard-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--ov-u) * -8));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cv-ov-pcard-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--ov-u) * -8));
+  }
+}
+
+/* The photo: square, on the colour with fine stripes (for a cut-out photo,
+   or the initials), an accent rule under it. */
+.cv-ov-pcard-hero {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-bottom: calc(var(--ov-u) * 0.3) solid var(--ov-accent);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 calc(var(--ov-u) * 0.5), transparent calc(var(--ov-u) * 0.5) calc(var(--ov-u) * 1.4)),
+    linear-gradient(160deg, var(--ov-accent), var(--ov-accent-deep));
+}
+.cv-ov-pcard-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.3) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: cv-ov-sweep 1.2s ease-in-out 0.55s both;
+  pointer-events: none;
+}
+@keyframes cv-ov-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+.cv-ov-pcard-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  animation: cv-ov-zoom 8s ease-out both;
+}
+@keyframes cv-ov-zoom {
+  from {
+    transform: scale(1.15);
+  }
+  to {
+    transform: none;
+  }
+}
+.cv-ov-pcard-photo.is-initials {
+  display: grid;
+  place-items: center;
+  padding-bottom: calc(var(--ov-u) * 4.5);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: calc(var(--ov-u) * 6.5);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-shadow: 0 calc(var(--ov-u) * 0.3) calc(var(--ov-u) * 1) rgba(0, 0, 0, 0.3);
+}
+/* Who and why, over the photo's foot on a dark fade. */
+.cv-ov-pcard-caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--ov-u) * 0.25);
+  padding: calc(var(--ov-u) * 3) calc(var(--ov-u) * 1.2) calc(var(--ov-u) * 0.9);
+  background: linear-gradient(to bottom, transparent, rgba(23, 24, 28, 0.88) 55%);
+}
+.cv-ov-pcard-kicker {
+  padding: calc(var(--ov-u) * 0.15) calc(var(--ov-u) * 0.5);
+  border-radius: calc(var(--ov-u) * 0.25);
+  background: var(--ov-accent);
+  color: var(--ov-on-accent);
+  font-size: calc(var(--ov-u) * 0.75);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  animation: cv-ov-up 0.4s ease-out 0.3s both;
+}
+.cv-ov-pcard-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: calc(var(--ov-u) * 1.75);
+  font-weight: 900;
+  line-height: 1.08;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  animation: cv-ov-up 0.4s ease-out 0.4s both;
+}
+.cv-ov-pcard-name small {
+  margin-left: calc(var(--ov-u) * 0.4);
+  color: var(--ov-muted);
+  font-size: 0.6em;
+}
+/* The player's side: a dark tab on the card's top edge with a gold top, the
+   same width whatever the name, its logo in a circle (or its initials on
+   its colour) and its name. */
+.cv-ov-pcard-team {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--ov-u) * 0.6);
+  width: 92%;
+  min-height: calc(var(--ov-u) * 2.9);
+  box-sizing: border-box;
+  padding: calc(var(--ov-u) * 0.45) calc(var(--ov-u) * 1.3) calc(var(--ov-u) * 0.35) calc(var(--ov-u) * 0.4);
+  border-radius: calc(var(--ov-u) * 0.9) calc(var(--ov-u) * 0.9) 0 0;
+  background: var(--ov-graphite);
+  box-shadow: inset 0 calc(var(--ov-u) * 0.22) 0 var(--ov-gold);
+  color: #fff;
+  font-size: calc(var(--ov-u) * 0.88);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  animation: cv-ov-up 0.4s ease-out 0.35s both;
+}
+/* A long name takes a second line (and is cut short past that). */
+.cv-ov-pcard-team > span {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.cv-ov-pcard-team-logo {
+  box-sizing: border-box;
+  flex: none;
+  width: calc(var(--ov-u) * 2.2);
+  height: calc(var(--ov-u) * 2.2);
+  padding: calc(var(--ov-u) * 0.15);
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
+}
+.cv-ov-pcard-team-logo.is-initials {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: calc(var(--ov-u) * 0.8);
+  letter-spacing: 0.02em;
+}
+.cv-ov-pcard-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--ov-u) * 0.45);
+  padding: calc(var(--ov-u) * 0.9) calc(var(--ov-u) * 1.2) calc(var(--ov-u) * 1.1);
+}
+.cv-ov-pcard-meta {
+  color: var(--ov-text);
+  font-size: calc(var(--ov-u) * 0.9);
+  font-weight: 600;
+  animation: cv-ov-up 0.4s ease-out 0.55s both;
+}
+.cv-ov-pcard-tag {
+  color: var(--ov-accent-text);
+  font-size: calc(var(--ov-u) * 0.7);
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cv-ov-pcard-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: calc(var(--ov-u) * 0.25);
+  align-self: stretch;
+}
+.cv-ov-pcard-stats > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: calc(var(--ov-u) * 0.3) 0;
+  border-radius: calc(var(--ov-u) * 0.4);
+  background: var(--ov-panel);
+  animation: cv-ov-up 0.4s ease-out both;
+  animation-delay: calc(0.6s + var(--i, 0) * 0.08s);
+}
+.cv-ov-pcard-stats b {
+  font-size: calc(var(--ov-u) * 1.1);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.cv-ov-pcard-stats small {
+  color: var(--ov-muted);
+  font-size: calc(var(--ov-u) * 0.62);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cv-ov-pcard-line {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ov-u) * 0.1);
+  margin: 0;
+  color: var(--ov-text);
+  font-size: calc(var(--ov-u) * 0.85);
+  font-weight: 600;
+  animation: cv-ov-up 0.4s ease-out 1s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-ov-stage *,
+  .cv-ov-stage *::before {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
 }

@@ -1,26 +1,37 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
+import { useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
+import { usePublicPlayerCards } from "../../../api/hooks/cricket/useCricketPublic";
 import type { CricketMatch, CricketTournament } from "../../../api/types";
 import { isNativeApp } from "../../../app-shell/platform";
 import { overlayUrl } from "../../../public/overlayLink";
+import { sampleMoment, type OverlayMoment } from "../../../public/overlayMoments";
 import {
   OVERLAY_ACCENTS,
+  OVERLAY_BAR_STYLES,
+  OVERLAY_REPLAY_LENGTHS,
   OVERLAY_VIEWS,
+  accentStyle,
   saveOverlayOptions,
   savedOverlayOptions,
   type OverlayOptions,
 } from "../../../public/overlayOptions";
 import { OverlayScreen } from "../../../public/OverlayScreen";
-import { overlayShownLabel } from "../../../public/overlayShown";
+import { overlayShown, overlayShownLabel } from "../../../public/overlayShown";
 import { BottomSheet } from "../BottomSheet";
 import type { NameOf } from "../stats";
 import "./goLive.css";
 
-type Flag = "title" | "players" | "over" | "rate" | "stand" | "odds" | "bursts" | "banners";
+type Flag = "title" | "players" | "over" | "rate" | "stand" | "odds" | "moments" | "cards" | "bursts" | "banners" | "transitions";
 
 // The score bar's parts, then what plays over any screen.
 const BAR_PARTS: { key: Flag; label: string; note: string; icon: string }[] = [
-  { key: "title", label: "Title strip", note: "Tournament, stage and ground over the bar", icon: "fa-solid fa-heading" },
+  {
+    key: "title",
+    label: "Tournament and stage",
+    note: "The tournament's logo and name in the top corner; the stage (league, semi-final, final) and ground with the bar",
+    icon: "fa-solid fa-trophy",
+  },
   { key: "players", label: "Batters and bowler", note: "Who's at the crease, with runs and balls, and the bowler's figures", icon: "fa-solid fa-user-group" },
   { key: "over", label: "This over", note: "Each ball of the over as it's bowled", icon: "fa-solid fa-circle-dot" },
   { key: "rate", label: "Run rate or chase", note: "CRR, or runs needed off balls left with the required rate", icon: "fa-solid fa-gauge-high" },
@@ -28,17 +39,45 @@ const BAR_PARTS: { key: Flag; label: string; note: string; icon: string }[] = [
   { key: "odds", label: "Win chances", note: "A bar of each side's chances while a chase is on", icon: "fa-solid fa-percent" },
 ];
 const EXTRAS: { key: Flag; label: string; note: string; icon: string }[] = [
-  { key: "bursts", label: "Four, six and wicket bursts", note: "The big animation for each boundary and wicket", icon: "fa-solid fa-bolt" },
+  {
+    key: "moments",
+    label: "Four, six and wicket in the bar",
+    note: "FOUR, SIX and WICKET graphics in the score bar, and a summary at the end of each over, as on TV",
+    icon: "fa-solid fa-tv",
+  },
+  {
+    key: "cards",
+    label: "Player cards",
+    note: "Photo, style and career figures as a batter walks in or a bowler comes on",
+    icon: "fa-solid fa-id-card",
+  },
   { key: "banners", label: "Milestone banners", note: "Fifties, hundreds, five-fors and hat-tricks", icon: "fa-solid fa-star" },
+  {
+    key: "bursts",
+    label: "Big bursts across the screen",
+    note: "The app's full-screen four, six and out animation, over the camera",
+    icon: "fa-solid fa-bolt",
+  },
 ];
-const ACCENT_NAMES: Record<string, string> = {
-  f5b301: "Amber",
-  fb923c: "Orange",
-  f87171: "Red",
-  "4ade80": "Green",
-  "38bdf8": "Blue",
-  a78bfa: "Violet",
+const TRANSITIONS: (typeof EXTRAS)[number] = {
+  key: "transitions",
+  label: "Logo transitions",
+  note: "The tournament's logo and name wipe across the screen as it changes (score bar, scorecard, playing XIs, summary), and into and out of a replay",
+  icon: "fa-solid fa-film",
 };
+// The bar's graphics, to play in the preview.
+const SAMPLES: { kind: OverlayMoment["kind"]; label: string }[] = [
+  { kind: "four", label: "Four" },
+  { kind: "six", label: "Six" },
+  { kind: "wicket", label: "Wicket" },
+  { kind: "over", label: "End of over" },
+];
+
+// The player cards the preview can hold up.
+const CARD_SAMPLES: { kind: "batter" | "bowler"; label: string }[] = [
+  { kind: "batter", label: "Batter card" },
+  { kind: "bowler", label: "Bowler card" },
+];
 
 interface GoLiveSheetProps {
   match: CricketMatch;
@@ -63,6 +102,13 @@ export function GoLiveSheet({ match, nameOf, tournament, onMakePublic, makingPub
   const isPublic = Boolean(match.isPublic || tournament?.isPublic);
   const url = overlayUrl(match.id, options);
   const showsBar = options.view === "auto" || options.view === "bar";
+  // For the preview's player card: photos and styles, and their figures.
+  const { data: players } = useCricketPlayers();
+  const { data: figures } = usePublicPlayerCards(match.id, isPublic && options.cards);
+  const [demo, setDemo] = useState<OverlayMoment | null>(null);
+  const [demoSting, setDemoSting] = useState<{ kind: "transition" | "replay"; at: number } | null>(null);
+  const [demoCard, setDemoCard] = useState<{ kind: "batter" | "bowler"; at: number } | null>(null);
+  const barShown = overlayShown(match, options).kind === "bar";
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   async function copyLink() {
@@ -144,12 +190,59 @@ export function GoLiveSheet({ match, nameOf, tournament, onMakePublic, makingPub
           match={match}
           nameOf={nameOf}
           tournamentName={tournament?.name ?? null}
+          tournamentLogo={tournament?.logoUrl ?? null}
           options={options}
+          players={players}
+          figures={figures}
+          demo={demo}
+          demoSting={demoSting}
+          demoCard={demoCard}
           preview
         />
         <span className="cricket-golive-preview-tag">
           <i className="fa-solid fa-eye" aria-hidden="true"></i> Preview · showing {overlayShownLabel(match, options)}
         </span>
+      </div>
+      <div className="cricket-golive-samples">
+        <span>
+          <i className="fa-solid fa-play" aria-hidden="true"></i> Play in the preview
+        </span>
+        <button
+          type="button"
+          disabled={options.replay === 0}
+          onClick={() => setDemoSting({ kind: "replay", at: Date.now() })}
+        >
+          Replay
+        </button>
+        <button
+          type="button"
+          disabled={!options.transitions}
+          onClick={() => setDemoSting({ kind: "transition", at: Date.now() })}
+        >
+          Transition
+        </button>
+        {barShown &&
+          options.cards &&
+          CARD_SAMPLES.map(({ kind, label }) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={(demoCard?.kind ?? "batter") === kind}
+              onClick={() => setDemoCard({ kind, at: Date.now() })}
+            >
+              {label}
+            </button>
+          ))}
+        {barShown &&
+          options.moments &&
+          SAMPLES.map(({ kind, label }) => {
+            const sample = sampleMoment(match, kind);
+            return (
+              <button key={kind} type="button" disabled={!sample} onClick={() => setDemo(sampleMoment(match, kind))}>
+                {label}
+              </button>
+            );
+          })}
       </div>
 
       {!isPublic && (
@@ -197,6 +290,48 @@ export function GoLiveSheet({ match, nameOf, tournament, onMakePublic, makingPub
       {showsBar && (
         <>
           <h3 className="cricket-sheet-label">Score bar</h3>
+          {/* Each look as it would sit at the foot of the stream, on this
+              match: the parts and colour as set below, graphics off. */}
+          <div className="cricket-golive-styles" role="radiogroup" aria-label="Score bar style">
+            {OVERLAY_BAR_STYLES.map((style) => {
+              const on = options.style === style.value;
+              return (
+                <button
+                  key={style.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  className={`cricket-golive-style ${on ? "is-chosen" : ""}`.trim()}
+                  onClick={() => set("style", style.value)}
+                >
+                  <span className="cricket-golive-style-thumb" aria-hidden="true">
+                    <OverlayScreen
+                      match={match}
+                      nameOf={nameOf}
+                      tournamentName={tournament?.name ?? null}
+                      tournamentLogo={tournament?.logoUrl ?? null}
+                      options={{
+                        ...options,
+                        view: "bar",
+                        style: style.value,
+                        top: false,
+                        moments: false,
+                        cards: false,
+                        banners: false,
+                        bursts: false,
+                      }}
+                      preview
+                    />
+                  </span>
+                  <span className="cricket-golive-style-name">
+                    {style.label}
+                    <i className={on ? "fa-solid fa-circle-check" : "fa-regular fa-circle"} aria-hidden="true"></i>
+                  </span>
+                  <small>{style.note}</small>
+                </button>
+              );
+            })}
+          </div>
           <div className="cricket-chip-choice cricket-golive-pos" role="radiogroup" aria-label="Score bar position">
             {[
               { top: false, label: "Along the bottom", icon: "fa-solid fa-arrow-down" },
@@ -221,21 +356,46 @@ export function GoLiveSheet({ match, nameOf, tournament, onMakePublic, makingPub
       <h3 className="cricket-sheet-label">Animations</h3>
       <div className="cricket-settings-list">{EXTRAS.map(switchRow)}</div>
 
-      <h3 className="cricket-sheet-label">Colour</h3>
-      <div className="cricket-golive-accents" role="radiogroup" aria-label="Overlay colour">
-        {OVERLAY_ACCENTS.map((accent) => (
+      <h3 className="cricket-sheet-label">Transitions and replays</h3>
+      <div className="cricket-settings-list">{switchRow(TRANSITIONS)}</div>
+      <p className="cricket-golive-note">
+        <i className="fa-solid fa-rotate-left" aria-hidden="true"></i>
+        <span>
+          <strong>Replay length.</strong> When you press OBS's instant replay key, the overlay shows REPLAY for this
+          long, with the logo transition in and out. Match it to how long your replay plays: the replay buffer's length
+          divided by its speed (10 seconds at 50% plays for 20).
+        </span>
+      </p>
+      <div className="cricket-chip-choice cricket-golive-replay" role="radiogroup" aria-label="Replay length">
+        {OVERLAY_REPLAY_LENGTHS.map((seconds) => (
           <button
-            key={accent}
+            key={seconds}
             type="button"
             role="radio"
-            aria-checked={options.accent === accent}
-            aria-label={ACCENT_NAMES[accent] ?? `#${accent}`}
-            title={ACCENT_NAMES[accent]}
-            className={options.accent === accent ? "is-on" : undefined}
-            style={{ background: `#${accent}` }}
-            onClick={() => set("accent", accent)}
+            aria-checked={options.replay === seconds}
+            className={options.replay === seconds ? "active" : ""}
+            onClick={() => set("replay", seconds)}
           >
-            {options.accent === accent && <i className="fa-solid fa-check" aria-hidden="true"></i>}
+            {seconds === 0 ? "Off" : `${seconds} s`}
+          </button>
+        ))}
+      </div>
+
+      <h3 className="cricket-sheet-label">Colour</h3>
+      <div className="cricket-golive-accents" role="radiogroup" aria-label="Overlay colour">
+        {OVERLAY_ACCENTS.map(({ hex, name }) => (
+          <button
+            key={hex}
+            type="button"
+            role="radio"
+            aria-checked={options.accent === hex}
+            aria-label={name}
+            title={name}
+            className={options.accent === hex ? "is-on" : undefined}
+            style={{ background: `#${hex}`, color: accentStyle(hex)["--ov-on-accent"] } as CSSProperties}
+            onClick={() => set("accent", hex)}
+          >
+            {options.accent === hex && <i className="fa-solid fa-check" aria-hidden="true"></i>}
           </button>
         ))}
       </div>
@@ -249,6 +409,12 @@ export function GoLiveSheet({ match, nameOf, tournament, onMakePublic, makingPub
         <li>
           <strong>On a phone</strong>: use a streaming app that can add a web page or browser overlay over the camera,
           and paste the link there. Stream in landscape.
+        </li>
+        <li>
+          <strong>Replays</strong> (OBS): turn on the Replay Buffer (Settings → Output, about 10 seconds) and start it
+          from Controls; add the <em>instant-replay.lua</em> script (Tools → Scripts) with a Media Source at 50% speed,
+          and give its Instant Replay a key in Settings → Hotkeys. Keep the overlay above the replay, and leave its Page
+          permissions on <em>Read access to OBS status</em> or higher, so it hears the key.
         </li>
         <li>
           Score the match in RunMitra as usual — the overlay updates by itself. Changed something here? Copy the link
