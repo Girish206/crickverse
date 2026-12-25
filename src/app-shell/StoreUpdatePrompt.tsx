@@ -30,13 +30,14 @@ interface Release {
 }
 
 const STORE_URL = "https://play.google.com/store/apps/details?id=in.runmitra.app";
-// "Later" hides it for this long (per release).
-const SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
+// "Later" hides it (per release) until the app is next opened: session storage
+// lasts through a live update's reload and a trip to the background, and is
+// gone once the app is closed.
 const snoozeKey = (code: number) => `runmitra.storeUpdate.snoozed.${code}`;
 
 function isSnoozed(code: number) {
   try {
-    return Date.now() - Number(localStorage.getItem(snoozeKey(code)) || 0) < SNOOZE_MS;
+    return sessionStorage.getItem(snoozeKey(code)) !== null;
   } catch {
     return false;
   }
@@ -44,7 +45,7 @@ function isSnoozed(code: number) {
 
 function snooze(code: number) {
   try {
-    localStorage.setItem(snoozeKey(code), String(Date.now()));
+    sessionStorage.setItem(snoozeKey(code), "1");
   } catch {
     // Without storage it just asks again next time.
   }

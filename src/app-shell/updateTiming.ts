@@ -23,7 +23,7 @@ export function isBusy(): boolean {
 }
 
 // "Later", or swiping it away, asks again after this long.
-const ASK_AGAIN_MS = 30 * 60_000;
+const ASK_AGAIN_MS = 10 * 60_000;
 const TOAST_ID = "rm-update-ready";
 
 // Switches into the newest build found (a later check's newer one replaces it).
