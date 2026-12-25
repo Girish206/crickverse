@@ -208,7 +208,7 @@ function ProfileForm({ me }: { me: CricketMe }) {
           error={errors.email}
         />
         <small className="admin-hint d-block ms-1 mb-2">
-          If you want to sign in with a code, enter your email. Changing it needs your current password, below.
+          Add your email to get sign-in codes by email. Changing it needs your current password, below.
         </small>
         {player && (
           <ChipChoice

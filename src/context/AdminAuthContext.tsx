@@ -50,9 +50,9 @@ interface AdminAuthContextValue {
   admin: AdminIdentity | null;
   // `identifier` is a mobile number or an email address.
   login: (identifier: string, password: string) => Promise<void>;
-  // Sign in with a code emailed to the account.
+  // Sign in with a code sent to the account (WhatsApp or email).
   loginWithCode: (identifier: string, code: string) => Promise<void>;
-  // Sets a new password using a code emailed to the account, and signs in.
+  // Sets a new password using a code sent to the account, and signs in.
   resetPassword: (identifier: string, code: string, newPassword: string) => Promise<void>;
   // Signs in with the new account, or returns where the code confirming
   // the email went (nothing is created until it's sent with the code).

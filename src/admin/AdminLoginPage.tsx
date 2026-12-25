@@ -13,17 +13,28 @@ import { AuthShell } from "./AuthShell";
 import { SignUpCaptcha, type Captcha } from "./SignUpCaptcha";
 
 // What the API says comes after "Next" (runmitra-api lookupSignIn).
-// "code" and "reset" come from the password step: an emailed code to sign in
-// with, or to set a new password with. "verifyEmail" comes after joining with
-// an email: the code the API sent to confirm it, before the account is made.
+// "code" and "reset" come from the password step: a code sent on WhatsApp or
+// by email to sign in with, or to set a new password with. "verifyEmail"
+// comes after joining with an email: the code the API sent to confirm it,
+// before the account is made.
 // "captcha" comes after Create Account with no email, in its place.
 type Step = "identify" | "password" | "setPassword" | "register" | "code" | "reset" | "verifyEmail" | "captcha";
 type JoinStep = "setPassword" | "register";
+// Where a sign-in or reset code went (runmitra-api requestCode).
+type CodeChannel = "whatsapp" | "email";
+
+interface CodeSent {
+  channel: CodeChannel;
+  sentTo: string;
+  // The other way it can be sent, if the account has one.
+  alternative: CodeChannel | null;
+  resendInSeconds: number;
+}
 
 const COPY: Record<Step, { heading: string; subtitle: string; submit: string; loading: string }> = {
   identify: {
     heading: "Welcome to RunMitra",
-    subtitle: "Every ball. Every stat. Enter your email or mobile number to get started.",
+    subtitle: "Every ball. Every stat. Enter your mobile number to get started.",
     submit: "Next",
     loading: "Checking...",
   },
@@ -80,13 +91,15 @@ const PERKS = [
 ];
 
 // RunMitra sign-in and sign-up on one screen: the email or mobile number
-// first, then a password for an existing account, the invite code and a new
-// password for a team-added player who has none yet (the code proves the
-// number is theirs), or name and password for a new number. Both ways of
-// joining can add an email, which sign-in codes need; it's confirmed with a
-// code emailed to it before the account is made. A new number with no email
-// solves a captcha on that next screen instead. Signing in once keeps them
-// signed in on this device.
+// first. Then, for an existing account, a mobile number gets a sign-in code
+// straight away (on WhatsApp, or by email), with its password as the other
+// way in; an email goes to the password. A team-added player who has no
+// password yet gets the invite code and a new password (the code proves the
+// number is theirs), and a new number gets name and password. Both ways of
+// joining can add an email, where sign-in codes can go as well as WhatsApp;
+// it's confirmed with a code emailed to it before the account is made. A new
+// number with no email solves a captcha on that next screen instead. Signing
+// in once keeps them signed in on this device.
 export function AdminLoginPage() {
   const { login, loginWithCode, resetPassword, register } = useAdminAuth();
   const navigate = useNavigate();
@@ -106,10 +119,17 @@ export function AdminLoginPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  // The emailed code, the masked address it went to, and the resend countdown.
+  // The code, where it went (masked) and how, the other way it could go, and
+  // the resend countdown.
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState("");
+  const [sentVia, setSentVia] = useState<CodeChannel>("email");
+  const [alternative, setAlternative] = useState<CodeChannel | null>(null);
   const [resendIn, setResendIn] = useState(0);
+  // Who the last code was for (the number or email, as typed) and what for,
+  // so coming back to it within the resend wait goes to that code instead of
+  // asking for another.
+  const [lastCode, setLastCode] = useState<{ for: string; purpose: "login" | "reset" } | null>(null);
   // Which way they were joining when asked for the email's code or the captcha.
   const [joinedVia, setJoinedVia] = useState<JoinStep>("register");
   // The captcha step: the picture, what they typed, and whether asking for a
@@ -122,6 +142,9 @@ export function AdminLoginPage() {
   const captchaRequest = useRef(0);
 
   const mobile = normalizeMobile(identifier);
+  // The same person however the number was typed.
+  const who = mobile ?? identifier.trim().toLowerCase();
+  const hasLoginCode = lastCode?.for === who && lastCode.purpose === "login";
   const copy = COPY[step];
   const usesCode = step === "code" || step === "reset" || step === "verifyEmail";
   const joining = step === "setPassword" || step === "register";
@@ -172,8 +195,9 @@ export function AdminLoginPage() {
 
   function validate() {
     const next: Record<string, string> = {};
+    // The field asks for a mobile number, but an email still works.
     if (step === "identify" && !identifier.includes("@") && !mobile)
-      next.identifier = "Enter your email or 10-digit mobile number";
+      next.identifier = "Enter your 10-digit mobile number";
     if (step === "password" && !password) next.password = "Enter your password";
     if (step === "register" && name.trim().length < 2) next.name = "Enter your name";
     if (joining && email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) next.email = "Enter a valid email address";
@@ -194,7 +218,28 @@ export function AdminLoginPage() {
       "/admin/cricket/sign-in/lookup",
       { identifier: identifier.trim() },
     );
-    goTo(data.data.step);
+    if (data.data.step === "password" && mobile) await codeFirst();
+    else goTo(data.data.step);
+  }
+
+  // A mobile number that signs in already gets its code straight away, with
+  // its password as the other way in. When no code can go to it (no email,
+  // and WhatsApp off) the password is the way in, as it always was; any other
+  // reason it couldn't be sent is said above the password.
+  async function codeFirst() {
+    try {
+      await requestCode("login");
+      goTo("code");
+    } catch (err) {
+      const reason = isAxiosError(err) ? err.response?.data?.error?.code : undefined;
+      // Back here within a minute of the last code: that one still works.
+      if (reason === "CODE_COOLDOWN" && hasLoginCode) {
+        goTo("code");
+        return;
+      }
+      goTo("password");
+      if (reason !== "NO_EMAIL" && reason !== "EMAIL_OFF") setError(messageFor(err));
+    }
   }
 
   async function signIn() {
@@ -211,19 +256,31 @@ export function AdminLoginPage() {
     }
   }
 
-  // Emails a code, then moves to where it's entered. A number with no email
-  // on its account stays put, with the server saying who can help instead.
-  async function sendCode(next: "code" | "reset") {
+  // Asks the API for a code and keeps where it went. The API picks WhatsApp
+  // or email unless `channel` asks for one (resending the same way, or "Send
+  // by email instead").
+  async function requestCode(purpose: "login" | "reset", channel?: CodeChannel) {
+    const { data } = await apiClient.post<ApiEnvelope<CodeSent>>("/admin/auth/otp/request", {
+      app: "cricket",
+      email: identifier.trim(),
+      purpose,
+      channel,
+    });
+    setSentTo(data.data.sentTo);
+    setSentVia(data.data.channel);
+    setAlternative(data.data.alternative);
+    setResendIn(data.data.resendInSeconds);
+    setLastCode({ for: who, purpose });
+    setCode("");
+  }
+
+  // Sends a code, then moves to where it's entered. An account it can't
+  // reach stays put, with the server saying who can help instead.
+  async function sendCode(next: "code" | "reset", channel?: CodeChannel) {
     setError("");
     setLoading(true);
     try {
-      const { data } = await apiClient.post<ApiEnvelope<{ sentTo: string; resendInSeconds: number }>>(
-        "/admin/auth/otp/request",
-        { app: "cricket", email: identifier.trim(), purpose: next === "reset" ? "reset" : "login" },
-      );
-      setSentTo(data.data.sentTo);
-      setResendIn(data.data.resendInSeconds);
-      setCode("");
+      await requestCode(next === "reset" ? "reset" : "login", channel);
       if (step !== next) goTo(next);
     } catch (err) {
       setError(messageFor(err));
@@ -253,6 +310,8 @@ export function AdminLoginPage() {
     }
     setJoinedVia(via);
     setSentTo(toVerify.sentTo);
+    setSentVia("email");
+    setAlternative(null);
     setResendIn(toVerify.resendInSeconds);
     setCode("");
     setErrors({});
@@ -310,12 +369,17 @@ export function AdminLoginPage() {
   const togglePassword = () => setShowPassword((prev) => !prev);
 
   return (
-    <AuthShell heading={copy.heading} subtitle={copy.subtitle} longForm={step !== "identify" && step !== "password"}>
+    <AuthShell
+      heading={step === "code" && sentVia === "whatsapp" ? "Check WhatsApp" : copy.heading}
+      subtitle={copy.subtitle}
+      longForm={step !== "identify" && step !== "password"}
+    >
       <form onSubmit={handleSubmit} noValidate className="admin-login-form">
         {error && <div className="alert alert-danger admin-login-error text-center">{error}</div>}
 
         {step === "identify" ? (
           <InputComp
+            // Plain text, not a number pad, so an email can still be typed.
             type="text"
             name="email"
             autoComplete="username"
@@ -328,7 +392,7 @@ export function AdminLoginPage() {
             required
             icon={`fa-solid ${identifier.includes("@") ? "fa-envelope" : "fa-mobile-screen"}`}
             iconPosition="right"
-            label="Email or mobile number"
+            label="Mobile number"
             error={errors.identifier}
           />
         ) : (
@@ -395,7 +459,7 @@ export function AdminLoginPage() {
               error={errors.email}
             />
             <p className="admin-login-note mt-0 mb-2">
-              Add your email to sign in with a code. We'll email you a code to confirm it.
+              Add your email to get sign-in codes by email. We'll email you a code to confirm it.
             </p>
           </>
         )}
@@ -403,7 +467,7 @@ export function AdminLoginPage() {
         {usesCode && (
           <>
             <p className="admin-login-hint mt-0 mb-2">
-              Code sent to {sentTo} (valid 10 min)
+              Code sent {sentVia === "whatsapp" ? "on WhatsApp " : ""}to {sentTo} (valid 10 min)
             </p>
             <InputComp
               type="text"
@@ -502,8 +566,13 @@ export function AdminLoginPage() {
             <button type="button" disabled={loading} onClick={() => sendCode("reset")}>
               Forgot password?
             </button>
-            <button type="button" disabled={loading} onClick={() => sendCode("code")}>
-              Email me a code
+            <button
+              type="button"
+              disabled={loading}
+              // Back from the code screen within the resend wait: the code sent then still works.
+              onClick={() => (hasLoginCode && resendIn > 0 ? goTo("code") : sendCode("code"))}
+            >
+              Login with OTP
             </button>
           </div>
         )}
@@ -522,15 +591,29 @@ export function AdminLoginPage() {
               </button>
             ) : (
               <button type="button" onClick={() => goTo("password")}>
-                Use my password
+                Login with password
               </button>
             )}
             <button
               type="button"
               disabled={loading || resendIn > 0}
-              onClick={() => (step === "verifyEmail" ? resendSignUpCode() : sendCode(step === "reset" ? "reset" : "code"))}
+              onClick={() =>
+                step === "verifyEmail" ? resendSignUpCode() : sendCode(step === "reset" ? "reset" : "code", sentVia)
+              }
             >
               {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
+            </button>
+          </div>
+        )}
+        {/* WhatsApp only reaches a number that has it, so the other way is offered once a resend is allowed. */}
+        {usesCode && step !== "verifyEmail" && alternative && (
+          <div className="admin-login-links justify-content-center mt-1">
+            <button
+              type="button"
+              disabled={loading || resendIn > 0}
+              onClick={() => sendCode(step === "reset" ? "reset" : "code", alternative)}
+            >
+              {alternative === "email" ? "Send by email instead" : "Send on WhatsApp instead"}
             </button>
           </div>
         )}
