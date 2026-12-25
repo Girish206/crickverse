@@ -477,7 +477,7 @@
 
   .sidebar-mobile-logo img {
     display: block;
-    height: 40px;
+    height: 34px;
     max-width: 100%;
   }
   .sidebar-mobile-logo .is-dark {
@@ -490,10 +490,11 @@
   :root[data-bs-theme="dark"] .sidebar-mobile-logo .is-dark {
     display: flex;
   }
-  /* Shown at every width, unlike the navbar's */
+  /* Shown at every width, unlike the navbar's; a touch smaller than the
+     navbar's, so it sits quietly beside the header's buttons. */
   .sidebar-mobile-logo .navbar-brand-name {
     display: inline;
-    font-size: 1.6rem;
+    font-size: 1.25rem;
   }
 
   /* Dotted rule between the drawer header and the menu. */
@@ -503,6 +504,8 @@
     border-top: 1px solid var(--adm-line);
   }
 
+  /* Dark mode and close: two round buttons at the header's end. */
+  .sidebar-mobile-theme,
   .sidebar-mobile-close {
     width: 34px;
     height: 34px;
@@ -514,6 +517,33 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: transform 0.15s ease;
+  }
+  /* Both dip a little under a tap. */
+  .sidebar-mobile-theme:active,
+  .sidebar-mobile-close:active {
+    transform: scale(0.88);
+  }
+  /* The close cross: two bars, crossed (it forms and leaves in Layout.css). */
+  .sidebar-close-x {
+    position: relative;
+    width: 14px;
+    height: 14px;
+  }
+  .sidebar-close-x > span {
+    position: absolute;
+    top: 6px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .sidebar-close-x > span:nth-child(1) {
+    transform: rotate(45deg);
+  }
+  .sidebar-close-x > span:nth-child(2) {
+    transform: rotate(-45deg);
   }
 
   /* The drawer closes from its header instead. */
@@ -665,9 +695,19 @@
     margin: 0;
     padding: 12px 10px 12px 14px;  }
 
+  /* Dark mode and close stand out on the header's stadium: raised white
+     buttons in the light, the top bar's frosted ones (Navbar.css) in the dark. */
+  .sidebar.sidebar-open .sidebar-mobile-head .sidebar-mobile-theme,
   .sidebar.sidebar-open .sidebar-mobile-head .sidebar-mobile-close {
-    background: var(--adm-hover);
-    color: var(--adm-text-2);
+    background: #fff;
+    color: var(--adm-text);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.14);
+  }
+  :root[data-bs-theme="dark"] .sidebar.sidebar-open .sidebar-mobile-head .sidebar-mobile-theme,
+  :root[data-bs-theme="dark"] .sidebar.sidebar-open .sidebar-mobile-head .sidebar-mobile-close {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.35);
   }
 }
 

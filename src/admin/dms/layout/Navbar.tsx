@@ -21,7 +21,7 @@ interface NavbarProps {
     onShareApp: () => void;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onShareApp }) => {
+const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isSidebarOpen, isDark, toggleTheme, onShareApp }) => {
     const navigate = useNavigate();
     const [scrolled, setScrolled] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
@@ -81,22 +81,24 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
             <div className="navbar-corners" aria-hidden="true"></div>
             <nav className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
                 <div className="container-fluid d-flex justify-content-between align-items-center">
-                    {/* Left side: on phones their photo (it opens the menu
-                        drawer, which holds the account items too), then the logo. */}
+                    {/* Left side: on phones the menu button (it opens the menu
+                        drawer), then the logo. */}
                     <div className="navbar-left d-flex align-items-center">
+                        {/* Its three bars fold into a cross while the drawer is
+                            open, and back as it leaves (Navbar.css). */}
                         <button
                             type="button"
-                            className="navbar-user-chip navbar-drawer-avatar d-md-none"
+                            className={`navbar-theme-btn navbar-menu-btn d-md-none ${isSidebarOpen ? "is-open" : ""}`.trim()}
                             onClick={toggleSidebar}
                             aria-label="Menu"
+                            aria-expanded={isSidebarOpen}
                             title="Menu"
                         >
-                            <div
-                                className="user-avatar text-white rounded-circle d-flex align-items-center justify-content-center fw-bold"
-                                style={{ width: "36px", height: "36px", fontSize: "var(--fs-sm)", flexShrink: 0 }}
-                            >
-                                {avatar}
-                            </div>
+                            <span className="navbar-menu-bars" aria-hidden="true">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </span>
                         </button>
 
                         <div className="navbar-brand-container d-flex align-items-center">
@@ -108,33 +110,14 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
                         </div>
                     </div>
 
-                    {/* Right side: search, quick create, notifications, theme, and (wider
-                        screens) the account menu */}
+                    {/* Right side: search, quick create, notifications and the account
+                        menu (their photo alone on phones), which holds dark mode */}
                     <div className="d-flex align-items-center gap-2">
                     <GlobalSearch />
                     {/* Anyone can create a match or tournament (and then manage it). */}
                     <QuickCreate />
                     <NotificationBell />
-                    <button
-                        type="button"
-                        className="navbar-theme-btn navbar-theme-toggle"
-                        onClick={(event) => toggleTheme(event.currentTarget)}
-                        title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                    >
-                        {/* The theme it switches to: a moon in light mode, a sun in dark.
-                            The sun is drawn here (a disc and eight rounded rays):
-                            Font Awesome's reads as a settings cog at this size. */}
-                        {isDark ? (
-                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="4.2" fill="currentColor" />
-                                <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
-                            </svg>
-                        ) : (
-                            <i className="fa-solid fa-moon" aria-hidden="true"></i>
-                        )}
-                    </button>
-                    <div className="navbar-user-menu d-none d-md-block" ref={menuRef} data-tour="account">
+                    <div className="navbar-user-menu" ref={menuRef} data-tour="account">
                         <button
                             type="button"
                             className="navbar-user-chip"
@@ -149,8 +132,8 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
                             >
                                 {avatar}
                             </div>
-                            <span className="navbar-user-email d-none d-sm-inline">{admin?.name || admin?.email}</span>
-                            <i className={`fa-solid fa-chevron-${menuOpen ? "up" : "down"} navbar-user-caret d-none d-sm-inline`} aria-hidden="true"></i>
+                            <span className="navbar-user-email d-none d-md-inline">{admin?.name || admin?.email}</span>
+                            <i className={`fa-solid fa-chevron-${menuOpen ? "up" : "down"} navbar-user-caret d-none d-md-inline`} aria-hidden="true"></i>
                         </button>
                         {menuOpen && (
                             <div className="navbar-user-dropdown" role="menu">
@@ -201,6 +184,20 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isDark, toggleTheme, onS
                                     </span>
                                     <span className="navbar-user-dropdown-label">Share RunMitra</span>
                                     <i className="fa-solid fa-chevron-right navbar-user-dropdown-chevron" aria-hidden="true"></i>
+                                </button>
+                                {/* A switch: the menu stays open, so the flip shows. */}
+                                <button
+                                    type="button"
+                                    className="navbar-user-dropdown-item"
+                                    role="menuitemcheckbox"
+                                    aria-checked={isDark}
+                                    onClick={(event) => toggleTheme(event.currentTarget)}
+                                >
+                                    <span className="navbar-user-dropdown-icon">
+                                        <i className="fa-solid fa-moon" aria-hidden="true"></i>
+                                    </span>
+                                    <span className="navbar-user-dropdown-label">Dark mode</span>
+                                    <span className={`navbar-switch ${isDark ? "is-on" : ""}`.trim()} aria-hidden="true"></span>
                                 </button>
                                 <div className="navbar-user-dropdown-divider"></div>
                                 <button type="button" className="navbar-user-dropdown-item is-danger" role="menuitem" onClick={handleLogout}>

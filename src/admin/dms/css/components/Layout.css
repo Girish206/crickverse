@@ -115,6 +115,9 @@
       bottom: 0;
       left: 0;
       background: rgba(0, 0, 0, 0.4);
+      /* The page behind the open drawer, blurred (it fades with the overlay). */
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
       z-index: 9999 !important;
       /* Scrolling the drawer's menu never carries through to the page. */
       overscroll-behavior: contain;
@@ -141,14 +144,17 @@
 
    /* ===========================
      MOBILE ANIMATIONS
+     The drawer glides in and eases to a stop, its contents following a
+     beat behind, one after another; on closing it slips away quicker.
+     Closing has to finish inside Layout.tsx's 300ms, when it unmounts.
      =========================== */
 
    .slide-in-left {
-      animation: slideInLeft 0.3s forwards;
+      animation: slideInLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
    }
 
    .slide-out-left {
-      animation: slideOutLeft 0.3s forwards;
+      animation: slideOutLeft 0.26s cubic-bezier(0.4, 0, 1, 1) both;
    }
 
    @keyframes slideInLeft {
@@ -171,12 +177,108 @@
       }
    }
 
+   /* Opening: the profile card, each menu row, then the footer drift in
+      from a little to the left and fade up, one after another. */
+   .slide-in-left .sidebar-profile,
+   .slide-in-left .menu-group > *,
+   .slide-in-left .sidebar-footer {
+      animation: drawerItemIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+   }
+   .slide-in-left .sidebar-profile {
+      animation-delay: 0.06s;
+   }
+   .slide-in-left .menu-group > :nth-child(1) { animation-delay: 0.1s; }
+   .slide-in-left .menu-group > :nth-child(2) { animation-delay: 0.13s; }
+   .slide-in-left .menu-group > :nth-child(3) { animation-delay: 0.16s; }
+   .slide-in-left .menu-group > :nth-child(4) { animation-delay: 0.19s; }
+   .slide-in-left .menu-group > :nth-child(5) { animation-delay: 0.22s; }
+   .slide-in-left .menu-group > :nth-child(6) { animation-delay: 0.25s; }
+   .slide-in-left .menu-group > :nth-child(7) { animation-delay: 0.28s; }
+   .slide-in-left .menu-group > :nth-child(8) { animation-delay: 0.31s; }
+   .slide-in-left .menu-group > :nth-child(n + 9) { animation-delay: 0.34s; }
+   .slide-in-left .sidebar-footer {
+      animation-delay: 0.24s;
+   }
+
+   /* The close cross: as the drawer opens, it spins in while its two bars,
+      lying flat like the menu button's, swing round into an X; as the
+      drawer closes, it spins on and away. */
+   .slide-in-left .sidebar-close-x {
+      animation: drawerCloseIn 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) 0.1s both;
+   }
+   .slide-in-left .sidebar-close-x > span:nth-child(1) {
+      animation: drawerCloseBarA 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+   }
+   .slide-in-left .sidebar-close-x > span:nth-child(2) {
+      animation: drawerCloseBarB 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+   }
+   .slide-out-left .sidebar-close-x {
+      animation: drawerCloseOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+   }
+
+   @keyframes drawerCloseIn {
+      from {
+         opacity: 0;
+         transform: rotate(-180deg) scale(0.4);
+      }
+
+      to {
+         opacity: 1;
+         transform: none;
+      }
+   }
+
+   @keyframes drawerCloseBarA {
+      from {
+         transform: translateY(-3px) rotate(0deg);
+      }
+
+      to {
+         transform: rotate(45deg);
+      }
+   }
+
+   @keyframes drawerCloseBarB {
+      from {
+         transform: translateY(3px) rotate(0deg);
+      }
+
+      to {
+         transform: rotate(-45deg);
+      }
+   }
+
+   @keyframes drawerCloseOut {
+      from {
+         opacity: 1;
+         transform: none;
+      }
+
+      to {
+         opacity: 0;
+         transform: rotate(90deg) scale(0.5);
+      }
+   }
+
+   @keyframes drawerItemIn {
+      from {
+         opacity: 0;
+         transform: translateX(-18px);
+      }
+
+      to {
+         opacity: 1;
+         transform: none;
+      }
+   }
+
+   /* The dimmed, blurred page behind keeps pace with the drawer. */
    .fade-in {
-      animation: fadeIn 0.3s forwards;
+      animation: fadeIn 0.32s ease-out both;
    }
 
    .fade-out {
-      animation: fadeOut 0.3s forwards;
+      animation: fadeOut 0.26s ease-in both;
    }
 
    @keyframes fadeIn {
@@ -197,6 +299,24 @@
       to {
          opacity: 0;
       }
+   }
+}
+
+/* Less motion asked for: the drawer still slides, its contents come at once
+   and the close cross stays still. */
+@media (max-width: 769px) and (prefers-reduced-motion: reduce) {
+   .slide-in-left .sidebar-profile,
+   .slide-in-left .menu-group > *,
+   .slide-in-left .sidebar-footer,
+   .slide-in-left .sidebar-close-x,
+   .slide-in-left .sidebar-close-x > span,
+   .slide-out-left .sidebar-close-x {
+      animation: none;
+   }
+}
+@media (prefers-reduced-motion: reduce) {
+   .navbar-menu-bars > span {
+      transition: none;
    }
 }
 

@@ -31,7 +31,7 @@ export function useAdminTheme() {
     // behind the navigation buttons from the bottom tab bar (--bar-bg-center,
     // brand.css / dark.css).
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.isDark ? "#4a181c" : "#cf342f");
-    document.querySelector('meta[name="navigation-bar-color"]')?.setAttribute("content", theme.isDark ? "#1f2024" : "#ffffff");
+    document.querySelector('meta[name="navigation-bar-color"]')?.setAttribute("content", theme.isDark ? "#28292e" : "#ffffff");
     return () => root.removeAttribute("data-bs-theme");
   }, [theme.isDark]);
 

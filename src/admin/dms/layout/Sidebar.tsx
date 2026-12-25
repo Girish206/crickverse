@@ -8,6 +8,7 @@ import { formatMobile } from "../../cricket/mobile";
 import { PlayerAvatar } from "../../cricket/players/PlayerAvatar";
 import { AppIcon, type AppIconName } from "../../AppIcon";
 import { LanguageSheet } from "./LanguageSheet";
+import { ThemeIcon } from "./ThemeIcon";
 
 const Sidebar = ({
     activeSubItem,
@@ -18,6 +19,8 @@ const Sidebar = ({
     onShareApp,
     onShowQr,
     onWhatsNew,
+    isDark,
+    toggleTheme,
     showSignature = false,
 }: {
     activeSubItem: string;
@@ -29,6 +32,9 @@ const Sidebar = ({
     // The player's own QR code (also under Account → settings).
     onShowQr: () => void;
     onWhatsNew: () => void;
+    // Dark mode, a round button in the phone drawer's header (Layout).
+    isDark: boolean;
+    toggleTheme: (from: HTMLElement) => void;
     // The phone menu drawer ends with the Girish Creations signature.
     showSignature?: boolean;
 }) => {
@@ -224,11 +230,25 @@ const Sidebar = ({
                 </div>
                 <button
                     type="button"
+                    className="sidebar-mobile-theme"
+                    onClick={(event) => toggleTheme(event.currentTarget)}
+                    title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                    aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                >
+                    <ThemeIcon isDark={isDark} />
+                </button>
+                <button
+                    type="button"
                     className="sidebar-mobile-close"
                     onClick={() => setSidebarOpen(false)}
                     aria-label="Close menu"
                 >
-                    <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+                    {/* Two bars, so the cross can form as the drawer opens
+                        and spin away as it closes (Layout.css). */}
+                    <span className="sidebar-close-x" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                    </span>
                 </button>
             </div>
             <div className="sidebar-mobile-divider" aria-hidden="true"></div>
@@ -247,8 +267,7 @@ const Sidebar = ({
                 />
                 {isSidebarOpen && (
                     <>
-                        {/* Tapping the card opens Account (on phones the
-                            navbar has no account menu: its photo opens this drawer). */}
+                        {/* Tapping the card opens Account. */}
                         <Link
                             to="/profile"
                             className="sidebar-profile-link"

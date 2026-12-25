@@ -147,6 +147,8 @@ const Layout = ({
                             onShareApp={shareApp}
                             onShowQr={showQr}
                             onWhatsNew={openWhatsNew}
+                            isDark={isDark}
+                            toggleTheme={toggleTheme}
                             showSignature
                         />
                     </div>
@@ -164,6 +166,8 @@ const Layout = ({
                         onShareApp={shareApp}
                         onShowQr={showQr}
                         onWhatsNew={openWhatsNew}
+                        isDark={isDark}
+                        toggleTheme={toggleTheme}
                     />
                 </div>
             )}

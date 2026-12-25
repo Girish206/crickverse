@@ -210,7 +210,7 @@ const HOME_TIPS: TipStep[] = [
   {
     target: "account",
     title: "Your account",
-    text: "Edit your profile, photo and playing role, share RunMitra with friends, or sign out. The moon button switches dark mode.",
+    text: "Edit your profile, photo and playing role, switch dark mode, share RunMitra with friends, or sign out.",
   },
 ];
 

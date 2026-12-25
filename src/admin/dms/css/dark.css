@@ -16,26 +16,26 @@
 
   /* The bars in the dark theme: graphite a step above the page, so they
      still read as bars on the near-black background. */
-  --brand-gradient-top: linear-gradient(90deg, #26272c 0%, #1f2024 45%, #18191c 100%);
-  --brand-gradient-center: linear-gradient(90deg, #26272c 0%, #1a1b1e 50%, #26272c 100%);
+  --brand-gradient-top: linear-gradient(90deg, #2f3035 0%, #28292e 45%, #212226 100%);
+  --brand-gradient-center: linear-gradient(90deg, #2f3035 0%, #232428 50%, #2f3035 100%);
   /* The bottom tab bar's graphite is also the phone's navigation strip
      (navigation-bar-color, useAdminTheme.ts), so the bar runs into it. The top bar deepens to a dark rose where it meets the
      page (the light theme's Rose, brand.css, a step down); the bottom
      tab bar stays plain graphite, as the light one stays white. */
-  --bar-bg: linear-gradient(180deg, #1f2024 0%, #2a1d20 30%, #3f2226 70%, #4f272b 100%);
-  --bar-bg-center: #1f2024;
+  --bar-bg: linear-gradient(180deg, #28292e 0%, #322427 30%, #3f2226 70%, #4f272b 100%);
+  --bar-bg-center: #28292e;
   --bar-ink: #ffffff;
   --bar-ink-rgb: 255, 255, 255;
   --bar-line: rgba(255, 255, 255, 0.14);
   --bar-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.6);
   --bar-shadow-up: 0 -4px 18px rgba(0, 0, 0, 0.5);
   --bar-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --bar-ring: #1f2024; /* the tab bar's colour, around the raised tab */
+  --bar-ring: #28292e; /* the tab bar's colour, around the raised tab */
   --bar-gold: linear-gradient(180deg, #fff3b0 0%, #ffd23f 45%, #ff9a1f 100%);
   --bar-art: var(--brand-accent-bright);
   --bar-art-opacity: 0.8;
 
-  --adm-bg: #121316;
+  --adm-bg: #1b1c20;
   --adm-surface: var(--brand-navy-surface);
   --adm-raised: var(--brand-navy-raised);
   --adm-glass: var(--brand-navy-surface);
@@ -51,12 +51,12 @@
   --primary-rgb: var(--brand-accent-bright-rgb);
   --on-primary-solid: var(--brand-on-accent);
   --hero-fill: radial-gradient(120% 150% at 100% 0%, rgba(198, 40, 40, 0.24) 0%, transparent 55%),
-    linear-gradient(135deg, #2c2d33 0%, #1d1e22 65%);
+    linear-gradient(135deg, #35363c 0%, #26272b 65%);
   /* Page hero cards, dark: deep maroon fading into graphite, with a red glow
      top right. Backup = the graphite they used before (see index.css). */
   --hero-card-fill-backup: var(--hero-fill);
   --hero-card-fill: radial-gradient(120% 150% at 100% 0%, rgba(220, 50, 50, 0.34) 0%, transparent 55%),
-    linear-gradient(135deg, #3b1b1f 0%, #24171a 45%, #161619 100%);
+    linear-gradient(135deg, #3b1b1f 0%, #2b1e21 45%, #1f1f23 100%);
   --secondary: #b3b2ad;
   --secondary-rgb: 179, 178, 173;
 
@@ -122,13 +122,13 @@
 
   /* Bootstrap, so its components use the same graphite surfaces. */
   --bs-body-bg: var(--adm-surface);
-  --bs-body-bg-rgb: 27, 28, 32;
+  --bs-body-bg-rgb: 36, 37, 42;
   --bs-body-color: var(--adm-text-2);
   --bs-emphasis-color: var(--adm-text);
   --bs-heading-color: var(--adm-text);
   --bs-secondary-color: #a3a4a9;
   --bs-secondary-bg: var(--adm-raised);
-  --bs-tertiary-bg: #16171a;
+  --bs-tertiary-bg: #1f2024;
   --bs-border-color: var(--adm-line-strong);
   --bs-border-color-translucent: var(--adm-line);
   --bs-link-color: var(--brand-accent-bright);
@@ -267,9 +267,9 @@
 
 /* The toggle's icon, pictured on its own above the reveal: the old one
    spins away and shrinks, the new one spins in with a little overshoot.
-   Only the theme toggle's (Navbar.tsx): other buttons share
-   .navbar-theme-btn's look, and a view-transition-name must be unique. */
-.navbar-theme-toggle > * {
+   Only the phone drawer's theme button (Sidebar.tsx): a view-transition-name
+   must be unique, and the desktop sidebar's copy of it is never shown. */
+.sidebar-mobile-theme > * {
   view-transition-name: theme-toggle-icon;
 }
 ::view-transition-group(theme-toggle-icon) {
@@ -324,6 +324,7 @@
   :root[data-bs-theme="dark"] .sidebar {
     background: var(--adm-surface) !important;
   }
+  :root[data-bs-theme="dark"] .sidebar-mobile-theme,
   :root[data-bs-theme="dark"] .sidebar-mobile-close {
     background: var(--adm-raised);
     color: var(--adm-text);

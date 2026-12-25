@@ -658,10 +658,6 @@
     gap: 6px;
   }
 
-  .navbar .fa-bars {
-    font-size: var(--fs-lg) !important;
-  }
-
   /* A size down on phones, so it fits beside the buttons */
   .navbar-logo {
     height: 28px;
@@ -768,7 +764,6 @@
    bar, white on the dark one). Some selectors are listed again under the
    dark theme, to out-rank dark.css.
    =========================== */
-.navbar .fa-bars,
 .navbar .navbar-notif-btn,
 .navbar .navbar-notif-btn.has-unread,
 .navbar .navbar-user-email,
@@ -795,13 +790,47 @@
   background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16)), var(--cv-header-solid);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.35);
 }
-/* The menu button (phones): one of the round buttons, its icon theirs. */
+/* The menu button (phones): one of the round buttons, its icon three bars
+   that fold into a cross while the drawer is open (.is-open) and unfold as
+   it leaves. It dips a little under a tap. */
 .navbar .navbar-menu-btn {
-  text-decoration: none;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
-.navbar .navbar-menu-btn .fa-bars {
-  color: inherit !important;
-  font-size: var(--fs-md) !important;
+.navbar .navbar-menu-btn:active {
+  transform: scale(0.9);
+}
+.navbar-menu-bars {
+  position: relative;
+  width: 16px;
+  height: 12px;
+}
+.navbar-menu-bars > span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.navbar-menu-bars > span:nth-child(1) {
+  top: 0;
+}
+.navbar-menu-bars > span:nth-child(2) {
+  top: 5px;
+}
+.navbar-menu-bars > span:nth-child(3) {
+  top: 10px;
+}
+.navbar-menu-btn.is-open .navbar-menu-bars > span:nth-child(1) {
+  transform: translateY(5px) rotate(45deg);
+}
+.navbar-menu-btn.is-open .navbar-menu-bars > span:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+.navbar-menu-btn.is-open .navbar-menu-bars > span:nth-child(3) {
+  transform: translateY(-5px) rotate(-45deg);
 }
 .navbar .navbar-search-label {
   color: rgba(var(--bar-ink-rgb), 0.75);
@@ -857,6 +886,35 @@
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 
+/* Account menu: the Dark mode switch, on when the dark theme is. */
+.navbar-switch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--border-color);
+  transition: background 0.15s ease;
+}
+.navbar-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s ease;
+}
+.navbar-switch.is-on {
+  background: var(--primary);
+}
+.navbar-switch.is-on::after {
+  transform: translateX(13px);
+}
+
 /* Account menu: the chosen language beside "Language". */
 .navbar-user-dropdown-note {
   margin-left: 6px;
@@ -865,15 +923,17 @@
   font-weight: 500;
 }
 
-/* Layout "E": on phones their photo on the left opens the menu drawer.
-   Search, create and theme on the right. */
+/* On phones the menu button on the left opens the menu drawer; search,
+   create, theme and their photo (the account menu) on the right. */
 .navbar-left {
   gap: 10px;
   min-width: 0;
 }
-.navbar .navbar-drawer-avatar {
-  padding: 0;
-  flex-shrink: 0;
+/* Below md the chip shows the photo alone (no name), so its padding is even. */
+@media (max-width: 767.98px) {
+  .navbar-user-chip {
+    padding: 3px;
+  }
 }
 
 /* Light mode: a deeper shadow under the logo and name, so they lift off
@@ -897,10 +957,4 @@
 }
 :root[data-bs-theme="dark"] .navbar .navbar-brand-name-gold {
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.5));
-}
-
-/* The photo on the left (phones): the same strong lift as the logo, both
-   themes, keeping its white ring. */
-:root .navbar .navbar-user-chip.navbar-drawer-avatar .user-avatar {
-  box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, 0.6), 0 0 2px 2px rgba(0, 0, 0, 0.3);
 }

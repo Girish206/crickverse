@@ -77,13 +77,13 @@
     linear-gradient(135deg, #2a2b31 0%, #17181c 65%);
 
   /* Graphite surfaces (dark theme) */
-  --brand-navy-night: #0f1012;
-  --brand-navy-surface: #1b1c20;
-  --brand-navy-raised: #25262b;
+  --brand-navy-night: #18191d;
+  --brand-navy-surface: #24252a;
+  --brand-navy-raised: #2e2f35;
 
   /* "r, g, b" triplets, for rgba(var(--brand-…-rgb), alpha) */
   --brand-navy-rgb: 23, 24, 28;
-  --brand-navy-night-rgb: 15, 16, 18;
+  --brand-navy-night-rgb: 24, 25, 29;
   --brand-accent-rgb: 166, 29, 29;
   --brand-accent-fill-rgb: 198, 40, 40;
   --brand-accent-bright-rgb: 242, 109, 109;
