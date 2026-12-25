@@ -70,8 +70,10 @@ type LiveMatch = Omit<CricketMatch, "innings"> & { innings: (CricketInningsData 
 
 // The match in full once; while it's live, each change as it happens: only
 // the new balls (and the latest details), added onto what's held — like
-// useCricketMatch (see followLive).
-export function usePublicMatch(id: number) {
+// useCricketMatch (see followLive). `always`: followed whatever its state,
+// for the stream overlay, which is up before the toss and after the result,
+// and follows its settings as they change (CricketMatch.overlay).
+export function usePublicMatch(id: number, { always = false } = {}) {
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["cricket-public", "match", id],
@@ -82,10 +84,10 @@ export function usePublicMatch(id: number) {
       return data.data;
     },
   });
-  const live = query.data?.match.status === "live";
+  const following = always ? Boolean(query.data) : query.data?.match.status === "live";
 
   useEffect(() => {
-    if (!live) return;
+    if (!following) return;
     const key = ["cricket-public", "match", id];
     let held: PublicMatchData | undefined;
     return followLive<LiveMatch>({
@@ -115,7 +117,7 @@ export function usePublicMatch(id: number) {
         queryClient.setQueryData<PublicMatchData>(key, { ...asked, match });
       },
     });
-  }, [id, live, queryClient]);
+  }, [id, following, queryClient]);
 
   return query;
 }

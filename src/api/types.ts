@@ -596,6 +596,10 @@ export interface CricketMatch {
   events?: CricketMatchEvent[];
   // Anyone with the link can watch it without signing in.
   isPublic?: boolean | null;
+  // The live-stream overlay's settings from the Go live sheet, as the overlay
+  // link's query ("" = all the defaults; null = never set, each link's own
+  // stand in). A running overlay follows them (overlayOptionsOf).
+  overlay?: string | null;
   // Bumped on every score change (the API refuses writes from older copies).
   version?: number | null;
   playerOfMatchId: number | null;

@@ -194,6 +194,12 @@ export function overlayQuery(options: OverlayOptions) {
   return query ? `?${query}` : "";
 }
 
+// What an overlay shows: the match's settings from its Go live sheet, which
+// change as they're changed there (CricketMatch.overlay), or, on a match
+// never set up there, its link's own.
+export const overlayOptionsOf = (saved: string | null | undefined, link: URLSearchParams) =>
+  readOverlayOptions(saved == null ? link : new URLSearchParams(saved));
+
 // The Go live sheet's last choices on this device, so its link stays the same
 // from match to match. Kept as the link's query (only what differs from the
 // defaults), so a default changed later reaches what wasn't changed here.

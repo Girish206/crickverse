@@ -682,6 +682,25 @@ export function useSetCricketPlayerOfMatch() {
   );
 }
 
+// The live-stream overlay's settings (the Go live sheet), which a running
+// overlay follows. Nothing in the lists shows them: just this match's copy.
+export function useSetCricketMatchOverlay() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, overlay }: { id: number; overlay: string }) =>
+      (await apiClient.put<ApiEnvelope<CricketMatch>>(url(id, "/overlay"), { overlay })).data.data,
+    // Just the settings into the copy on screen, whose balls may be newer (one
+    // on its way) and whose stamp the live follow still needs to ask with.
+    onSuccess: (match) => {
+      holdMatch(match);
+      queryClient.setQueryData<CricketMatch>(
+        ["cricket-matches", match.id],
+        (held) => held && { ...held, overlay: match.overlay },
+      );
+    },
+  });
+}
+
 // Organisers and captains choose who else scores the match.
 export function useSetCricketMatchScorers() {
   return useMatchMutation(({ id, playerIds }: { id: number; playerIds: number[] }) =>

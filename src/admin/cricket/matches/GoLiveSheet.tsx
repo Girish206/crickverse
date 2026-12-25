@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
+import { useSetCricketMatchOverlay } from "../../../api/hooks/cricket/useCricketMatches";
 import { useCricketPlayers } from "../../../api/hooks/cricket/useCricketPlayers";
 import { usePublicPlayerCards } from "../../../api/hooks/cricket/useCricketPublic";
 import type { CricketMatch, CricketTournament } from "../../../api/types";
@@ -12,6 +13,8 @@ import {
   OVERLAY_REPLAY_LENGTHS,
   OVERLAY_VIEWS,
   accentStyle,
+  overlayQuery,
+  readOverlayOptions,
   saveOverlayOptions,
   savedOverlayOptions,
   type OverlayOptions,
@@ -79,6 +82,45 @@ const CARD_SAMPLES: { kind: "batter" | "bowler"; label: string }[] = [
   { kind: "bowler", label: "Bowler card" },
 ];
 
+// Waits this long after a change before sending it, so a few quick taps go
+// as one.
+const SEND_MS = 400;
+
+// Sends the sheet's settings (the overlay link's query) to the match a moment
+// after each change, and on closing: one at a time, the latest last. A
+// running overlay follows them (OverlayPage). A match never set up here gets
+// this device's choices as the sheet opens.
+function useSendOverlay(match: CricketMatch, query: string) {
+  const { mutateAsync } = useSetCricketMatchOverlay();
+  const sync = useRef({ sent: match.overlay ?? null, latest: query, busy: false });
+  const id = match.id;
+  const send = useCallback(async () => {
+    const state = sync.current;
+    if (state.busy) return;
+    state.busy = true;
+    try {
+      while (state.latest !== state.sent) {
+        const overlay = state.latest;
+        await mutateAsync({ id, overlay });
+        state.sent = overlay;
+      }
+    } catch {
+      toast.error("Couldn't update the stream", { description: "Check your connection, then make the change again" });
+    } finally {
+      state.busy = false;
+    }
+  }, [id, mutateAsync]);
+
+  useEffect(() => {
+    sync.current.latest = query;
+    if (query === sync.current.sent) return;
+    const timer = setTimeout(() => void send(), SEND_MS);
+    return () => clearTimeout(timer);
+  }, [query, send]);
+  // Closed straight after a change: still sent.
+  useEffect(() => () => void send(), [send]);
+}
+
 interface GoLiveSheetProps {
   match: CricketMatch;
   nameOf: NameOf;
@@ -91,15 +133,22 @@ interface GoLiveSheetProps {
 
 // Match settings' "Go live": the overlay for streaming the match (OverlayPage)
 // — what it shows and how, seen in a live preview — and its link, to paste
-// into OBS / Streamlabs or a phone streaming app as a browser source.
+// into OBS / Streamlabs or a phone streaming app as a browser source. Its
+// settings are the match's, so a change here shows on the stream at once.
 export function GoLiveSheet({ match, nameOf, tournament, onMakePublic, makingPublic, onClose }: GoLiveSheetProps) {
-  const [options, setOptions] = useState<OverlayOptions>(savedOverlayOptions);
+  // The match's settings, set here on any phone; on a match never set up,
+  // this device's last choices.
+  const [options, setOptions] = useState<OverlayOptions>(() =>
+    match.overlay == null ? savedOverlayOptions() : readOverlayOptions(new URLSearchParams(match.overlay)),
+  );
   useEffect(() => saveOverlayOptions(options), [options]);
+  useSendOverlay(match, overlayQuery(options).slice(1));
   const set = <K extends keyof OverlayOptions>(key: K, value: OverlayOptions[K]) =>
     setOptions((current) => ({ ...current, [key]: value }));
 
   // The overlay is a public page: it shows nothing for a private match.
   const isPublic = Boolean(match.isPublic || tournament?.isPublic);
+  // With the settings in it too, in case they couldn't be sent.
   const url = overlayUrl(match.id, options);
   const showsBar = options.view === "auto" || options.view === "bar";
   // For the preview's player card: photos and styles, and their figures.
@@ -183,6 +232,7 @@ export function GoLiveSheet({ match, nameOf, tournament, onMakePublic, makingPub
     >
       <p className="cricket-sheet-context">
         Put the live score on your stream: the overlay follows the match ball by ball, see-through over your camera.
+        Changes made here show on the stream as you make them.
       </p>
 
       <div className="cricket-golive-preview">
@@ -417,8 +467,8 @@ export function GoLiveSheet({ match, nameOf, tournament, onMakePublic, makingPub
           permissions on <em>Read access to OBS status</em> or higher, so it hears the key.
         </li>
         <li>
-          Score the match in RunMitra as usual — the overlay updates by itself. Changed something here? Copy the link
-          again and paste it over the old one.
+          Score the match in RunMitra as usual — the overlay updates by itself, and so does anything changed here, from
+          any phone that scores the match. There's no need to copy the link again.
         </li>
       </ol>
     </BottomSheet>

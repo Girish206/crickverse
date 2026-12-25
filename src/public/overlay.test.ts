@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import type { CricketBall, CricketInnings, CricketMatch } from "../api/types";
 import { cardKicker, cardStillDue, freshCards } from "./overlayCards";
 import { ballMark, ballMoments, newMoments } from "./overlayMoments";
-import { OVERLAY_DEFAULTS, accentStyle, overlayQuery, readOverlayOptions, type OverlayOptions } from "./overlayOptions";
+import {
+  OVERLAY_DEFAULTS,
+  accentStyle,
+  overlayOptionsOf,
+  overlayQuery,
+  readOverlayOptions,
+  type OverlayOptions,
+} from "./overlayOptions";
 import { overlayShown, overlayShownKey, overlayShownOfKey, type OverlayShown } from "./overlayShown";
 
 // The live-stream overlay's link options, and which screen Auto puts up as
@@ -42,6 +49,18 @@ describe("the overlay link", () => {
     for (const bad of ["replay=-5", "replay=1.5", "replay=abc", "replay=500", "replay="]) {
       assert.equal(read(bad).replay, 20, bad);
     }
+  });
+
+  it("follows the match's settings from Go live, and the link's own only on a match never set up there", () => {
+    const link = new URLSearchParams("style=corner&pos=top");
+    assert.equal(overlayOptionsOf(null, link).style, "corner");
+    assert.equal(overlayOptionsOf(undefined, link).top, true);
+    assert.deepEqual(overlayOptionsOf("view=card&wipe=0", link), { ...OVERLAY_DEFAULTS, view: "card", transitions: false });
+    // Set back to the defaults there: those, whatever the link says.
+    assert.deepEqual(overlayOptionsOf("", link), OVERLAY_DEFAULTS);
+    // What the sheet sends is the link's query, read back the same.
+    const options: OverlayOptions = { ...OVERLAY_DEFAULTS, style: "broadcast", replay: 30, accent: "1565c0" };
+    assert.deepEqual(overlayOptionsOf(overlayQuery(options).slice(1), link), options);
   });
 
   it("shows the ticker unless the link names another bar", () => {
