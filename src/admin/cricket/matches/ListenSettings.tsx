@@ -1,12 +1,13 @@
 import { LANGS, type Lang } from "../i18n";
 import SelectInput from "../../dms/components/SelectInput";
 import { setScorerPref, useScorerPrefs } from "./scorerPrefs";
+import { canSpeak as speechAvailable, cannotSpeakReason, primeSpeech } from "./speech";
 
 // Settings sheet rows for anyone on the match: read each ball out loud, and
 // the language for that (and for the scoring pad).
 export function ListenSettings() {
   const { voice, lang } = useScorerPrefs();
-  const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
+  const canSpeak = speechAvailable();
   return (
     <>
       <button
@@ -17,15 +18,13 @@ export function ListenSettings() {
         disabled={!canSpeak}
         onClick={() => {
           setScorerPref("voice", !voice);
-          // Browsers only speak after a tap: say something now, so the next
-          // ball's call isn't the first and silently dropped.
-          if (!voice && canSpeak) window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+          if (!voice && canSpeak) primeSpeech();
         }}
       >
         <i className="fa-solid fa-microphone-lines" aria-hidden="true"></i>
         <span>
           Read balls aloud
-          <small>{canSpeak ? "Each ball called out, with the score after wickets, boundaries and overs" : "This browser can't speak"}</small>
+          <small>{canSpeak ? "Each ball called out, with the score after wickets, boundaries and overs" : cannotSpeakReason()}</small>
         </span>
         <span className={`cricket-shot-toggle-knob ${voice ? "is-on" : ""}`.trim()} aria-hidden="true"></span>
       </button>

@@ -43,6 +43,7 @@ import { GoLiveSheet } from "./GoLiveSheet";
 import { setBurstSoundsOn, useBurstSoundsOn } from "./burstSounds";
 import { setPinnedMatch, usePinnedMatch } from "./pinnedMatch";
 import { pinScore } from "./scoreWindow";
+import { canFloatScore } from "./floatingScore";
 import { toast } from "sonner";
 import { MatchStatusBadge } from "./matchUi";
 import { SectionBoundary } from "../../../app-shell/SectionBoundary";
@@ -368,7 +369,9 @@ export function CricketMatchPage() {
                 toast.success(
                   popped
                     ? "Score pinned — its window stays on top of other tabs and apps"
-                    : "Score pinned — it stays on screen across the app",
+                    : canFloatScore()
+                      ? "Score pinned — it stays on screen, and floats over other apps when you leave"
+                      : "Score pinned — it stays on screen across the app",
                 ),
               );
             }}
@@ -378,10 +381,14 @@ export function CricketMatchPage() {
               Pin live score
               <small>
                 {pinnedHere
-                  ? "Floating on every screen of the app — tap it to come back here"
+                  ? canFloatScore()
+                    ? "On every screen of the app, and over other apps when you leave it"
+                    : "Floating on every screen of the app — tap it to come back here"
                   : pinnedMatch !== null
                     ? "Shows this match's score on every screen, in place of the one pinned now"
-                    : "Keep this match's score on screen while you use the rest of the app"}
+                    : canFloatScore()
+                      ? "Keep this match's score on screen, in the app and over other apps"
+                      : "Keep this match's score on screen while you use the rest of the app"}
               </small>
             </span>
             <span className={`cricket-shot-toggle-knob ${pinnedHere ? "is-on" : ""}`.trim()} aria-hidden="true"></span>

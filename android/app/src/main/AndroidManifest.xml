@@ -13,6 +13,7 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -58,4 +59,12 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Phones without a camera can still install it; scanning is optional. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- "Read balls aloud" (SpeechPlugin.java): since Android 11 the app can
+         only reach the phone's text-to-speech engine if it names it here. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 </manifest>

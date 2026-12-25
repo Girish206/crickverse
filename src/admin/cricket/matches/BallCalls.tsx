@@ -2,9 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ballsPerOverOf, type CricketBall, type CricketMatch } from "../../../api/types";
 import { milestonesOf, type Milestone } from "../analytics";
-import { CALLS, LANGS, t, type Lang } from "../i18n";
+import { CALLS, t, type Lang } from "../i18n";
 import { inningsSummary, isFour, isLegal, isSix, isWicket, type NameOf } from "../stats";
 import { getScorerPrefs } from "./scorerPrefs";
+import { speak } from "./speech";
 import "./analysis.css";
 
 // What goes with each new ball, beside the big four / six / out burst
@@ -65,22 +66,6 @@ function milestoneCall(m: Milestone, lang: Lang, nameOf: NameOf) {
     default:
       return null;
   }
-}
-
-// Says it in the language's voice if the phone has one, else in English (a
-// Kannada sentence read by an English voice is gibberish).
-function speak(text: string, englishText: string, lang: Lang) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  const code = LANGS.find((l) => l.value === lang)!.speech;
-  const voices = window.speechSynthesis.getVoices();
-  const voice = voices.find((v) => v.lang.replace("_", "-").toLowerCase().startsWith(code.slice(0, 2)));
-  const utterance = new SpeechSynthesisUtterance(voice || lang === "en" ? text : englishText);
-  utterance.lang = voice ? voice.lang : "en-IN";
-  if (voice) utterance.voice = voice;
-  utterance.rate = 1.05;
-  // A new ball cuts off the last one's call rather than queueing behind it.
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
 }
 
 export function BallCalls({ match, nameOf }: { match: CricketMatch; nameOf: NameOf }) {

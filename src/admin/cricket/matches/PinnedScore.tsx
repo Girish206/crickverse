@@ -2,9 +2,18 @@
 // following along ball by ball, until it's unpinned. Tapping it opens the
 // match. The pin is remembered on this device. On desktop Chrome / Edge it
 // can also pop out into a small always-on-top window (scoreWindow.ts), so it
-// stays in view over other apps.
+// stays in view over other apps; in the Android app, leaving the app floats
+// it in a small window over other apps (floatingScore.ts).
 
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -15,12 +24,14 @@ import { battingOrder, formatMatchDate, matchStageLabel, matchStateLine, matchTe
 import { TeamMark } from "../teams/TeamMark";
 import { setPinnedMatch, usePinnedMatch } from "./pinnedMatch";
 import { canPopOutScore, closeScoreWindow, popOutScore, useScoreWindow } from "./scoreWindow";
+import { setScoreFloats, useFloatingScore } from "./floatingScore";
 import "./pinnedScore.css";
 
 // Mounted once by the layout; shows nothing unless a match is pinned.
 export function PinnedScore() {
   const id = usePinnedMatch();
   const popped = useScoreWindow();
+  const floating = useFloatingScore();
 
   // Unpinned: the popped-out window goes too.
   useEffect(() => {
@@ -28,10 +39,10 @@ export function PinnedScore() {
   }, [id]);
 
   if (id === null) return null;
-  return <PinnedScoreCard key={id} id={id} popped={popped} />;
+  return <PinnedScoreCard key={id} id={id} popped={popped} floating={floating} />;
 }
 
-function PinnedScoreCard({ id, popped }: { id: number; popped: Window | null }) {
+function PinnedScoreCard({ id, popped, floating }: { id: number; popped: Window | null; floating: boolean }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { data: match, isError } = useCricketMatch(id);
@@ -52,11 +63,20 @@ function PinnedScoreCard({ id, popped }: { id: number; popped: Window | null }) 
     else if (matchStatus && !seenLive.current) setPinnedMatch(null);
   }, [matchStatus]);
 
+  // In the Android app, leaving it floats the score while it's pinned.
+  const loaded = Boolean(match);
+  useEffect(() => {
+    if (!loaded) return;
+    setScoreFloats(true);
+    return () => setScoreFloats(false);
+  }, [loaded]);
+
   if (!match) return null;
   const onOwnPage = pathname === `/matches/${id}` || pathname.startsWith(`/matches/${id}/`);
-  // Popped out it's always shown (it's outside the app); in the app, the
-  // match's own pages already show the score.
-  if (!popped && onOwnPage) return null;
+  // Popped out or floating it's always shown (it's outside the app); in the
+  // app, the match's own pages already show the score.
+  const outside = Boolean(popped) || floating;
+  if (!outside && onOwnPage) return null;
 
   const perOver = ballsPerOverOf(match);
   const live = match.status === "live";
@@ -102,11 +122,11 @@ function PinnedScoreCard({ id, popped }: { id: number; popped: Window | null }) 
 
   const card = (
     <div
-      ref={popped ? undefined : drag.ref}
-      className={`cv-pinned-score is-${status.toLowerCase()} ${popped ? "is-popped" : "is-draggable"}`}
-      style={popped ? undefined : drag.style}
-      onPointerDown={popped ? undefined : drag.onPointerDown}
-      onClickCapture={popped ? undefined : drag.onClickCapture}
+      ref={outside ? undefined : drag.ref}
+      className={`cv-pinned-score is-${status.toLowerCase()} ${outside ? "is-popped" : "is-draggable"}`}
+      style={outside ? undefined : drag.style}
+      onPointerDown={outside ? undefined : drag.onPointerDown}
+      onClickCapture={outside ? undefined : drag.onClickCapture}
       role="region"
       aria-label="Pinned score"
     >
@@ -116,7 +136,7 @@ function PinnedScoreCard({ id, popped }: { id: number; popped: Window | null }) 
           {status}
         </span>
         <span className="cv-pinned-score-stage">{matchStageLabel(match)}</span>
-        {!popped && canPopOutScore() && (
+        {!outside && canPopOutScore() && (
           <button
             type="button"
             className="cv-pinned-score-icon"
@@ -127,15 +147,18 @@ function PinnedScoreCard({ id, popped }: { id: number; popped: Window | null }) 
             <i className="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
           </button>
         )}
-        <button
-          type="button"
-          className="cv-pinned-score-icon"
-          aria-label="Unpin score"
-          title="Unpin"
-          onClick={() => setPinnedMatch(null)}
-        >
-          <i className="fa-solid fa-xmark" aria-hidden="true"></i>
-        </button>
+        {/* Floating, the window's own ✕ unpins it. */}
+        {!floating && (
+          <button
+            type="button"
+            className="cv-pinned-score-icon"
+            aria-label="Unpin score"
+            title="Unpin"
+            onClick={() => setPinnedMatch(null)}
+          >
+            <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        )}
       </div>
       <button type="button" className="cv-pinned-score-body" onClick={openMatch} title="Open the match">
         {rows.map((row) => (
@@ -175,7 +198,31 @@ function PinnedScoreCard({ id, popped }: { id: number; popped: Window | null }) 
     </div>
   );
 
+  if (floating) return <FloatingFrame>{card}</FloatingFrame>;
   return popped ? createPortal(card, popped.document.body) : card;
+}
+
+// The app's floating window: the page is only as big as the window, and the
+// card fills it, drawn at its popped-out size and scaled to fit.
+const FLOAT_W = 320;
+const FLOAT_H = 160;
+const fitScale = () => Math.min(window.innerWidth / FLOAT_W, window.innerHeight / FLOAT_H);
+
+function FloatingFrame({ children }: { children: ReactNode }) {
+  const [scale, setScale] = useState(fitScale);
+  useEffect(() => {
+    const fit = () => setScale(fitScale());
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  return createPortal(
+    <div className="cv-score-float">
+      <div className="cv-score-float-card" style={{ zoom: scale }}>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
 }
 
 // The in-app card can be dragged anywhere on screen (mouse or finger); where

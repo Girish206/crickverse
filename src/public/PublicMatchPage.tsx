@@ -11,6 +11,7 @@ import { BallBurst } from "../admin/cricket/matches/BallBurst";
 import { BallCalls } from "../admin/cricket/matches/BallCalls";
 import { FanZone } from "../admin/cricket/matches/FanZone";
 import { setScorerPref, useScorerPrefs } from "../admin/cricket/matches/scorerPrefs";
+import { canSpeak, primeSpeech } from "../admin/cricket/matches/speech";
 import { setBurstSoundsOn, useBurstSoundsOn } from "../admin/cricket/matches/burstSounds";
 import { Scorecard } from "../admin/cricket/matches/Scorecard";
 import { exportScorecardPdf } from "../admin/cricket/matches/scorecardExport";
@@ -156,7 +157,7 @@ function MatchView({ data: { match, tournament, players } }: { data: PublicMatch
         >
           <i className={`fa-solid ${soundsOn ? "fa-volume-high" : "fa-volume-xmark"}`} aria-hidden="true"></i>
         </button>
-        {live && "speechSynthesis" in window && (
+        {live && canSpeak() && (
           <button
             type="button"
             className="cv-pm-share"
@@ -166,7 +167,7 @@ function MatchView({ data: { match, tournament, players } }: { data: PublicMatch
             title={voice ? "Stop reading balls aloud" : "Read balls aloud"}
             onClick={() => {
               setScorerPref("voice", !voice);
-              if (!voice) window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+              if (!voice) primeSpeech();
             }}
           >
             <i className={`fa-solid ${voice ? "fa-microphone-lines" : "fa-microphone-lines-slash"}`} aria-hidden="true"></i>

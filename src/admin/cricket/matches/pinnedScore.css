@@ -275,6 +275,27 @@ body.cv-score-window {
   font-size: 18px;
 }
 
+/* ---- Floating over other apps (the Android app: floatingScore.ts): the
+   page is the size of that small window, and the card covers all of it,
+   drawn at 320 × 160 and scaled to fit (PinnedScore.tsx) ---- */
+.cv-score-float {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  background: var(--adm-surface, #fff);
+}
+
+.cv-score-float-card {
+  width: 320px;
+  height: 160px;
+}
+
+.cv-score-float .cv-pinned-score.is-popped {
+  height: 100%;
+}
+
 /* Phones: a compact card (narrower, tighter, smaller type) that covers less
    of the page, above the bottom tab bar on the main screens. */
 @media (max-width: 769px) {
