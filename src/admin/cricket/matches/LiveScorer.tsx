@@ -138,9 +138,20 @@ interface LiveScorerProps {
   // already shows them). `blocked`: the first can't be shown until it's
   // sent (a wicket that didn't get through), so the pad waits.
   queue: { waiting: number; blocked: boolean; sending: boolean; paused: boolean };
+  // How many are watching now, for the score card (undefined until known).
+  watching?: number;
 }
 
-export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, matchSettings, onEnterResult, queue }: LiveScorerProps) {
+export function LiveScorer({
+  match,
+  nameOf,
+  settingsOpen,
+  onCloseSettings,
+  matchSettings,
+  onEnterResult,
+  queue,
+  watching,
+}: LiveScorerProps) {
   // The connection strip says scoring is kept on this phone only here.
   useScoringOnScreen();
   const innings = match.innings[match.innings.length - 1];
@@ -692,6 +703,7 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
         crr: "12.47",
         chase: { target: 312, requiredRate: "186.00" },
         need: { runs: 67, balls: 2 },
+        watching: 128_456,
       }
     : {
         team: match.teams[innings.battingTeam].name,
@@ -706,6 +718,7 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
         projected: projectedScore(match),
         chase,
         need: chase && { runs: chase.need, balls: chase.ballsLeft },
+        watching,
       };
 
   // On phones the dock is fixed to the bottom of the screen; the page keeps

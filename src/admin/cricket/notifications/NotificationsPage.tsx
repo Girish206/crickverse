@@ -19,6 +19,7 @@ const ICONS: Record<AppNotification["kind"], string> = {
   fixture: "fa-calendar-days",
   role: "fa-user-gear",
   follower: "fa-user-plus",
+  unfinished: "fa-hourglass-half",
 };
 
 function ago(iso: string) {

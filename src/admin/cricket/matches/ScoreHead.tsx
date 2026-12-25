@@ -21,7 +21,12 @@ export type ScoreHeadData = {
   chase: { target: number; requiredRate: string; dlsPar?: number | null; dlsMargin?: number | null } | null;
   // The chase's bottom line: runs still needed from the balls left.
   need: { runs: number; balls: number } | null;
+  // How many have the match open right now (see useMatchViewers); left out
+  // until it's known.
+  watching?: number | null;
 };
+
+const compact = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
 
 const dlsStanding = (margin: number) => {
   const runs = Math.abs(margin);
@@ -44,6 +49,12 @@ export function ScoreHead({ data }: { data: ScoreHeadData }) {
         <span className="cricket-scorer-team" title={data.team}>
           {data.team}
         </span>
+        {data.watching != null && (
+          <span className="cricket-scorer-watching" title="Watching now" aria-label={`${data.watching} watching now`}>
+            <i className="fa-solid fa-eye" aria-hidden="true"></i>
+            {compact.format(data.watching)}
+          </span>
+        )}
         <span className="cricket-scorer-innings-tag">{data.inningsTag}</span>
       </div>
       <div className="cricket-scorer-score-row">

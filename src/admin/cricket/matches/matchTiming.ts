@@ -1,4 +1,4 @@
-import type { CricketMatch } from "../../../api/types";
+import type { CricketInnings, CricketMatch } from "../../../api/types";
 
 // How long a match was played, given it can be finished and reopened again
 // and again: each finish and reopen is logged, and the spells it sat
@@ -59,4 +59,18 @@ export function closedSpells(match: CricketMatch, innings?: number): [number, nu
 export function playedMs(from: number, to: number, spells: [number, number][]) {
   const closed = spells.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0);
   return Math.max(0, to - from - closed);
+}
+
+// Minutes a batter at the crease has been in, up to `now`: since the ball
+// before their first one in the innings (the wicket or retirement that let
+// them in; for an opener, the first ball), or since the last ball if they've
+// only just come in. Spells the match sat finished don't count. Null when the
+// balls carry no times (older matches).
+export function minutesIn(match: CricketMatch, innings: CricketInnings, playerId: number, now = Date.now()) {
+  const { balls } = innings;
+  if (balls.length === 0) return 0;
+  const first = balls.findIndex((ball) => ball.batterId === playerId || ball.nonStrikerId === playerId);
+  const from = first === -1 ? balls[balls.length - 1].at : balls[Math.max(first - 1, 0)].at;
+  if (!from) return null;
+  return Math.floor(playedMs(Date.parse(from), now, closedSpells(match)) / 60_000);
 }

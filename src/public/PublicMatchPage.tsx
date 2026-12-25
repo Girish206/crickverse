@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { isNotPublic, usePublicMatch, type PublicMatchData } from "../api/hooks/cricket/useCricketPublic";
-import { useMatchViewers } from "../api/hooks/cricket/useMatchViewers";
+import { useLeaveWhenGone, useMatchViewers } from "../api/hooks/cricket/useMatchViewers";
 import { useNameOf } from "./publicNames";
 import { ListCard } from "../admin/components/ListCard";
 import { MatchShareSheet } from "../admin/cricket/matches/MatchShareSheet";
@@ -78,6 +78,7 @@ function MatchView({ data: { match, tournament, players } }: { data: PublicMatch
   const tr = useAppText();
   const nameOf = useNameOf(players);
   const { data: viewers } = useMatchViewers(match.id, { live: match.status === "live", isPublic: true });
+  useLeaveWhenGone(match.id, { live: match.status === "live", isPublic: true });
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const [sharing, setSharing] = useState(false);
@@ -220,7 +221,7 @@ function MatchView({ data: { match, tournament, players } }: { data: PublicMatch
               </>
             )}
             {tab === "live" && (
-              <LiveView match={match} nameOf={nameOf} isPublic />
+              <LiveView match={match} nameOf={nameOf} isPublic watching={viewers?.watching} />
             )}
             {tab === "scorecard" && <Scorecard match={match} nameOf={nameOf} />}
             {LOCKED_TABS.has(tab) && <SignInToSee label={tabs.find((t) => t.value === tab)!.label} tab={tab} />}

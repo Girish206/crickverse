@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { CricketMatch, CricketMatchEvent } from "../../../api/types";
-import { closedSpells, originalEndOf, playedMs, reopenableNow } from "./matchTiming";
+import { closedSpells, minutesIn, originalEndOf, playedMs, reopenableNow } from "./matchTiming";
 
 // A reopened match's playing time leaves out the spells it sat finished, and
 // it can only be reopened within a day of when it first ended.
@@ -60,5 +60,35 @@ describe("reopened match timing", () => {
     const match = matchOf([0, 40], [event("finished", 40), event("reopened", 60), event("finished", 1400)], 1400);
     assert.equal(reopenableNow(match, t0 + (40 + 23 * 60) * MIN), true);
     assert.equal(reopenableNow(match, t0 + (40 + 25 * 60) * MIN), false);
+  });
+});
+
+describe("minutes at the crease", () => {
+  // Openers 1 and 2; 1 out on the third ball (minute 10), 3 in from the fourth.
+  const ball = (minutes: number, batterId: number, nonStrikerId: number) => ({ at: iso(minutes), batterId, nonStrikerId });
+  const balls = [ball(0, 1, 2), ball(5, 1, 2), ball(10, 1, 2), ball(12, 3, 2)];
+  const liveMatch = (events: CricketMatchEvent[] = [], innings = { balls }) =>
+    ({ status: "live", events, innings: [innings] }) as unknown as CricketMatch;
+  const minutes = (match: CricketMatch, playerId: number, now: number) =>
+    minutesIn(match, match.innings[0], playerId, t0 + now * MIN);
+
+  it("counts an opener from the first ball, and a new batter from the wicket that let them in", () => {
+    assert.equal(minutes(liveMatch(), 2, 30), 30);
+    assert.equal(minutes(liveMatch(), 3, 30), 20);
+  });
+
+  it("counts a batter who's only just come in from the last ball", () => {
+    // The last ball was at minute 12.
+    assert.equal(minutes(liveMatch(), 4, 30), 18);
+  });
+
+  it("leaves out the time the match sat finished", () => {
+    // 30 minutes since the first ball, 10 of them finished.
+    assert.equal(minutes(liveMatch([event("finished", 15), event("reopened", 25)]), 2, 30), 20);
+  });
+
+  it("is nothing before the first ball, and unknown without ball times", () => {
+    assert.equal(minutes(liveMatch([], { balls: [] }), 1, 30), 0);
+    assert.equal(minutes(liveMatch([], { balls: [{ at: null, batterId: 1, nonStrikerId: 2 }] } as never), 1, 30), null);
   });
 });

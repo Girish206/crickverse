@@ -20,6 +20,7 @@ import { BowlingNow } from "./BowlingNow";
 import { ResultBanner } from "./result/ResultNote";
 import { ScoreHead } from "./ScoreHead";
 import { extrasDetail } from "./matchUtils";
+import { minutesIn } from "./matchTiming";
 import { WinProbability } from "./WinProbability";
 import { FanFeed } from "./FanZone";
 import { EmptyState } from "../../components/EmptyState";
@@ -27,7 +28,18 @@ import { EmptyState } from "../../components/EmptyState";
 // The read-only "Live" tab for players: the score, the ball history, who's in, then
 // commentary on the last two overs (the Overs tab has them all). The awards (top performers) wait
 // until it's over, with the result.
-export function LiveView({ match, nameOf, isPublic = false }: { match: CricketMatch; nameOf: NameOf; isPublic?: boolean }) {
+// `watching`: how many have the match open now, for the score card.
+export function LiveView({
+  match,
+  nameOf,
+  isPublic = false,
+  watching,
+}: {
+  match: CricketMatch;
+  nameOf: NameOf;
+  isPublic?: boolean;
+  watching?: number;
+}) {
   const innings = match.innings[match.innings.length - 1];
   if (match.status === "scheduled" || !innings) {
     return (
@@ -69,6 +81,7 @@ export function LiveView({ match, nameOf, isPublic = false }: { match: CricketMa
           chase,
           // Before the chase's first ball, the banner below says what's needed.
           need: chase && innings.balls.length > 0 ? { runs: chase.need, balls: chase.ballsLeft } : null,
+          watching,
         }}
       />
       <WinProbability match={match} />
@@ -87,36 +100,45 @@ export function LiveView({ match, nameOf, isPublic = false }: { match: CricketMa
         </div>
       )}
 
-      {/* Who's in, Cricbuzz style: Batter R B 4s 6s SR, then Bowler O M R W
-          ECO 0s NB WD, each on its own grid so its columns line up. */}
+      {/* Who's in, Cricbuzz style: Batter R B 4s 6s SR 0s Mins, then Bowler
+          O M R W ECO 0s NB WD, on the same columns, so each of the bowler's
+          figures sits under one of the batters' (the dots under the dots) and
+          WD ends the row. Too wide for the screen, the batting and the bowling
+          each scroll sideways on their own; the names stay put. */}
       <section className="cricket-crease is-table">
-        <div className="cricket-crease-head">
-          <span>Batter</span>
-          <span>R</span>
-          <span>B</span>
-          <span>4s</span>
-          <span>6s</span>
-          <span>SR</span>
+        <div className="cricket-crease-scroll">
+          <div className="cricket-crease-head">
+            <span>Batter</span>
+            <span>R</span>
+            <span>B</span>
+            <span>4s</span>
+            <span>6s</span>
+            <span>SR</span>
+            <span>0s</span>
+            <span title="Minutes at the crease">Mins</span>
+          </div>
+          {[innings.strikerId, innings.nonStrikerId].map((playerId, i) => {
+            if (playerId === null) return null;
+            const row = batting.find((r) => r.playerId === playerId);
+            return (
+              <div key={playerId} className="cricket-crease-row">
+                <span className="cricket-crease-name">
+                  <PlayerLink playerId={playerId}>{nameOf(playerId)}</PlayerLink>
+                  {i === 0 && <span className="cricket-crease-strike" title="On strike" aria-label="On strike"> *</span>}
+                </span>
+                <span className="cricket-crease-main">{row?.runs ?? 0}</span>
+                <span>{row?.balls ?? 0}</span>
+                <span>{row?.fours ?? 0}</span>
+                <span>{row?.sixes ?? 0}</span>
+                <span>{strikeRate(row?.runs ?? 0, row?.balls ?? 0)}</span>
+                <span>{row?.dots ?? 0}</span>
+                <span>{minutesIn(match, innings, playerId) ?? "–"}</span>
+              </div>
+            );
+          })}
         </div>
-        {[innings.strikerId, innings.nonStrikerId].map((playerId, i) => {
-          if (playerId === null) return null;
-          const row = batting.find((r) => r.playerId === playerId);
-          return (
-            <div key={playerId} className="cricket-crease-row">
-              <span className="cricket-crease-name">
-                <PlayerLink playerId={playerId}>{nameOf(playerId)}</PlayerLink>
-                {i === 0 && <span className="cricket-crease-strike" title="On strike" aria-label="On strike"> *</span>}
-              </span>
-              <span className="cricket-crease-main">{row?.runs ?? 0}</span>
-              <span>{row?.balls ?? 0}</span>
-              <span>{row?.fours ?? 0}</span>
-              <span>{row?.sixes ?? 0}</span>
-              <span>{strikeRate(row?.runs ?? 0, row?.balls ?? 0)}</span>
-            </div>
-          );
-        })}
         {innings.bowlerId !== null && (
-          <div className="cricket-crease-bowler">
+          <div className="cricket-crease-scroll">
             <div className="cricket-crease-head">
               <span>Bowler</span>
               <span>O</span>

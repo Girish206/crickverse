@@ -1517,8 +1517,22 @@
   border: 0;  border-radius: var(--radius-lg);
   background: var(--hero-fill);
   color: #fff;}
+/* Dark: the graphite would sink into the graphite page, so a deep maroon
+   with the red glow top right (like the top bar), and the strips below the
+   score a lighter shade darker, so none goes blacker than the page. */
 :root[data-bs-theme="dark"] .cricket-scorer-head {
   border: 1px solid var(--adm-line);
+  background: radial-gradient(120% 150% at 100% 0%, rgba(230, 60, 60, 0.32) 0%, transparent 55%),
+    linear-gradient(135deg, #4d1d22 0%, #3a1a1e 55%, #2d1a1e 100%);
+}
+:root[data-bs-theme="dark"] .cricket-scorer-stats {
+  background: rgba(0, 0, 0, 0.2);
+}
+:root[data-bs-theme="dark"] .cricket-scorer-need {
+  background: rgba(0, 0, 0, 0.28);
+}
+:root[data-bs-theme="dark"] .cricket-scorer-dls {
+  background: rgba(0, 0, 0, 0.36);
 }
 /* A floodlit ground, faint across the top of the card, behind the score
    (the break card draws its own art, around the target). */
@@ -1581,6 +1595,27 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+/* How many are watching now: an eye and the count, beside the innings tag,
+   a shade darker so the two read apart. */
+.cricket-scorer-watching {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cricket-scorer-watching i {
+  font-size: 0.9em;
+  color: rgba(255, 255, 255, 0.75);
 }
 .cricket-scorer-score-row {
   display: flex;
@@ -2501,21 +2536,17 @@
   line-height: 1;
   letter-spacing: 0.02em;
 }
-/* Captain: solid gold. Vice-captain: gold outline. Keeper: solid teal. */
-.cricket-crease-role-tag.is-c {
-  color: #5a3d00;
-  background: linear-gradient(180deg, #ffd666, #f2b01e);
-  box-shadow: 0 1px 2px rgba(150, 100, 0, 0.35);
+/* Quiet, so the names lead: captain and keeper a soft grey chip, the
+   vice-captain an outline. */
+.cricket-crease-role-tag.is-c,
+.cricket-crease-role-tag.is-wk {
+  color: var(--adm-text-2);
+  background: color-mix(in srgb, var(--adm-text) 10%, transparent);
 }
 .cricket-crease-role-tag.is-vc {
-  color: #9a6a00;
-  background: rgba(242, 176, 30, 0.12);
-  border: 1px solid #e0a51f;
-}
-.cricket-crease-role-tag.is-wk {
-  color: #fff;
-  background: linear-gradient(180deg, #2bb7a3, #128a7a);
-  box-shadow: 0 1px 2px rgba(10, 90, 80, 0.35);
+  color: var(--adm-text-2);
+  background: transparent;
+  border: 1px solid var(--adm-line-strong);
 }
 /* The name line's gap spaces the name, badges and style pill evenly; C and
    WK together sit a little closer. */
@@ -2524,9 +2555,6 @@
 }
 .cricket-crease-name-line .cricket-player-style-tag {
   margin-left: 0;
-}
-:root[data-bs-theme="dark"] .cricket-crease-role-tag.is-vc {
-  color: #ffd27a;
 }
 .cricket-crease-meta-line {
   display: flex;
@@ -4922,10 +4950,18 @@
   font-weight: 600;
 }
 /* Live view: who's in (LiveView), laid out like Cricbuzz's mini scorecard
-   — Batter R B 4s 6s SR, Bowler O M R W ECO — on one grid, every row the
-   same column widths so the numbers line up under their headings. */
+   — Batter R B 4s 6s SR 0s Mins, Bowler O M R W ECO 0s NB WD — on the same
+   columns: the name, then eight figures. The batters fill the first seven,
+   the bowler all eight, so every figure lines up under its heading and the
+   bowler's sit under the batters'. */
 .cricket-crease.is-table {
-  --crease-cols: minmax(0, 1fr) 34px 30px 26px 26px 48px;
+  /* The names' column at its narrowest: roomier on a wider phone. */
+  --crease-name: clamp(124px, 38vw, 168px);
+  --crease-cols: minmax(var(--crease-name), 1fr) 34px 30px 26px 26px 46px 24px 30px 24px;
+  /* The rows' narrowest: the names, the figures (240px), their gaps (32px)
+     and the padding at the end (12px). Past it, the figures scroll. */
+  --crease-min: calc(var(--crease-name) + 284px);
+  --crease-edge: rgba(23, 24, 28, 0.14);
   display: block;
   padding: 0;
   margin: 12px 0;
@@ -4935,14 +4971,66 @@
   background: var(--adm-surface, #fff);
   box-shadow: none;
 }
+:root[data-bs-theme="dark"] .cricket-crease.is-table {
+  --crease-edge: rgba(0, 0, 0, 0.55);
+}
+/* The batting and the bowling each scroll sideways on their own. */
+.cricket-crease-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.cricket-crease-scroll + .cricket-crease-scroll {
+  border-top: 1px solid var(--border-color);
+}
 .cricket-crease-head,
 .cricket-crease-row {
+  --crease-pad-y: 7px;
   display: grid;
   grid-template-columns: var(--crease-cols);
   align-items: center;
   column-gap: 4px;
-  padding: 7px 12px;
+  min-width: var(--crease-min);
+  /* The left padding is the name's own, so it stays put with it. */
+  padding: var(--crease-pad-y) 12px var(--crease-pad-y) 0;
   font-variant-numeric: tabular-nums;
+}
+/* The names stay put while the figures pass under them, covering the row's
+   full height (its top and bottom padding too), so the edge runs from top to
+   bottom. */
+.cricket-crease-head > :first-child,
+.cricket-crease-row > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  align-self: stretch;
+  margin-block: calc(-1 * var(--crease-pad-y));
+  padding: var(--crease-pad-y) 8px var(--crease-pad-y) 12px;
+  background: var(--adm-surface, #fff);
+}
+.cricket-crease-head > :first-child {
+  background: var(--adm-raised);
+}
+/* Once the figures have scrolled, a line and a soft shadow down the names'
+   right side (where the browser can follow the scroll in CSS). */
+@supports (animation-timeline: scroll()) {
+  .cricket-crease-scroll {
+    scroll-timeline: --crease-x x;
+  }
+  .cricket-crease-head > :first-child,
+  .cricket-crease-row > :first-child {
+    animation: cricket-crease-edge linear both;
+    animation-timeline: --crease-x;
+    animation-range: 0 16px;
+  }
+}
+@keyframes cricket-crease-edge {
+  from {
+    box-shadow: 1px 0 0 transparent, 0 0 0 transparent;
+  }
+  to {
+    box-shadow: 1px 0 0 var(--border-color), 6px 0 8px -6px var(--crease-edge);
+  }
 }
 .cricket-crease-head > span:not(:first-child),
 .cricket-crease-row > span:not(:first-child) {
@@ -4950,8 +5038,7 @@
   white-space: nowrap;
 }
 .cricket-crease-head {
-  padding-top: 6px;
-  padding-bottom: 6px;
+  --crease-pad-y: 6px;
   background: var(--adm-raised);
   color: var(--muted-color);
   font-size: var(--fs-2xs);
@@ -4961,15 +5048,6 @@
   border-top: 1px solid var(--border-color);
   font-size: var(--fs-sm);
   color: var(--theme-text-dark);
-}
-/* The bowler has more columns than the batters: they scroll if they don't fit. */
-.cricket-crease-bowler {
-  overflow-x: auto;
-}
-.cricket-crease-bowler > .cricket-crease-head,
-.cricket-crease-bowler > .cricket-crease-row {
-  --crease-cols: minmax(90px, 1fr) 34px 22px 26px 22px 44px 22px 24px 24px;
-  min-width: 364px;
 }
 .cricket-crease-name {
   min-width: 0;

@@ -50,7 +50,7 @@ import { exportScorecardCsv, exportScorecardPdf } from "./scorecardExport";
 import { isNativeApp } from "../../../app-shell/platform";
 import { MatchAwards } from "./MatchAwards";
 import { PotmPicker } from "./PotmPicker";
-import { useMatchViewers } from "../../../api/hooks/cricket/useMatchViewers";
+import { useLeaveWhenGone, useMatchViewers } from "../../../api/hooks/cricket/useMatchViewers";
 import { MatchInfo } from "./MatchInfo";
 import { MatchInsights } from "./MatchInsights";
 import { LiveView } from "./LiveView";
@@ -106,6 +106,7 @@ export function CricketMatchPage() {
   // sent below.
   const { match, waiting, blocked } = useQueuedMatch(serverMatch);
   const { data: viewers } = useMatchViewers(id, { live: match?.status === "live" });
+  useLeaveWhenGone(id, { live: match?.status === "live" });
   const { data: tournament } = useCricketTournament(match?.tournamentId ?? 0, Boolean(match?.tournamentId));
   const deleteMatch = useDeleteCricketMatch();
   const setScorers = useSetCricketMatchScorers();
@@ -683,6 +684,7 @@ export function CricketMatchPage() {
                 matchSettings={matchSettings}
                 onEnterResult={organiser ? () => openResult() : undefined}
                 queue={{ waiting, blocked, ...ballQueue }}
+                watching={viewers?.watching}
               />
               </SectionBoundary>
             ) : seat.busy ? (
@@ -800,7 +802,7 @@ export function CricketMatchPage() {
                             )}
                           </div>
                         )}
-                        <LiveView match={match} nameOf={nameOf} />
+                        <LiveView match={match} nameOf={nameOf} watching={viewers?.watching} />
                       </>
                     ) : (
                       <div className="cricket-summary">

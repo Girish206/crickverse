@@ -4,6 +4,7 @@ import { apiClient } from "../../client";
 import { getAllRows } from "../../pages";
 import { isAxiosError } from "axios";
 import { followLive } from "./followLive";
+import { heldWatching, setWatching } from "./useMatchViewers";
 import { holdMatch, REFS, wholeMatches } from "./matchLists";
 import type { ListedMatch } from "./matchStore";
 import { toast } from "sonner";
@@ -129,11 +130,18 @@ export function useCricketMatch(id: number) {
         // Not while the scorer is saving a ball (their own save brings the
         // new state).
         held = queryClient.isMutating() > 0 ? undefined : queryClient.getQueryData<CricketMatch>(matchKey);
-        return held && { known: held.innings.map((inn) => inn.balls.length).join(","), since: held.updatedAt };
+        return (
+          held && {
+            known: held.innings.map((inn) => inn.balls.length).join(","),
+            since: held.updatedAt,
+            watching: heldWatching(queryClient, id),
+          }
+        );
       },
-      apply: (data) => {
+      apply: (data, watching) => {
+        if (watching !== undefined) setWatching(queryClient, id, watching);
         // Something newer arrived meanwhile (a save): keep that.
-        if (!held || queryClient.getQueryData(matchKey) !== held || queryClient.isMutating() > 0) return;
+        if (!data || !held || queryClient.getQueryData(matchKey) !== held || queryClient.isMutating() > 0) return;
         const asked = held;
         const next: CricketMatch = {
           ...data,

@@ -10,6 +10,10 @@ import type { ApiEnvelope } from "../../types";
 // Paused while the tab is hidden. A match never written since updatedAt was
 // added has no stamp to wait on: it's asked every few seconds until its next
 // change stamps it.
+//
+// An ask can also carry the count of who's watching the page holds: the
+// server then answers as soon as that count changes too (with no match, just
+// the count), and sends it with each change of the match.
 
 const NO_STAMP_MS = 4_000;
 // The server answers within ~25s; past this the connection has quietly died
@@ -45,11 +49,13 @@ export function followLive<T>({
   apply,
 }: {
   url: string;
-  // What to send: `known` balls and the held match's `since`, or nothing to
-  // wait (nothing held yet, or the scorer is mid-save).
-  ask: () => { known: string; since: string | null | undefined } | undefined;
-  // A changed match: add it onto what's held.
-  apply: (data: T) => void;
+  // What to send: `known` balls and the held match's `since` (and the count
+  // of who's watching held, if any), or nothing to wait (nothing held yet,
+  // or the scorer is mid-save).
+  ask: () => { known: string; since: string | null | undefined; watching?: number } | undefined;
+  // A changed match to add onto what's held (null: only the count of who's
+  // watching changed), and that count when the server sent it.
+  apply: (data: T | null, watching: number | undefined) => void;
 }) {
   const stop = new AbortController();
   const { signal } = stop;
@@ -67,13 +73,13 @@ export function followLive<T>({
         continue;
       }
       try {
-        const { data, status } = await apiClient.get<ApiEnvelope<T>>(url, {
-          params: { known: params.known, since: params.since ?? undefined },
+        const { data, status } = await apiClient.get<ApiEnvelope<T | null> & { watching?: number }>(url, {
+          params: { known: params.known, since: params.since ?? undefined, watching: params.watching },
           signal,
           timeout: ASK_TIMEOUT_MS,
         });
         failures = 0;
-        if (status !== 204 && !signal.aborted) apply(data.data);
+        if (status !== 204 && !signal.aborted) apply(data.data, data.watching);
         if (!params.since) await sleep(NO_STAMP_MS, signal);
       } catch {
         // Offline, a deploy, too many asks: try again shortly.

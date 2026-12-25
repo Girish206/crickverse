@@ -77,14 +77,17 @@
   width: 32px;
   height: 32px;
 }
-/* The striker ringed in the brand red, the bowler in the ball-four blue. */
-.cricket-crease-marker.is-striker .cricket-crease-face,
-.cricket-crease-trow.is-striker .cricket-crease-face {
+/* On the pitch, the striker ringed in the brand red and the bowler in the
+   ball-four blue, to tell them apart where they stand. In the table, a plain
+   hairline: the striker's row says who's on strike. */
+.cricket-crease-marker.is-striker .cricket-crease-face {
   box-shadow: 0 0 0 2px var(--adm-surface, #fff), 0 0 0 3.5px var(--primary);
 }
-.cricket-crease-marker.is-bowler .cricket-crease-face,
-.cricket-crease-trow.is-bowling .cricket-crease-face {
+.cricket-crease-marker.is-bowler .cricket-crease-face {
   box-shadow: 0 0 0 2px var(--adm-surface, #fff), 0 0 0 3.5px var(--ball-four);
+}
+.cricket-crease-table .cricket-crease-face {
+  box-shadow: 0 0 0 1px var(--adm-line-strong);
 }
 
 /* ---------- Pitch view ---------- */
@@ -283,6 +286,9 @@
 }
 
 /* ---------- Table view ---------- */
+/* A broadcast scorecard: neutral labels and figures, the runs the strongest,
+   and the striker the one thing marked out (a bar down the left of their
+   row, and the bat on their photo). */
 .cricket-crease-table {
   display: flex;
   flex-direction: column;
@@ -315,15 +321,22 @@
 .cricket-crease-trow.is-head.is-bowling {
   border-top: 1px solid var(--adm-line);
 }
+/* The column labels as a scorecard writes them: R, B, 4s, 6s, SR, Econ. */
+.cricket-crease-trow.is-head > :not(:first-child) {
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
 .cricket-crease-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  color: var(--adm-text);
 }
-.cricket-crease-trow.is-head.is-batting .cricket-crease-tag {
+.cricket-crease-trow.is-head.is-batting .cricket-crease-tag i {
   color: var(--primary);
 }
-.cricket-crease-trow.is-head.is-bowling .cricket-crease-tag {
+.cricket-crease-trow.is-head.is-bowling .cricket-crease-tag i {
   color: var(--ball-four);
 }
 .cricket-crease-trow.is-player {
@@ -348,32 +361,26 @@
   cursor: default;
 }
 .cricket-crease-trow.is-striker {
-  background: rgba(var(--primary-rgb), 0.08);
+  background: color-mix(in srgb, var(--adm-text) 3%, var(--adm-surface));
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 .cricket-crease-trow.is-striker:hover:not(:disabled) {
-  background: rgba(var(--primary-rgb), 0.12);
+  background: color-mix(in srgb, var(--adm-text) 6%, var(--adm-surface));
 }
 .cricket-crease-trow .is-runs {
   font-size: var(--fs-md);
   font-weight: 800;
   color: var(--adm-text);
 }
-.cricket-crease-trow.is-striker .is-runs {
-  color: var(--primary);
-}
+/* Strike rate and economy, the quietest. */
 .cricket-crease-trow .is-small {
   font-size: var(--fs-xs);
+  color: var(--muted-color);
 }
-.cricket-crease-trow .is-four {
-  font-weight: 800;
-  color: var(--ball-four);
-}
+.cricket-crease-trow .is-four,
 .cricket-crease-trow .is-six {
-  font-weight: 800;
-  color: var(--ball-six);
-}
-:root[data-bs-theme="dark"] .cricket-crease-trow .is-six {
-  color: #fbbf24;
+  font-weight: 700;
+  color: var(--adm-text);
 }
 .cricket-crease-who-cell {
   display: flex;
@@ -411,16 +418,13 @@
   font-size: var(--fs-2xs);
   color: var(--muted-color);
 }
-.cricket-crease-trow.is-striker .cricket-crease-who-note {
-  font-weight: 600;
-  color: var(--primary);
-}
 
-/* Wickets in red; economy by what an over costs. */
-.cricket-crease-card .is-wkts {
+/* On the pitch, wickets in red; in both views, economy by what an over
+   costs. */
+.cricket-crease-marker-figs .is-wkts {
   color: var(--danger-fill);
 }
-:root[data-bs-theme="dark"] .cricket-crease-card .is-wkts {
+:root[data-bs-theme="dark"] .cricket-crease-marker-figs .is-wkts {
   color: #f87171;
 }
 .cricket-crease-econ.is-good {

@@ -4,6 +4,7 @@ import { isAxiosError } from "axios";
 import { apiClient } from "../../client";
 import { getPages, uniqueById } from "../../pages";
 import { followLive } from "./followLive";
+import { heldWatching, setWatching } from "./useMatchViewers";
 import { REFS, wholePublicMatches } from "./matchLists";
 import type { ListedMatch } from "./matchStore";
 import type { ApiEnvelope, CricketMatch, CricketPlayer, CricketTournament } from "../../types";
@@ -63,11 +64,18 @@ export function usePublicMatch(id: number) {
       url: `/admin/cricket/public/matches/${id}/live`,
       ask: () => {
         held = queryClient.getQueryData<PublicMatchData>(key);
-        return held && { known: held.match.innings.map((inn) => inn.balls.length).join(","), since: held.match.updatedAt };
+        return (
+          held && {
+            known: held.match.innings.map((inn) => inn.balls.length).join(","),
+            since: held.match.updatedAt,
+            watching: heldWatching(queryClient, id),
+          }
+        );
       },
-      apply: (data) => {
+      apply: (data, watching) => {
+        if (watching !== undefined) setWatching(queryClient, id, watching);
         // A full reload landed meanwhile: keep that.
-        if (!held || queryClient.getQueryData(key) !== held) return;
+        if (!data || !held || queryClient.getQueryData(key) !== held) return;
         const asked = held;
         const match: CricketMatch = {
           ...data,

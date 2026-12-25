@@ -647,7 +647,7 @@ export interface ReleaseNoteItem {
 // One line of the notifications list (the bell).
 export interface AppNotification {
   id: number;
-  kind: "started" | "result" | "milestone" | "award" | "team" | "fixture" | "role" | "follower";
+  kind: "started" | "result" | "milestone" | "award" | "team" | "fixture" | "role" | "follower" | "unfinished";
   title: string;
   body: string;
   // The page it opens.
