@@ -1,5 +1,9 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "notes": []
+  "versionCode": 9,
+  "versionName": "1.7",
+  "notes": [
+    "Match notifications on your phone",
+    "Shared match, tournament and team links open right in the app",
+    "Later updates install from inside the app"
+  ]
 }
