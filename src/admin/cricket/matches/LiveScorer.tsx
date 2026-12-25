@@ -39,12 +39,13 @@ import { PlayerAvatar } from "../players/PlayerAvatar";
 import { OutArt } from "./OutArt";
 import { PlayerPicker, type PickItem } from "./PlayerPicker";
 import { ScoreHead, type ScoreHeadData } from "./ScoreHead";
-import { usePlayerPhotos, withoutRoleMark } from "./matchUtils";
+import { extrasDetail, usePlayerPhotos } from "./matchUtils";
 import { isBurstPlaying, useBurstPlaying } from "./burstPlaying";
 import { shotZoneAt } from "./ShotMap";
 import { ManageSquadSheet } from "./scorer/ManageSquadSheet";
 import { CorrectBallSheet } from "./scorer/CorrectBallSheet";
 import { EndChaseSheet } from "./scorer/EndChaseSheet";
+import { CreaseCard } from "./scorer/CreaseCard";
 import { InningsBreakCard } from "./scorer/InningsBreakCard";
 import { PenaltySheet } from "./scorer/PenaltySheet";
 import { ShortRunSheet } from "./scorer/ShortRunSheet";
@@ -74,17 +75,13 @@ import {
 import {
   ballChipClass,
   ballLabel,
-  ballTotal,
   battingCard,
   bowlingCard,
   cantBat,
   chaseInfo,
   inningsSummary,
-  isFour,
   isFreeHitNext,
   isLegal,
-  isSix,
-  isWicket,
   oversOf,
   oversText,
   projectedScore,
@@ -104,7 +101,6 @@ function oversBowled(innings: CricketInnings, bowlerId: number, perOver: number)
   }
   return overs.size;
 }
-
 
 const blankBall: CricketBallInput = {
   runs: 0,
@@ -705,6 +701,8 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
         overs: summary.overs,
         maxOvers: match.overs,
         crr: rate(summary.runs, summary.legalBalls, perOver),
+        progress: match.overs > 0 ? summary.legalBalls / (match.overs * perOver) : undefined,
+        extras: { total: summary.extras.total, detail: extrasDetail(summary.extras) },
         projected: projectedScore(match),
         chase,
         need: chase && { runs: chase.need, balls: chase.ballsLeft },
@@ -828,259 +826,25 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
       ) : null}
 
       {!inningsBreak && (
-      <div className="cricket-crease-card">
-        {/* Batters section */}
-        <div className="cricket-crease-section">
-          <div className="cricket-crease-section-header">
-            <span className="cricket-crease-section-tag">
-              <i className="fa-solid fa-baseball-bat-ball" aria-hidden="true"></i>
-              <span>Batting</span>
-            </span>
-            <div className="cricket-crease-header-actions">
-              {(() => {
-                let lastWicketIdx = -1;
-                for (let idx = innings.balls.length - 1; idx >= 0; idx--) {
-                  if (isWicket(innings.balls[idx])) {
-                    lastWicketIdx = idx;
-                    break;
-                  }
-                }
-                const pshipBallsList = innings.balls.slice(lastWicketIdx + 1);
-                const pshipRuns = pshipBallsList.reduce((sum, b) => sum + ballTotal(b), 0);
-                const pshipBalls = pshipBallsList.filter((b) => b.extraType !== "wide" && !b.noDelivery).length;
-                return (
-                  <span className="cricket-crease-econ-badge" title="Current partnership">
-                    P&apos;ship {pshipRuns} ({pshipBalls}b)
-                  </span>
-                );
-              })()}
-              <button
-                type="button"
-                className="cricket-crease-swap-btn"
-                hidden={lastMan}
-                disabled={busy || innings.strikerId === null || innings.nonStrikerId === null}
-                onClick={() =>
-                  setPlayers.mutate({ id: match.id, strikerId: innings.nonStrikerId, nonStrikerId: innings.strikerId })
-                }
-                title="Swap strike"
-                aria-label="Swap strike"
-              >
-                <i className="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i>
-                <span>Swap strike</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="cricket-crease-players">
-            {(["strikerId", "nonStrikerId"] as const).filter((slot) => !lastMan || slot === "strikerId").map((slot, i) => {
-              const playerId = slot === "strikerId" ? facing : innings[slot];
-              const row = batting.find((r) => r.playerId === playerId);
-              const isStriker = i === 0;
-              const runs = row?.runs ?? 0;
-              const balls = row?.balls ?? 0;
-              const fours = row?.fours ?? 0;
-              const sixes = row?.sixes ?? 0;
-              const sr = balls > 0 ? ((runs / balls) * 100).toFixed(1) : "0.0";
-              const facedBalls =
-                playerId !== null
-                  ? innings.balls.filter((b) => b.batterId === playerId && b.extraType !== "wide" && !b.noDelivery)
-                  : [];
-              const dots = facedBalls.filter((b) => b.runs === 0).length;
-              const batTeam = match.teams[innings.battingTeam];
-              const roles: string[] = [];
-              if (playerId !== null) {
-                if (batTeam.captainId === playerId) roles.push("C");
-                else if (batTeam.viceCaptainId === playerId) roles.push("VC");
-                if (batTeam.keeperId === playerId) roles.push("WK");
-              }
-              return (
-                <button
-                  key={slot}
-                  type="button"
-                  className={`cricket-crease-player-row ${isStriker ? "is-striker" : ""}`}
-                  disabled={playerId === null || busy}
-                  onClick={() => startBatterChange(slot)}
-                  title={playerId === null ? undefined : `Change ${isStriker ? "striker" : "non-striker"}`}
-                >
-                  <span className="cricket-crease-avatar-wrap">
-                    {playerId !== null ? (
-                      <PlayerAvatar name={nameOf(playerId)} photoUrl={photoOf(playerId)} className="cricket-crease-avatar" />
-                    ) : (
-                      <span className="cricket-crease-avatar is-empty">
-                        <i className="fa-solid fa-user" aria-hidden="true"></i>
-                      </span>
-                    )}
-                    {isStriker && playerId !== null && (
-                      <span className="cricket-crease-strike-dot" aria-hidden="true" title="On strike">
-                        <i className="fa-solid fa-baseball-bat-ball"></i>
-                      </span>
-                    )}
-                  </span>
-                  <span className="cricket-crease-who">
-                    <span className="cricket-crease-name-line">
-                      <span className="cricket-crease-name">
-                        {playerId === null ? "—" : withoutRoleMark(nameOf(playerId))}
-                        {isStriker && playerId !== null && <span className="cricket-crease-star">*</span>}
-                      </span>
-                      {roles.length > 0 && (
-                        <CreaseRoleBadges roles={roles} />
-                      )}
-                    </span>
-                    <span className="cricket-crease-meta-line">
-                      <span>Dots {dots}</span>
-                      <span className="cricket-crease-dot-sep">·</span>
-                      <span className={`cricket-crease-stat is-4${fours ? " has" : ""}`}>4s <b>{fours}</b></span>
-                      <span className="cricket-crease-dot-sep">·</span>
-                      <span className={`cricket-crease-stat is-6${sixes ? " has" : ""}`}>6s <b>{sixes}</b></span>
-                      <span className="cricket-crease-dot-sep">·</span>
-                      <span className="cricket-crease-sr">SR {sr}</span>
-                    </span>
-                  </span>
-                  <span className="cricket-crease-figs-col">
-                    <strong className="cricket-crease-runs">{runs}</strong>
-                    <span className="cricket-crease-balls">({balls})</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Divider */}
-        <div className="cricket-crease-divider" />
-
-        {/* Bowler section */}
-        <div className="cricket-crease-section">
-          <div className="cricket-crease-section-header">
-            <span className="cricket-crease-section-tag is-bowler-tag">
-              <i className="fa-solid fa-baseball" aria-hidden="true"></i>
-              <span>Bowling</span>
-            </span>
-            <div className="cricket-crease-header-actions">
-              {(() => {
-                const ext = summary.extras;
-                const extParts: string[] = [];
-                if (ext.wides > 0) extParts.push(`${ext.wides}wd`);
-                if (ext.noBalls > 0) extParts.push(`${ext.noBalls}nb`);
-                if (ext.byes > 0) extParts.push(`${ext.byes}b`);
-                if (ext.legByes > 0) extParts.push(`${ext.legByes}lb`);
-                if (ext.penalty > 0) extParts.push(`${ext.penalty}p`);
-                return (
-                  <span
-                    className="cricket-crease-econ-badge"
-                    title={`Innings extras${extParts.length > 0 ? `: ${extParts.join(", ")}` : ""}`}
-                  >
-                    Extras {ext.total}
-                    {extParts.length > 0 && <span className="cricket-crease-extras-detail"> ({extParts.join(", ")})</span>}
-                  </span>
-                );
-              })()}
-              <button
-                type="button"
-                className="cricket-prev-overs-trigger-btn"
-                onClick={() => setPrevOversOpen(true)}
-                title="View the bowlers and the last overs"
-              >
-                <i className="fa-solid fa-baseball" aria-hidden="true"></i>
-                <span>Bowlers</span>
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="cricket-crease-player-row is-bowler-row"
-            disabled={innings.bowlerId === null || busy}
-            onClick={startBowlerChange}
-            title={innings.bowlerId === null ? undefined : "Change bowler"}
-          >
-            <span className="cricket-crease-avatar-wrap">
-              {innings.bowlerId !== null ? (
-                <PlayerAvatar name={nameOf(innings.bowlerId)} photoUrl={photoOf(innings.bowlerId)} className="cricket-crease-avatar" />
-              ) : (
-                <span className="cricket-crease-avatar is-empty">
-                  <i className="fa-solid fa-baseball" aria-hidden="true"></i>
-                </span>
-              )}
-              <span className="cricket-crease-strike-dot is-ball" aria-hidden="true">
-                <i className="fa-solid fa-baseball"></i>
-              </span>
-            </span>
-            <span className="cricket-crease-who">
-              <span className="cricket-crease-name-line">
-                <span className="cricket-crease-name">
-                  {innings.bowlerId === null ? "—" : withoutRoleMark(nameOf(innings.bowlerId))}
-                </span>
-                {innings.bowlerId !== null && (() => {
-                  const bowlTeam = match.teams[1 - innings.battingTeam];
-                  const roles: string[] = [];
-                  if (bowlTeam.captainId === innings.bowlerId) roles.push("C");
-                  else if (bowlTeam.viceCaptainId === innings.bowlerId) roles.push("VC");
-                  return roles.length > 0 ? (
-                    <CreaseRoleBadges roles={roles} />
-                  ) : null;
-                })()}
-              </span>
-              <span className="cricket-crease-meta-line">
-                {innings.bowlerId !== null ? (() => {
-                  const bowlerBalls = innings.balls.filter(
-                    (b) => b.bowlerId === innings.bowlerId && b.extraType !== "penalty",
-                  );
-                  const bDots = bowlerRow?.dots ?? 0;
-                  const bFours = bowlerBalls.filter(isFour).length;
-                  const bSixes = bowlerBalls.filter(isSix).length;
-                  const bWides = bowlerRow?.wides ?? 0;
-                  const bNoBalls = bowlerRow?.noBalls ?? 0;
-                  return (
-                    <>
-                      <span>Dots {bDots}</span>
-                      <span className="cricket-crease-dot-sep">·</span>
-                      <span className={`cricket-crease-stat is-4${bFours ? " has" : ""}`}>4s <b>{bFours}</b></span>
-                      <span className="cricket-crease-dot-sep">·</span>
-                      <span className={`cricket-crease-stat is-6${bSixes ? " has" : ""}`}>6s <b>{bSixes}</b></span>
-                      {bWides + bNoBalls > 0 && (
-                        <>
-                          <span className="cricket-crease-dot-sep">·</span>
-                          <span>
-                            {bWides}wd {bNoBalls}nb
-                          </span>
-                        </>
-                      )}
-                      {overLimit !== null && (
-                        <>
-                          <span className="cricket-crease-dot-sep">·</span>
-                          <span>Max {overLimit} ov</span>
-                        </>
-                      )}
-                    </>
-                  );
-                })() : (
-                  <span>Tap to select bowler</span>
-                )}
-              </span>
-            </span>
-            <span className="cricket-crease-bowler-figs-col">
-              <strong className="cricket-crease-bowler-figs">
-                {bowlerRow ? `${oversText(bowlerRow.legalBalls, perOver)}-${bowlerRow.maidens}-${bowlerRow.runs}-` : "0.0-0-0-"}
-                <span className={`cricket-crease-bowler-wkts${bowlerRow?.wickets ? " has" : ""}`}>{bowlerRow?.wickets ?? 0}</span>
-              </strong>
-              <small className="cricket-crease-bowler-sub">O - M - R - W</small>
-              {(() => {
-                const bowled = bowlerRow && bowlerRow.legalBalls > 0;
-                // Runs an over (a full over's worth, whatever its length):
-                // cheap, so-so or costly.
-                const perSix = bowled ? (bowlerRow.runs / bowlerRow.legalBalls) * 6 : 0;
-                const tone = !bowled ? "" : perSix < 6 ? " is-good" : perSix < 9 ? " is-fair" : " is-poor";
-                return (
-                  <small className={`cricket-crease-bowler-econ${tone}`}>
-                    Econ {bowled ? rate(bowlerRow.runs, bowlerRow.legalBalls, perOver) : "0.00"}
-                  </small>
-                );
-              })()}
-            </span>
-          </button>
-        </div>
-      </div>
+        <CreaseCard
+          match={match}
+          innings={innings}
+          batting={batting}
+          bowlerRow={bowlerRow}
+          perOver={perOver}
+          overLimit={overLimit}
+          lastMan={lastMan}
+          facing={facing}
+          busy={busy}
+          nameOf={nameOf}
+          photoOf={photoOf}
+          onChangeBatter={startBatterChange}
+          onChangeBowler={startBowlerChange}
+          onSwap={() =>
+            setPlayers.mutate({ id: match.id, strikerId: innings.nonStrikerId, nonStrikerId: innings.strikerId })
+          }
+          onShowBowlers={() => setPrevOversOpen(true)}
+        />
       )}
       </div>
 
@@ -1911,26 +1675,5 @@ export function LiveScorer({ match, nameOf, settingsOpen, onCloseSettings, match
         />
       )}
     </div>
-  );
-}
-
-const ROLE_BADGE_TITLES: Record<string, string> = { C: "Captain", VC: "Vice-captain", WK: "Wicket-keeper" };
-
-// Round C / VC / WK badges beside a crease player's name, so they don't read
-// like the batting / bowling style pills.
-function CreaseRoleBadges({ roles }: { roles: string[] }) {
-  return (
-    <>
-      {roles.map((role) => (
-        <span
-          key={role}
-          className={`cricket-crease-role-tag is-${role.toLowerCase()}`}
-          title={ROLE_BADGE_TITLES[role]}
-          aria-label={ROLE_BADGE_TITLES[role]}
-        >
-          {role}
-        </span>
-      ))}
-    </>
   );
 }

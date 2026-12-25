@@ -126,7 +126,14 @@ export function MatchHero({ match }: MatchHeroProps) {
         <div className={`cricket-hero-foot ${match.resultText && match.winner !== null ? "is-won" : ""}`.trim()}>
           {match.resultText ? (
             <span className={`cricket-hero-headline is-result ${match.winner === null ? "is-level" : ""}`.trim()}>
-              <i className={`fa-solid ${match.winner === null ? "fa-handshake" : "fa-crown"}`} aria-hidden="true"></i> {match.resultText}
+              {/* A win needs no icon (the winner's name wears the crown); a tie
+                  or no result keeps the handshake. */}
+              {match.winner === null && (
+                <>
+                  <i className="fa-solid fa-handshake" aria-hidden="true"></i>{" "}
+                </>
+              )}
+              {match.resultText}
             </span>
           ) : (
             <span className="cricket-hero-headline">{headline}</span>

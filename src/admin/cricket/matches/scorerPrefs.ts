@@ -14,10 +14,13 @@ export interface ScorerPrefs {
   lang: Lang;
   // Ask where each delivery pitched.
   pitchMap: boolean;
+  // The scorer's batters-and-bowler card: the players on a drawn pitch, or
+  // their figures in a table.
+  creaseView: "pitch" | "table";
 }
 
 const KEY = "cricdesk_scorer_prefs";
-const DEFAULTS: ScorerPrefs = { voice: false, haptics: true, lang: "en", pitchMap: false };
+const DEFAULTS: ScorerPrefs = { voice: false, haptics: true, lang: "en", pitchMap: false, creaseView: "pitch" };
 
 let prefs: ScorerPrefs = (() => {
   try {

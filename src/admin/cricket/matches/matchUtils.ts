@@ -192,3 +192,14 @@ export function battingOrder(match: CricketMatch): [number, number] {
   }
   return first === 1 ? [1, 0] : [0, 1];
 }
+
+// What the innings' extras are made of, for the score card: "2wd, 1nb".
+export function extrasDetail(extras: { wides: number; noBalls: number; byes: number; legByes: number; penalty: number }) {
+  const parts: string[] = [];
+  if (extras.wides > 0) parts.push(`${extras.wides}wd`);
+  if (extras.noBalls > 0) parts.push(`${extras.noBalls}nb`);
+  if (extras.byes > 0) parts.push(`${extras.byes}b`);
+  if (extras.legByes > 0) parts.push(`${extras.legByes}lb`);
+  if (extras.penalty > 0) parts.push(`${extras.penalty}p`);
+  return parts.join(", ");
+}

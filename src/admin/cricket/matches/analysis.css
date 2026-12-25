@@ -108,13 +108,11 @@
   background: var(--danger-fill);
 }
 .is-inn-0 .cricket-insight-swatch,
-.cricket-manhattan-bar.is-inn-0,
-.cricket-glance-bar .is-inn-0 {
+.cricket-manhattan-bar.is-inn-0 {
   background: var(--inn-0, var(--primary));
 }
 .is-inn-1 .cricket-insight-swatch,
-.cricket-manhattan-bar.is-inn-1,
-.cricket-glance-bar .is-inn-1 {
+.cricket-manhattan-bar.is-inn-1 {
   background: var(--inn-1, #a3a4a9);
 }
 .is-inn-2 .cricket-insight-swatch,
@@ -126,30 +124,161 @@
   background: var(--inn-3, #7a5af8);
 }
 
-/* ===== At a glance ===== */
-.cricket-glance-teams {
+/* ===== At a glance =====
+   The two sides for the match or a phase (MatchGlance.tsx). On top a
+   graphite scoreboard band, as on the match card (--hero-fill, white text,
+   in both themes): the title, the overs picked, and each side's logo and
+   score in them (A | vs | B). Under it a row per figure, A's and B's
+   either side of the label with a bar each drawn out from the middle,
+   scaled to the larger. Once decided the winner's score and the better
+   figures stay strong and the rest fade. */
+.cricket-insights > .cricket-awards.cricket-glance-card {
+  padding: 0;
+  overflow: hidden;
+}
+.cricket-glance-band {
+  --theme-text-dark: #ffffff;
+  --adm-text: #ffffff;
+  --muted-color: #b4b4ba;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid #17181c;
+  background: var(--hero-fill);
+  color: #ffffff;
+}
+:root[data-bs-theme="dark"] .cricket-glance-band {
+  border-bottom-color: #34353b;
+}
+.cricket-glance-band .cricket-section-title {
+  margin: 0;
+}
+.cricket-insights .cricket-glance-band .cricket-section-title > i {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--brand-accent-bright, #f26d6d);
+}
+/* The overs: a segmented control on the band, scrolling sideways if long. */
+.cricket-glance-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.cricket-glance-tabs::-webkit-scrollbar {
+  display: none;
+}
+.cricket-glance-tabs button {
+  flex: 1 0 auto;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #b4b4ba;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+.cricket-glance-tabs button.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-weight: 700;
+}
+.cricket-glance-tabs button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
+/* Each side a centred column (logo, name, score, overs), the "vs" level
+   with the logos between them. */
+.cricket-glance-board {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  margin-bottom: 12px;
+  align-items: start;
+  gap: 8px;
 }
-.cricket-glance.is-pair .cricket-glance-teams {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+.cricket-glance.is-pair .cricket-glance-board {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
-.cricket-glance-team {
+.cricket-glance-side {
   display: grid;
+  justify-items: center;
   gap: 2px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--adm-raised, #f3f2ee);
-  box-shadow: inset 3px 0 0 var(--inn-0);
+  min-width: 0;
+  text-align: center;
 }
-.cricket-glance-team.is-inn-1 {
-  box-shadow: inset -3px 0 0 var(--inn-1);
-  text-align: right;
+.cricket-glance.is-pair .cricket-glance-side.is-inn-0 {
+  grid-column: 1;
+  grid-row: 1;
 }
-.cricket-glance-team.is-inn-1 .cricket-glance-name {
-  justify-content: flex-end;
+.cricket-glance.is-pair .cricket-glance-side.is-inn-1 {
+  grid-column: 3;
+  grid-row: 1;
+}
+/* The team's logo (or its initials on its colour); once decided, the
+   winner's in a green ring with a soft glow. A thin inner edge keeps a
+   white logo off the band. */
+.cricket-glance-badge {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+}
+.cricket-glance.is-decided .cricket-glance-side.is-winner .cricket-glance-badge {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.12),
+    0 0 0 2px #1d1e22,
+    0 0 0 4px #7fd1a4,
+    0 0 12px rgba(127, 209, 164, 0.5);
+}
+/* The name, with a short dash under it in the side's colour: the colour
+   of its bars below. */
+.cricket-glance-team {
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+.cricket-glance-team::after {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 3px;
+  margin: 3px auto 1px;
+  border-radius: 2px;
+  background: var(--inn-0, var(--primary));
+}
+.cricket-glance-side.is-inn-1 .cricket-glance-team::after {
+  background: var(--inn-1, #a3a4a9);
+}
+.cricket-glance-vs {
+  grid-column: 2;
+  grid-row: 1;
+  margin-top: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #b4b4ba;
 }
 .cricket-glance-name {
   display: flex;
@@ -161,26 +290,58 @@
   color: var(--theme-text-dark);
   overflow-wrap: anywhere;
 }
-.cricket-glance-team strong {
-  font-size: 1.5rem;
-  line-height: 1.1;
-  color: var(--theme-text-dark);
+.cricket-glance-score {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
-.cricket-glance-team small {
+.cricket-glance.is-decided .cricket-glance-side:not(.is-winner) .cricket-glance-score {
+  color: #8e8f96;
+}
+.cricket-glance-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
   font-size: var(--fs-xs);
-  color: var(--muted-color);
+  color: #b4b4ba;
+}
+.cricket-glance-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #c3c3c8;
+}
+.cricket-glance-tag.is-won {
+  background: rgba(87, 189, 138, 0.18);
+  color: #7fd1a4;
+}
+.cricket-glance-tag.is-batting {
+  background: rgba(242, 109, 109, 0.18);
+  color: #f8a5a5;
+}
+.cricket-glance-body {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
 }
 .cricket-glance-rows {
   display: grid;
-  gap: 10px;
+  gap: 9px;
   margin: 0;
 }
 .cricket-glance-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: 5px 10px;
   font-size: var(--fs-sm);
 }
 .cricket-glance-row dt {
@@ -189,12 +350,10 @@
 }
 .cricket-glance-row dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--theme-text-dark);
   font-variant-numeric: tabular-nums;
 }
-/* Two sides: A's figure, the label in the middle, B's figure, and a bar
-   under them split by each side's share. */
 .cricket-glance.is-pair .cricket-glance-row {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
@@ -213,15 +372,103 @@
   grid-row: 1;
   text-align: right;
 }
-.cricket-glance-bar {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 3px;
-  height: 6px;
+.cricket-glance.is-decided .cricket-glance-row dd:not(.is-better) {
+  font-weight: 500;
+  color: var(--muted-color);
 }
-.cricket-glance-bar span {
-  min-width: 3px;
-  border-radius: 3px;
+/* Two half tracks meeting in the middle: A's bar grows leftwards, B's
+   rightwards. */
+.cricket-glance-meter {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  height: 4px;
+}
+.cricket-glance-meter > span {
+  display: flex;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(163, 164, 169, 0.16);
+}
+.cricket-glance-meter > span.is-inn-0 {
+  justify-content: flex-end;
+}
+.cricket-glance-meter i {
+  display: block;
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+.cricket-glance-meter .is-inn-0 i {
+  background: var(--inn-0, var(--primary));
+}
+.cricket-glance-meter .is-inn-1 i {
+  background: var(--inn-1, #a3a4a9);
+}
+.cricket-glance.is-decided .cricket-glance-meter > span:not(.is-better) i {
+  opacity: 0.45;
+}
+/* The match view's phases: one marker each, its dot in the colour of the
+   side that won it (grey shared, hollow undecided); a tap opens it. */
+.cricket-glance-phases {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+.cricket-glance-phases-title {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--theme-text-dark);
+}
+.cricket-glance-pips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.cricket-glance-pip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-color);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cricket-glance-pip:hover {
+  border-color: var(--adm-line-strong, #d4d1c9);
+  color: var(--theme-text-dark);
+}
+.cricket-glance-pip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--adm-line-strong, #d4d1c9);
+}
+.cricket-glance-pip.is-inn-0 .cricket-glance-pip-dot {
+  background: var(--inn-0, var(--primary));
+}
+.cricket-glance-pip.is-inn-1 .cricket-glance-pip-dot {
+  background: var(--inn-1, #a3a4a9);
+}
+.cricket-glance-pip.is-open .cricket-glance-pip-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--muted-color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cricket-glance-meter i,
+  .cricket-glance-tabs button {
+    transition: none;
+  }
 }
 
 /* ===== Runs per over (Manhattan) =====
@@ -922,6 +1169,8 @@
   padding: 12px;
   border: 1px solid var(--border-color);
   border-radius: 12px;
+  /* A card of its own where it stands on the page (the Summary tab). */
+  background: var(--adm-surface);
 }
 .cricket-fans-poll h3 {
   display: flex;

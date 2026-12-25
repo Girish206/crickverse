@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ballsPerOverOf, type CricketMatch } from "../../../api/types";
 import { impactLine, matchAwards, oversText, points, type ImpactRow, type NameOf } from "../stats";
 import { AwardCard } from "./AwardCard";
@@ -19,9 +20,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 // The scorecard-style figures: 23(15) 2·4s 1·6s | 3.0-1-10-3, then any
 // fielding. Falls back to the plain impact line when the player did neither.
-// As `tiles` (the award cards), one box each, the headline figure big over a
-// short caption: 48* (17) over "7 sixes", 1/2 over "1.0 ov", 1 over "catch".
-export function HeroFigures({ row, perOver, tiles = false }: { row: ImpactRow; perOver: number; tiles?: boolean }) {
+// As `rows` (the full award cards), scorecard style, a row per skill: the
+// skill, its figure, and the rest in words at the end: Bat 48* (17) "2 fours
+// · 7 sixes", Bowl 1/2 (1.0 ov) "1 maiden", Field 1 catch.
+export function HeroFigures({ row, perOver, rows = false }: { row: ImpactRow; perOver: number; rows?: boolean }) {
   const { bat, bowl } = row;
   const bowled = bowl && bowl.legalBalls > 0;
   const fielding = [
@@ -29,59 +31,48 @@ export function HeroFigures({ row, perOver, tiles = false }: { row: ImpactRow; p
     row.stumpings && `${row.stumpings} st`,
     row.runOuts && `${row.runOuts} ro`,
   ].filter(Boolean);
-  if (!bat && !bowled) return <>{impactLine(row) || "—"}</>;
-  if (tiles) {
+  const fieldTotal = row.catches + row.stumpings + row.runOuts;
+  // A fielder who did nothing else still gets their row.
+  if (!bat && !bowled && !(rows && fieldTotal > 0)) return <>{impactLine(row) || "—"}</>;
+  if (rows) {
     const boundaries = [
       bat?.fours ? plural(bat.fours, "four", "fours") : null,
       bat?.sixes ? plural(bat.sixes, "six", "sixes") : null,
     ].filter(Boolean);
     const fieldKinds = [
-      row.catches ? (["catch", "catches", row.catches] as const) : null,
-      row.stumpings ? (["stumping", "stumpings", row.stumpings] as const) : null,
-      row.runOuts ? (["run out", "run outs", row.runOuts] as const) : null,
+      row.catches ? (["catch", "catches"] as const) : null,
+      row.stumpings ? (["stumping", "stumpings"] as const) : null,
+      row.runOuts ? (["run out", "run outs"] as const) : null,
     ].filter((kind) => kind !== null);
-    const fieldTotal = row.catches + row.stumpings + row.runOuts;
+    const skill = (kind: string, icon: string, label: string, figure: ReactNode, small: ReactNode, detail: string) => (
+      <span className={`cricket-award-row is-${kind}`}>
+        <span className="cricket-award-row-label">
+          <i className={`fa-solid ${icon}`} aria-hidden="true"></i>
+          {label}
+        </span>
+        <span className="cricket-award-row-fig">
+          <b>{figure}</b>
+          {small && <small>{small}</small>}
+        </span>
+        <span className="cricket-award-row-detail">{detail}</span>
+      </span>
+    );
     return (
       <>
-        {bat && (
-          <span className="cricket-award-fig is-tile">
-            <span className="cricket-award-fig-top">
-              <b>
-                {bat.runs}
-                {bat.out ? "" : "*"}
-              </b>
-              <small>({bat.balls})</small>
-            </span>
-            <small className="cricket-award-fig-sub">
-              {boundaries.length > 0
-                ? boundaries.map((part) => <span key={part}>{part}</span>)
-                : plural(bat.balls, "ball", "balls")}
-            </small>
-          </span>
-        )}
-        {bowled && (
-          <span className="cricket-award-fig is-tile">
-            <b>
-              {bowl.wickets}/{bowl.runs}
-            </b>
-            <small className="cricket-award-fig-sub">
-              <span>{oversText(bowl.legalBalls, perOver)} ov</span>
-              {bowl.maidens > 0 && <span>{plural(bowl.maidens, "maiden", "maidens")}</span>}
-            </small>
-          </span>
-        )}
-        {fieldKinds.length > 0 && (
-          <span className="cricket-award-fig is-tile">
-            <b>{fieldTotal}</b>
-            <small className="cricket-award-fig-sub">
-              {fieldKinds.length === 1
-                ? fieldTotal === 1
-                  ? fieldKinds[0][0]
-                  : fieldKinds[0][1]
-                : fielding.map((part) => <span key={String(part)}>{part}</span>)}
-            </small>
-          </span>
-        )}
+        {bat && skill("bat", "fa-baseball-bat-ball", "Bat", `${bat.runs}${bat.out ? "" : "*"}`, `(${bat.balls})`, boundaries.join(" · "))}
+        {bowled &&
+          skill(
+            "bowl",
+            "fa-baseball",
+            "Bowl",
+            `${bowl.wickets}/${bowl.runs}`,
+            `(${oversText(bowl.legalBalls, perOver)} ov)`,
+            bowl.maidens > 0 ? plural(bowl.maidens, "maiden", "maidens") : "",
+          )}
+        {fieldTotal > 0 &&
+          (fieldKinds.length === 1
+            ? skill("field", "fa-hands", "Field", fieldTotal, fieldTotal === 1 ? fieldKinds[0][0] : fieldKinds[0][1], "")
+            : skill("field", "fa-hands", "Field", fieldTotal, null, fielding.join(" · ")))}
       </>
     );
   }
@@ -171,7 +162,7 @@ export function MatchAwards({ match, nameOf }: { match: CricketMatch; nameOf: Na
               name={nameOf(card.row!.playerId)}
               photoUrl={photoOf(card.row!.playerId)}
               team={match.teams[card.row!.team]?.name}
-              line={<HeroFigures row={card.row!} perOver={ballsPerOverOf(match)} tiles />}
+              line={<HeroFigures row={card.row!} perOver={ballsPerOverOf(match)} rows />}
               shareLines={heroFiguresText(card.row!, ballsPerOverOf(match))}
               pointsLabel={card.featured ? "MVP" : "Pts"}
               shareStat={points(card.score(card.row!))}

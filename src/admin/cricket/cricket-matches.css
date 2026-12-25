@@ -392,8 +392,8 @@
   display: flex;
   min-width: 0;
 }
-/* The date stub: solid red while live, a soft tint otherwise (gold
-   while waiting to start, green once finished). */
+/* The date stub: a soft tint, red while live, gold while waiting to start,
+   green once finished. */
 .cricket-match-card-stub {
   flex: none;
   width: 76px;
@@ -435,12 +435,6 @@
 .cricket-match-card-stub > :last-child {
   margin-bottom: auto;
 }
-/* On the solid red live stub the plain and knockout pills go white; the
-   final keeps its gold. */
-.cricket-match-card.is-live .cricket-match-card-stub .cricket-match-card-stage:not(.is-final) {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-}
 .cricket-match-card-stub-day {
   font-family: var(--cv-display);
   font-size: 1.9rem;
@@ -465,13 +459,10 @@
   color: var(--warning);
 }
 .cricket-match-card.is-live .cricket-match-card-stub {
-  border-right-color: var(--adm-line-strong);
-  background: var(--danger-fill);
-  color: #fff;
+  background: rgba(var(--danger-rgb), 0.2);
 }
 .cricket-match-card.is-live .cricket-match-card-stub small {
-  color: inherit;
-  opacity: 0.8;
+  color: var(--danger);
 }
 .cricket-match-card.is-abandoned .cricket-match-card-stub {
   background: var(--adm-raised);
@@ -1407,6 +1398,8 @@
   padding: 10px 14px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
+  /* A card of its own where it stands on the page (the Summary tab). */
+  background: var(--adm-surface);
 }
 .cricket-potm-row-text {
   min-width: 0;
@@ -1618,7 +1611,24 @@
   font-weight: 700;
   color: #fff;
 }
-/* The strip: equal cells (one in the first innings, three in a chase). */
+/* How much of the innings has been bowled: a thin bar that stands in for
+   the strip's top line. */
+.cricket-scorer-progress {
+  height: 3px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.cricket-scorer-progress span {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, #f26d6d, #ffb199);
+  transition: width 0.3s ease;
+}
+.cricket-scorer-progress + .cricket-scorer-stats {
+  border-top: 0;
+}
+/* The strip: equal cells (one in the first innings, more in a chase). */
 .cricket-scorer-stats {
   display: grid;
   grid-auto-flow: column;
@@ -4194,13 +4204,15 @@
 .cricket-commentary-balls li.is-extra {
   border-left-color: var(--ball-extra);
 }
+/* Each tinted in its own colour, like the wicket, so none of them reads
+   as the over's grey card above. */
 .cricket-commentary-balls li.is-four {
   border-left-color: var(--ball-four);
-  background: var(--adm-hover);
+  background: color-mix(in srgb, var(--ball-four) 7%, transparent);
 }
 .cricket-commentary-balls li.is-six {
   border-left-color: var(--ball-six);
-  background: var(--adm-hover);
+  background: color-mix(in srgb, var(--ball-six) 7%, transparent);
 }
 .cricket-commentary-balls li.is-wicket {
   border-left-color: var(--danger);

@@ -15,6 +15,7 @@ import { BottomSheet } from "../BottomSheet";
 import { MvpCompare, MvpSources } from "../matches/MvpBreakdown";
 import { MvpPointsHelp } from "../matches/MvpPointsGuide";
 import { NrrGuide } from "./NrrGuide";
+import { usePageTabsHeight } from "../usePageTabsHeight";
 import { BALL_TYPES, MATCH_TYPES } from "../cricketOptions";
 import {
   battingAverage,
@@ -343,18 +344,8 @@ function StatsBoards({ rows, matches }: { rows: PlayerStats[]; matches: CricketM
   // Swipes on the boards change category; elsewhere they're the page's.
   const swipeRef = useSwipeTabs(CATEGORIES.map((c) => c.value), category, pickCategory, ".cricket-stats");
   // The category chips stick under the page's own tab bar, if it has one.
-  const [pageTabsH, setPageTabsH] = useState(0);
-  useEffect(() => {
-    const tabs = document.querySelector<HTMLElement>(".cricket-match-tabs");
-    if (!tabs) return;
-    // Whole pixels: a fractional sticky offset jitters while scrolling on
-    // phones. The CSS tucks the chips under the bar, so rounding leaves no gap.
-    const measure = () => setPageTabsH(Math.floor(tabs.getBoundingClientRect().height));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(tabs);
-    return () => observer.disconnect();
-  }, []);
+  // The CSS tucks them under the bar, so rounding its height leaves no gap.
+  const pageTabsH = usePageTabsHeight();
   // Pinned, the chips' background runs to the screen's edges (see
   // .is-tabs-stuck in cricket.css), so the rows don't show beside them.
   const statsRef = useRef<HTMLElement>(null);

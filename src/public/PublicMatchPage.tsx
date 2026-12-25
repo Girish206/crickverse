@@ -209,7 +209,9 @@ function MatchView({ data: { match, tournament, players } }: { data: PublicMatch
 
       <SwipePanels swipe={swipeRef} values={tabs.map((t) => t.value)} current={tab} eager>
         {(tab) => (
-          <ListCard title="" bodyClassName={tab === "live" ? "cricket-live-body" : undefined}>
+          // No card round the scorecard, whose innings are cards of their own
+          // (as on the app's match page), so its pinned result line sits on the page.
+          <ListCard title="" bodyClassName={tab === "live" ? "cricket-live-body" : undefined} plain={tab === "scorecard"}>
             <SectionBoundary where={`public match: ${tab}`} resetKey={tab}>
             {tab === "info" && (
               <>

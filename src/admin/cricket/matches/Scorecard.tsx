@@ -1,8 +1,7 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ballsPerOverOf, type CricketInnings, type CricketMatch } from "../../../api/types";
 import { PlayerLink } from "../players/PlayerProfileSheet";
 import { partnershipsOf } from "../analytics";
-import { ordinal } from "../format/formatEngine";
 import {
   ballChipClass,
   ballLabel,
@@ -19,6 +18,8 @@ import {
   type NameOf,
 } from "../stats";
 import { NoPlayNote } from "./result/ResultNote";
+import { usePageTabsHeight } from "../usePageTabsHeight";
+import { StandsList } from "./Partnerships";
 import "./analysis.css";
 import { EmptyState } from "../../components/EmptyState";
 
@@ -80,6 +81,8 @@ export function ScrollableOverBalls({
 export function Scorecard({ match, nameOf }: { match: CricketMatch; nameOf: NameOf }) {
   // One innings open at a time: the one in progress (or the last) to start.
   const [open, setOpen] = useState<number | null>(() => match.innings.length - 1);
+  // The result line pins itself under the match tabs (cricket.css).
+  const pageTabsH = usePageTabsHeight();
   const perOver = ballsPerOverOf(match);
   // A walkover (or a result entered before a ball) has no scorecard to show.
   if (!match.innings.some((innings) => innings.balls.length > 0) && match.resultMethod) {
@@ -95,7 +98,14 @@ export function Scorecard({ match, nameOf }: { match: CricketMatch; nameOf: Name
   // Opening one closes the other; tapping the open one closes it.
   const toggle = (index: number) => setOpen((current) => (current === index ? null : index));
   return (
-    <div className="cricket-scorecard">
+    <div className="cricket-scorecard" style={{ "--cv-page-tabs-h": `${pageTabsH}px` } as CSSProperties}>
+      {/* Once it's over: the result, as the Summary card says it, pinned at
+          the top while the innings scroll under it. */}
+      {match.resultText && (
+        <div className="cricket-scorecard-pin">
+          <p className="cricket-scorecard-result">{match.resultText}</p>
+        </div>
+      )}
       {match.innings.map((innings, index) => {
         const summary = inningsSummary(innings, perOver);
         const batting = battingCard(innings);
@@ -254,50 +264,25 @@ export function Scorecard({ match, nameOf }: { match: CricketMatch; nameOf: Name
                   </table>
                 )}
                 {stands.length > 0 && (
-                  <table className="cricket-table cricket-fow cricket-sc-stands">
+                  <table className="cricket-table cricket-fow">
                     <thead>
                       <tr>
                         <th colSpan={2}>Partnerships</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {stands.map((s, i) => {
-                        // Each batter's share of the stand, extras between them.
-                        const pct = (runs: number) => (s.runs > 0 ? (runs / s.runs) * 100 : 0);
-                        return (
-                          <tr key={i} className={s.unbroken ? "is-unbroken" : undefined}>
-                            <td colSpan={2}>
-                              <div className="cricket-sc-stand">
-                                {[0, 1].map((slot) => (
-                                  <div key={slot} className={`cricket-sc-stand-bat is-${slot === 0 ? "a" : "b"}`}>
-                                    <span className="cricket-bat-name">
-                                      <PlayerLink playerId={s.batters[slot]}>{nameOf(s.batters[slot])}</PlayerLink>
-                                    </span>
-                                    <small>
-                                      <b>{s.shares[slot].runs}</b> ({s.shares[slot].balls})
-                                    </small>
-                                  </div>
-                                ))}
-                                <div className="cricket-sc-stand-total">
-                                  <small>
-                                    {ordinal(s.wicket)} wkt
-                                  </small>
-                                  <strong>
-                                    {s.runs}
-                                    {s.unbroken ? "*" : ""}
-                                  </strong>
-                                  <small>{s.balls} balls</small>
-                                </div>
-                                <div className="cricket-sc-stand-bar" aria-hidden="true">
-                                  <i className="is-a" style={{ width: `${pct(s.shares[0].runs)}%` }}></i>
-                                  <i className="is-extras" style={{ width: `${pct(s.extras)}%` }}></i>
-                                  <i className="is-b" style={{ width: `${pct(s.shares[1].runs)}%` }}></i>
-                                </div>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                      <tr>
+                        {/* The same rows as Insights' Partnerships, the names opening the player;
+                            no row tinted, as there is no best-stand card here to explain it. */}
+                        <td colSpan={2}>
+                          <StandsList
+                            stands={stands}
+                            nameOf={nameOf}
+                            renderName={(id) => <PlayerLink playerId={id}>{nameOf(id)}</PlayerLink>}
+                            tintBest={false}
+                          />
+                        </td>
+                      </tr>
                     </tbody>
                   </table>
                 )}

@@ -19,6 +19,7 @@ import { OversHistory } from "./OversHistory";
 import { BowlingNow } from "./BowlingNow";
 import { ResultBanner } from "./result/ResultNote";
 import { ScoreHead } from "./ScoreHead";
+import { extrasDetail } from "./matchUtils";
 import { WinProbability } from "./WinProbability";
 import { FanFeed } from "./FanZone";
 import { EmptyState } from "../../components/EmptyState";
@@ -62,6 +63,8 @@ export function LiveView({ match, nameOf, isPublic = false }: { match: CricketMa
           overs: summary.overs,
           maxOvers: match.overs,
           crr: rate(summary.runs, summary.legalBalls, perOver),
+          progress: match.overs > 0 ? summary.legalBalls / (match.overs * perOver) : undefined,
+          extras: { total: summary.extras.total, detail: extrasDetail(summary.extras) },
           projected: projectedScore(match),
           chase,
           // Before the chase's first ball, the banner below says what's needed.

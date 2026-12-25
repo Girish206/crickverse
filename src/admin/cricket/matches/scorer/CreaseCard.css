@@ -1,0 +1,484 @@
+/* The scorer's batters-and-bowler card (CreaseCard.tsx): a header with the
+   Pitch / Table toggle and the partnership, one of the two views, then Swap
+   strike and Bowlers along the bottom. The card's own box (border, corners,
+   surface) is .cricket-crease-card's, in cricket-matches.css. */
+
+/* ---------- Header: the toggle and the partnership ---------- */
+.cricket-crease-viewbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 10px 2px 2px;
+  border-bottom: 1px solid var(--adm-line);
+}
+.cricket-crease-toggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--adm-text) 7%, var(--adm-surface));
+}
+.cricket-crease-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-color);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.cricket-crease-toggle button[aria-pressed="true"] {
+  background: var(--adm-surface);
+  color: var(--adm-text);
+  box-shadow: 0 1px 3px rgba(23, 24, 28, 0.16);
+}
+:root[data-bs-theme="dark"] .cricket-crease-toggle button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--adm-text) 16%, var(--adm-surface));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+.cricket-crease-pship {
+  font-size: var(--fs-2xs);
+  color: var(--muted-color);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cricket-crease-pship b {
+  font-weight: 800;
+  color: var(--adm-text);
+}
+
+/* ---------- Photos (both views) ---------- */
+.cricket-crease-face {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+}
+.cricket-crease-face.is-empty {
+  background: rgba(var(--primary-rgb), 0.1);
+  color: var(--muted-color);
+}
+.cricket-crease-table .cricket-crease-face {
+  width: 32px;
+  height: 32px;
+}
+/* The striker ringed in the brand red, the bowler in the ball-four blue. */
+.cricket-crease-marker.is-striker .cricket-crease-face,
+.cricket-crease-trow.is-striker .cricket-crease-face {
+  box-shadow: 0 0 0 2px var(--adm-surface, #fff), 0 0 0 3.5px var(--primary);
+}
+.cricket-crease-marker.is-bowler .cricket-crease-face,
+.cricket-crease-trow.is-bowling .cricket-crease-face {
+  box-shadow: 0 0 0 2px var(--adm-surface, #fff), 0 0 0 3.5px var(--ball-four);
+}
+
+/* ---------- Pitch view ---------- */
+/* A drawn ground: the 30-yard ring, the strip with a crease and stumps at
+   each end, and the ball's path down it. The non-striker and the bowler
+   stand at the left end, the striker at the right. */
+.cricket-crease-pitch {
+  --crease-field: #e3efdc;
+  --crease-ring: #c3d9b8;
+  --crease-strip: #e6d5ad;
+  --crease-line: #ffffff;
+  --crease-stumps: #8a6d3b;
+  --crease-label: color-mix(in srgb, var(--adm-surface) 93%, transparent);
+  position: relative;
+  height: 136px;
+  overflow: hidden;
+  background: var(--crease-field);
+}
+:root[data-bs-theme="dark"] .cricket-crease-pitch {
+  --crease-field: #1e2a22;
+  --crease-ring: rgba(255, 255, 255, 0.1);
+  --crease-strip: #3b3428;
+  --crease-line: rgba(255, 255, 255, 0.65);
+  --crease-stumps: #d8c08a;
+}
+.cricket-crease-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  height: 300px;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed var(--crease-ring);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.cricket-crease-strip {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: 54px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--crease-strip);
+  pointer-events: none;
+}
+/* The popping creases. */
+.cricket-crease-strip::before,
+.cricket-crease-strip::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--crease-line);
+}
+.cricket-crease-strip::before {
+  left: 22px;
+}
+.cricket-crease-strip::after {
+  right: 22px;
+}
+.cricket-crease-stumps {
+  position: absolute;
+  top: 6px;
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--crease-stumps);
+}
+.cricket-crease-stumps.is-bowling-end {
+  left: 10px;
+}
+.cricket-crease-stumps.is-batting-end {
+  right: 10px;
+}
+/* The ball on its way to the striker. */
+.cricket-crease-path {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 13px;
+  border-top: 2px dashed rgba(var(--primary-rgb), 0.55);
+}
+.cricket-crease-path::after {
+  content: "";
+  position: absolute;
+  right: 30%;
+  top: -6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--brand-accent-fill, #c62828);
+  box-shadow: 0 0 0 2px var(--crease-strip);
+}
+:root[data-bs-theme="dark"] .cricket-crease-path {
+  border-top-color: rgba(var(--primary-rgb), 0.7);
+}
+
+/* A player where they stand: photo, name and figures on a label. */
+.cricket-crease-marker {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(50% - 14px);
+  padding: 4px 10px 4px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--crease-label);
+  color: var(--adm-text);
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cricket-crease-marker:hover:not(:disabled) {
+  background: var(--adm-surface);
+}
+.cricket-crease-marker:disabled {
+  cursor: default;
+}
+.cricket-crease-marker.is-non-striker {
+  left: 8px;
+  top: 8px;
+}
+.cricket-crease-marker.is-striker {
+  right: 8px;
+  top: 8px;
+  flex-direction: row-reverse;
+  padding: 4px 4px 4px 10px;
+  text-align: right;
+}
+/* The bowler's figures run longer, so their label may reach past the middle. */
+.cricket-crease-marker.is-bowler {
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 112px);
+}
+.cricket-crease-marker-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.cricket-crease-marker-name {
+  display: block;
+  max-width: 116px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.cricket-crease-marker.is-bowler .cricket-crease-marker-name {
+  max-width: none;
+}
+.cricket-crease-marker-name .cricket-crease-role-tag {
+  margin-left: 4px;
+  vertical-align: 1px;
+}
+.cricket-crease-marker-figs {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-2xs);
+  color: var(--muted-color);
+  font-variant-numeric: tabular-nums;
+}
+.cricket-crease-marker-figs b {
+  font-weight: 800;
+  color: var(--adm-text);
+}
+.cricket-crease-marker-figs b.is-runs {
+  font-size: var(--fs-sm);
+  color: var(--primary);
+}
+.cricket-crease-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--crease-label);
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--muted-color);
+  pointer-events: none;
+}
+/* A narrow phone: the striker's strike rate is in the Table view. */
+@media (max-width: 380px) {
+  .cricket-crease-marker-sr {
+    display: none;
+  }
+}
+
+/* ---------- Table view ---------- */
+.cricket-crease-table {
+  display: flex;
+  flex-direction: column;
+}
+.cricket-crease-trow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px 28px 24px 24px 40px;
+  gap: 4px;
+  align-items: center;
+  padding: 0 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cricket-crease-trow.is-bowling {
+  grid-template-columns: minmax(0, 1fr) 30px 22px 26px 22px 44px;
+}
+.cricket-crease-trow > :first-child {
+  text-align: left;
+}
+.cricket-crease-trow.is-head {
+  min-height: 24px;
+  border-bottom: 1px solid var(--adm-line);
+  background: var(--adm-raised);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-color);
+}
+.cricket-crease-trow.is-head.is-bowling {
+  border-top: 1px solid var(--adm-line);
+}
+.cricket-crease-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cricket-crease-trow.is-head.is-batting .cricket-crease-tag {
+  color: var(--primary);
+}
+.cricket-crease-trow.is-head.is-bowling .cricket-crease-tag {
+  color: var(--ball-four);
+}
+.cricket-crease-trow.is-player {
+  width: 100%;
+  min-height: 46px;
+  padding-block: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--adm-text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cricket-crease-trow.is-player + .cricket-crease-trow.is-player {
+  border-top: 1px solid var(--adm-line);
+}
+.cricket-crease-trow.is-player:hover:not(:disabled) {
+  background: var(--adm-hover);
+}
+.cricket-crease-trow.is-player:disabled {
+  cursor: default;
+}
+.cricket-crease-trow.is-striker {
+  background: rgba(var(--primary-rgb), 0.08);
+}
+.cricket-crease-trow.is-striker:hover:not(:disabled) {
+  background: rgba(var(--primary-rgb), 0.12);
+}
+.cricket-crease-trow .is-runs {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  color: var(--adm-text);
+}
+.cricket-crease-trow.is-striker .is-runs {
+  color: var(--primary);
+}
+.cricket-crease-trow .is-small {
+  font-size: var(--fs-xs);
+}
+.cricket-crease-trow .is-four {
+  font-weight: 800;
+  color: var(--ball-four);
+}
+.cricket-crease-trow .is-six {
+  font-weight: 800;
+  color: var(--ball-six);
+}
+:root[data-bs-theme="dark"] .cricket-crease-trow .is-six {
+  color: #fbbf24;
+}
+.cricket-crease-who-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cricket-crease-who-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.cricket-crease-who-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 700;
+  color: var(--adm-text);
+}
+.cricket-crease-who-name > .cricket-crease-role-tag {
+  flex: none;
+}
+.cricket-crease-who-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cricket-crease-who-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-2xs);
+  color: var(--muted-color);
+}
+.cricket-crease-trow.is-striker .cricket-crease-who-note {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* Wickets in red; economy by what an over costs. */
+.cricket-crease-card .is-wkts {
+  color: var(--danger-fill);
+}
+:root[data-bs-theme="dark"] .cricket-crease-card .is-wkts {
+  color: #f87171;
+}
+.cricket-crease-econ.is-good {
+  color: #15803d;
+}
+.cricket-crease-econ.is-fair {
+  color: var(--ball-six);
+}
+.cricket-crease-econ.is-poor {
+  color: var(--danger-fill);
+}
+.cricket-crease-trow .cricket-crease-econ {
+  font-weight: 700;
+}
+:root[data-bs-theme="dark"] .cricket-crease-econ.is-good {
+  color: #4ade80;
+}
+:root[data-bs-theme="dark"] .cricket-crease-econ.is-fair {
+  color: #fbbf24;
+}
+:root[data-bs-theme="dark"] .cricket-crease-econ.is-poor {
+  color: #f87171;
+}
+
+/* ---------- Swap strike and Bowlers ---------- */
+.cricket-crease-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--adm-line);
+}
+.cricket-crease-actions.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cricket-crease-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  border: 0;
+  background: color-mix(in srgb, var(--adm-text) 4%, var(--adm-surface));
+  color: var(--adm-text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cricket-crease-actions button + button {
+  border-left: 1px solid var(--adm-line);
+}
+.cricket-crease-actions button i {
+  color: var(--muted-color);
+}
+.cricket-crease-actions button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--adm-text) 8%, var(--adm-surface));
+}
+.cricket-crease-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -120,7 +120,7 @@ export function AwardCard({
     />
   );
   // A plain line ("4 ct · 0 st · 0 ro") becomes one tile per figure; match
-  // figures (HeroFigures) come as their own pieces, one tile each.
+  // figures (HeroFigures) come as their own pieces, a row per skill.
   const big = fullLine ?? line;
   const tiles =
     typeof big === "string"
@@ -211,7 +211,8 @@ export function AwardCard({
             <strong className="cricket-award-name">
               <PlayerLink playerId={playerId}>{wrappable(name)}</PlayerLink>
             </strong>
-            {(team ?? note) && <span className="cricket-award-team">{team ?? note}</span>}
+            {/* The note ("Top MVP points") after the team, not a line of its own. */}
+            {(team || note) && <span className="cricket-award-team">{[team, note].filter(Boolean).join(" · ")}</span>}
           </div>
           <span className="cricket-award-score">
             <span className="cricket-award-points">{points}</span>
@@ -219,7 +220,6 @@ export function AwardCard({
           </span>
         </div>
         <div className="cricket-award-line">{tiles}</div>
-        {team && note && <small className="cricket-award-note">{note}</small>}
       </div>
     </article>
     );

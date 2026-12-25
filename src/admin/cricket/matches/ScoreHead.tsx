@@ -10,6 +10,10 @@ export type ScoreHeadData = {
   overs: string;
   maxOvers: number;
   crr: string;
+  // The share of the innings' balls bowled (0 to 1), drawn as a bar under the score.
+  progress?: number;
+  // The innings' extras, and what they're made of ("2wd, 1nb").
+  extras?: { total: number; detail: string } | null;
   // The first innings' total at the current rate; null when there's none to show.
   projected?: number | null;
   // dlsPar: what ties the chase if play stopped now; dlsMargin: the runs the
@@ -48,6 +52,11 @@ export function ScoreHead({ data }: { data: ScoreHeadData }) {
           <strong>{data.overs}</strong> / {data.maxOvers} ov
         </span>
       </div>
+      {data.progress != null && (
+        <div className="cricket-scorer-progress" aria-hidden="true">
+          <span style={{ width: `${Math.min(Math.max(data.progress, 0), 1) * 100}%` }}></span>
+        </div>
+      )}
       <div className="cricket-scorer-stats">
         <span className="cricket-scorer-stat">
           <small>CRR</small>
@@ -70,6 +79,12 @@ export function ScoreHead({ data }: { data: ScoreHeadData }) {
               <strong>{data.chase.requiredRate}</strong>
             </span>
           </>
+        )}
+        {data.extras && (
+          <span className="cricket-scorer-stat" title={data.extras.detail ? `Extras: ${data.extras.detail}` : "Extras"}>
+            <small>Extras</small>
+            <strong>{data.extras.total}</strong>
+          </span>
         )}
       </div>
       {data.need && (

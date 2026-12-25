@@ -771,8 +771,9 @@ export function CricketMatchPage() {
                   title=""
                   bodyClassName={tab === "live" ? "cricket-live-body" : undefined}
                   // No card round the insights or the scorecard, whose sections
-                  // (each innings) are cards of their own.
-                  plain={tab === "insights" || tab === "scorecard"}
+                  // (each innings) are cards of their own, nor round the Summary,
+                  // whose result card, awards, fans and rows stand on the page.
+                  plain={tab === "insights" || tab === "scorecard" || (tab === "live" && over)}
                 >
                   {/* A crash in one tab stays in that tab. */}
                   <SectionBoundary where={`match: ${tab}`} resetKey={tab}>

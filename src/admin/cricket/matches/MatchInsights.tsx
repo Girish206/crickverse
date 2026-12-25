@@ -3,6 +3,7 @@ import { ballsPerOverOf, type CricketInnings, type CricketMatch } from "../../..
 import { inningsSummary, isFour, isLegal, isSix, isWicket, oversOf, type NameOf } from "../stats";
 import { MatchShotMap } from "./ShotMap";
 import { Matchups } from "./Matchups";
+import { MatchGlance } from "./MatchGlance";
 import { Partnerships } from "./Partnerships";
 import { PitchMap } from "./PitchMap";
 import { WormChart } from "./WormChart";
@@ -62,10 +63,11 @@ function InsightCard({ icon, title, sub, children }: { icon: string; title: stri
   );
 }
 
-// The "Insights" tab: the sides compared at a glance, runs per over side by
-// side (the Manhattan), the worm, how each side scored, partnerships, batter
-// v bowler, and (when marked) the shot map and pitch map. The awards live on
-// the Summary and Heroes tabs.
+// The "Insights" tab: the sides compared at a glance, for the match or phase
+// by phase (MatchGlance), runs per over side by side (the Manhattan), the
+// worm, how each side scored, partnerships, batter v bowler, and (when
+// marked) the shot map and pitch map. The awards live on the Summary and
+// Heroes tabs.
 export function MatchInsights({ match, nameOf }: { match: CricketMatch; nameOf: NameOf }) {
   if (!match.innings.some((innings) => innings.balls.length > 0)) {
     return (
@@ -82,14 +84,11 @@ export function MatchInsights({ match, nameOf }: { match: CricketMatch; nameOf: 
     .map((innings, index) => {
       const summary = inningsSummary(innings, perOver);
       const overs = oversOf(innings, perOver).map((over) => ({ ...over, wickets: over.balls.filter(isWicket).length }));
-      const best = overs.reduce<(typeof overs)[number] | null>((top, over) => (!top || over.runs > top.runs ? over : top), null);
       return {
         index,
         name: match.teams[innings.battingTeam].name,
         summary,
         overs,
-        best,
-        rate: summary.legalBalls ? ((summary.runs * perOver) / summary.legalBalls).toFixed(2) : "0.00",
         breakdown: scoringBreakdown(innings),
       };
     });
@@ -99,56 +98,9 @@ export function MatchInsights({ match, nameOf }: { match: CricketMatch; nameOf: 
   const steps = Math.ceil(maxRuns / step);
   const top = steps * step;
 
-  const glance: { label: string; value: (p: (typeof perInnings)[number]) => number; show?: (p: (typeof perInnings)[number]) => string }[] = [
-    { label: "Run rate", value: (p) => Number(p.rate), show: (p) => p.rate },
-    { label: "Boundaries", value: (p) => p.breakdown.fours + p.breakdown.sixes, show: (p) => `${p.breakdown.fours}×4 · ${p.breakdown.sixes}×6` },
-    { label: "Dot balls", value: (p) => p.breakdown.dots, show: (p) => `${p.breakdown.dots} (${pct(p.breakdown.dots, p.breakdown.faced)}%)` },
-    { label: "Extras", value: (p) => p.summary.extras.total },
-    { label: "Best over", value: (p) => p.best?.runs ?? 0, show: (p) => (p.best ? `${p.best.runs} (ov ${p.best.number + 1})` : "—") },
-  ];
-
   return (
     <div className="cricket-insights">
-      <InsightCard icon="fa-scale-balanced" title="At a glance" sub={perInnings.length > 1 ? "The two sides compared" : "This innings so far"}>
-        <div className={`cricket-glance${perInnings.length > 1 ? " is-pair" : ""}`}>
-          <div className="cricket-glance-teams">
-            {perInnings.slice(0, 2).map((p) => (
-              <div key={p.index} className={`cricket-glance-team is-inn-${p.index}`}>
-                <span className="cricket-glance-name">
-                  <span className="cricket-insight-swatch"></span> {p.name}
-                </span>
-                <strong>
-                  {p.summary.runs}/{p.summary.wickets}
-                </strong>
-                <small>{p.summary.overs} ov</small>
-              </div>
-            ))}
-          </div>
-          <dl className="cricket-glance-rows">
-            {glance.map((row) => {
-              const sides = perInnings.slice(0, 2);
-              const total = sides.reduce((sum, p) => sum + row.value(p), 0);
-              return (
-                <div key={row.label} className="cricket-glance-row">
-                  <dt>{row.label}</dt>
-                  {sides.map((p) => (
-                    <dd key={p.index} className={`is-inn-${p.index}`}>
-                      {row.show ? row.show(p) : row.value(p)}
-                    </dd>
-                  ))}
-                  {sides.length > 1 && (
-                    <div className="cricket-glance-bar" aria-hidden="true">
-                      {sides.map((p) => (
-                        <span key={p.index} className={`is-inn-${p.index}`} style={{ flexGrow: total ? row.value(p) : 1 }}></span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </dl>
-        </div>
-      </InsightCard>
+      <MatchGlance match={match} />
 
       <InsightCard icon="fa-chart-column" title="Runs per over" sub="The Manhattan · a red dot marks a wicket">
         <div className="cricket-insight-legend">
