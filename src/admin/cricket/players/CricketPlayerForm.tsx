@@ -7,12 +7,10 @@ import {
   useCreateCricketPlayersBulk,
   useCricketPlayers,
   useGrantCricketPlayerLogin,
-  useRevokeCricketPlayerLogin,
   useSetCricketPlayerPhoto,
   useUpdateCricketPlayer,
 } from "../../../api/hooks/cricket/useCricketPlayers";
 import type { CricketPlayer, CricketPlayerRole } from "../../../api/types";
-import { Button } from "../../components/Button";
 import { ModalForm } from "../../components/ModalForm";
 import { SubmitButton } from "../../components/SubmitButton";
 import { confirmAction } from "../../components/confirmDelete";
@@ -248,27 +246,22 @@ export function CricketPlayersBulkForm({
   );
 }
 
-// Lets a player sign in with their mobile number to see their own stats.
+// Sets up a player's sign-in (a password, or their invite code to set their
+// own), or changes the password of one who signs in. Deactivating and
+// reactivating are in the Players list's menu, not here.
 export function CricketPlayerLoginForm({ player, onDone }: { player: CricketPlayer; onDone: () => void }) {
   const grant = useGrantCricketPlayerLogin();
-  const revoke = useRevokeCricketPlayerLogin();
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!player.hasLogin && password.length < 8) return setError("Set a password of at least 8 characters.");
-    if (password && password.length < 8) return setError("Passwords need at least 8 characters.");
-    await grant.mutateAsync({ id: player.id, password: password || undefined });
-    onDone();
-  }
-
-  async function handleRevoke() {
-    if (await confirmAction("Turn off app login?", `${player.name} won't be able to sign in to see their stats.`, "Turn off")) {
-      await revoke.mutateAsync(player.id);
-      onDone();
+    if (password.length < 8) {
+      return setError(player.hasLogin ? "Enter a new password of at least 8 characters." : "Set a password of at least 8 characters.");
     }
+    await grant.mutateAsync({ id: player.id, password });
+    onDone();
   }
 
   if (!player.mobile) {
@@ -282,7 +275,7 @@ export function CricketPlayerLoginForm({ player, onDone }: { player: CricketPlay
         tournaments.
       </p>
       <InputComp
-        label={player.hasLogin ? "New password (leave blank to keep)" : "Password"}
+        label={player.hasLogin ? "New password" : "Password"}
         type={show ? "text" : "password"}
         autoComplete="new-password"
         icon={`fa-solid ${show ? "fa-eye-slash" : "fa-eye"}`}
@@ -295,11 +288,9 @@ export function CricketPlayerLoginForm({ player, onDone }: { player: CricketPlay
         }}
       />
       {player.hasLogin ? (
-        <div className="mt-2 d-flex flex-column align-items-start gap-1">
+        <div className="mt-2">
+          <small className="admin-hint d-block mb-1">Forgot it? Reset it and send them an invite code to set a new one.</small>
           <ResetPlayerLogin playerId={player.id} name={player.name} mobile={player.mobile} />
-          <Button variant="danger-text" onClick={handleRevoke} disabled={revoke.isPending}>
-            Turn off app login
-          </Button>
         </div>
       ) : (
         <div className="mt-2">
@@ -307,7 +298,20 @@ export function CricketPlayerLoginForm({ player, onDone }: { player: CricketPlay
           <PlayerInvite playerId={player.id} mobile={player.mobile} />
         </div>
       )}
-      <SubmitButton loading={grant.isPending}>{player.hasLogin ? "Save" : "Give app login"}</SubmitButton>
+      <SubmitButton loading={grant.isPending}>{player.hasLogin ? "Change password" : "Give app login"}</SubmitButton>
     </ModalForm>
+  );
+}
+
+// Asked before deactivating a player's sign-in (the Players list's menu). `signedUp` false: they haven't yet, and
+// deactivating stops them.
+export function confirmDeactivate(name: string, signedUp = true) {
+  return confirmAction(
+    signedUp ? "Deactivate this sign-in?" : "Stop them signing up?",
+    signedUp
+      ? `${name} is signed out everywhere and can't sign in until you reactivate them. Their account stays, so you can reactivate or delete it under Deactivated.`
+      : `${name} hasn't signed up yet. Deactivating stops their number signing up until you reactivate or delete it under Deactivated.`,
+    "Deactivate",
+    "fa-solid fa-ban",
   );
 }

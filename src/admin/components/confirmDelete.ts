@@ -45,11 +45,11 @@ async function confirmDialog({
 }
 
 // Every admin list's Delete action. Pass the item's name so the dialog says
-// exactly what's about to go.
-export function confirmDelete(itemLabel: string, itemName?: string): Promise<boolean> {
+// exactly what's about to go, or `text` to say more than that.
+export function confirmDelete(itemLabel: string, itemName?: string, text?: string): Promise<boolean> {
   return confirmDialog({
     title: `Delete this ${itemLabel}?`,
-    text: itemName ? `"${itemName}" will be deleted. This can't be undone.` : "This can't be undone.",
+    text: text ?? (itemName ? `"${itemName}" will be deleted. This can't be undone.` : "This can't be undone."),
     confirmButtonText: "Yes, delete it",
     icon: "fa-solid fa-trash-can",
     danger: true,

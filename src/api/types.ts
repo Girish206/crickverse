@@ -24,6 +24,10 @@ export interface CricketPlayer {
   // Whether they can sign in to see their own stats (an account with the
   // same mobile and cricket access). Sent to everyone, not just super admins.
   hasLogin?: boolean;
+  // Super admins only: their sign-in is an organiser's (not deactivated from
+  // Players), or is deactivated (Players → Deactivated).
+  organiser?: boolean;
+  deactivated?: boolean;
   // Super admins only: how they came to be on RunMitra (see the API's
   // cricket-joined.ts) and when.
   joined?: { via: CricketPlayerJoinedVia; at: string; hasEmail: boolean; addedBy: string | null };
@@ -31,6 +35,25 @@ export interface CricketPlayer {
 }
 
 export type CricketPlayerJoinedVia = "signed-up" | "invited" | "login-given" | "not-joined";
+
+// Super admins (Players → Deactivated): a player's sign-in that can't be
+// used, deactivated or with its app login turned off. Reactivating lets them
+// back in; deleting frees the number to sign up again.
+export interface DeactivatedAccount {
+  id: number;
+  name: string | null;
+  mobile: string | null;
+  email: string | null;
+  // Deactivated; otherwise only its app login is off.
+  deactivated: boolean;
+  // Had a password: reactivated, they sign in with it. Without one
+  // (deactivated before signing up) they're back to not signed up.
+  signedUp: boolean;
+  createdAt: string;
+  // The player with the same number, who stays when it's deleted. With none
+  // (the player was deleted) it can't be reactivated, only deleted.
+  player: { id: number; name: string } | null;
+}
 
 // The signed-in user's cricket identity (GET /admin/cricket/me).
 export interface CricketMe {

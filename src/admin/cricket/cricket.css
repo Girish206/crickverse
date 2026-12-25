@@ -413,6 +413,42 @@
   font-size: var(--fs-xs);
   color: var(--muted-color);
 }
+/* Players: the roster's filters, under the search, and the tag on a
+   deactivated sign-in. */
+.cricket-roster-filters {
+  margin: -4px 0 14px;
+}
+.cricket-status-chip.is-signs-in { --chip-tone: var(--success); }
+.cricket-status-chip.is-not-joined { --chip-tone: var(--warning); }
+.cricket-status-chip.is-picked { --chip-tone: #2563eb; }
+:root[data-bs-theme="dark"] .cricket-status-chip.is-picked { --chip-tone: #60a5fa; }
+.cricket-status-chip.is-no-mobile,
+.cricket-status-chip.is-off { --chip-tone: var(--danger-fill, #c62828); }
+.cricket-off-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--muted-color);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  vertical-align: 1px;
+}
+/* Under a player's number in the roster. */
+.cricket-off-tag.is-lead {
+  align-self: flex-start;
+  margin: 3px 0 0;
+}
+.cricket-off-tag.is-off {
+  border-color: transparent;
+  background: rgba(198, 40, 40, 0.1);
+  color: var(--danger-fill, #c62828);
+}
+:root[data-bs-theme="dark"] .cricket-off-tag.is-off {
+  background: rgba(248, 113, 113, 0.14);
+  color: #f87171;
+}
 .cricket-key-btn {
   width: 32px;
   height: 32px;
@@ -429,6 +465,19 @@
   border-color: transparent;
   background: var(--adm-hover);
   color: var(--adm-text);
+}
+/* Players: a player's ⋮ menu. Deactivate in amber (a ban sign), so it
+   doesn't read as the red Delete, and Reactivate in green. */
+.cricket-settings-item.is-warn,
+.cricket-settings-item.is-warn > i:first-child {
+  color: #b45309;
+}
+.cricket-settings-item.is-success > i:first-child {
+  color: var(--success);
+}
+:root[data-bs-theme="dark"] .cricket-settings-item.is-warn,
+:root[data-bs-theme="dark"] .cricket-settings-item.is-warn > i:first-child {
+  color: #fbbf24;
 }
 .cricket-team-player.is-static {
   cursor: default;

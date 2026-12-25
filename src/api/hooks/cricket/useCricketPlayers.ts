@@ -12,6 +12,7 @@ import type {
   CricketBattingStyle,
   CricketBowlingStyle,
   CricketTournament,
+  DeactivatedAccount,
 } from "../../types";
 
 export interface CricketPlayerInput {
@@ -185,6 +186,40 @@ export function useSearchKnownCricketPlayers(query: string) {
 function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ["cricket-players"] });
   queryClient.invalidateQueries({ queryKey: ["cricket-me"] });
+  queryClient.invalidateQueries({ queryKey: DEACTIVATED });
+}
+
+const DEACTIVATED = ["cricket-deactivated-accounts"];
+
+// Super admins: players' sign-ins that can't be used (Players → Deactivated).
+export function useDeactivatedAccounts() {
+  return useQuery({
+    queryKey: DEACTIVATED,
+    queryFn: async () =>
+      (await apiClient.get<ApiEnvelope<DeactivatedAccount[]>>("/admin/cricket/accounts/deactivated")).data.data,
+  });
+}
+
+// Lets one sign in again, with the password it had.
+export function useReactivateAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      await apiClient.post(`/admin/cricket/accounts/${id}/reactivate`);
+    },
+    onSuccess: () => invalidate(queryClient),
+  });
+}
+
+// Deletes one for good, so its number can sign up again.
+export function useDeleteDeactivatedAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      await apiClient.delete(`/admin/cricket/accounts/${id}`);
+    },
+    onSuccess: () => invalidate(queryClient),
+  });
 }
 
 export function useCreateCricketPlayer() {
@@ -342,7 +377,9 @@ export function useResetPlayerLogin() {
   });
 }
 
-export function useRevokeCricketPlayerLogin() {
+// Deactivates a player's sign-in: signed out everywhere, and kept (number,
+// email, password) until it's reactivated or deleted.
+export function useDeactivatePlayerLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => {

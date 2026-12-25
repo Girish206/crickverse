@@ -2,22 +2,28 @@
    picture: everything that moves is in the no-preference block at the end. */
 
 .auth-bg {
-  --art-kit: #cdd2db;
-  --art-pad: #ffffff;
-  --art-shoe: #8a92a0;
-  --art-skin: #c08a5e;
-  --art-jersey: var(--primary);
-  --art-jersey-away: #33517e;
   --art-helmet: #2a3a63;
   --art-grille: #6b7484;
   --art-grip: #454d5c;
   --art-wood: #dcb781;
   --art-wood-dark: #a97f48;
-  --art-glove: #f4f5f7;
   --art-ball: #d7261e;
   --art-gold: #e3af3e;
   --art-turf: #c9e0b8;
-  --art-infield: rgba(255, 255, 255, 0.22);
+  --art-board: #ffffff;
+  --art-board-edge: rgba(15, 23, 42, 0.1);
+  --art-rope: #ffffff;
+  --art-rope-shadow: rgba(30, 70, 40, 0.2);
+  --art-marks: rgba(255, 255, 255, 0.9);
+  --art-square: rgba(255, 255, 255, 0.28);
+  --art-crease: rgba(255, 255, 255, 0.95);
+  --art-light-mid: rgba(255, 255, 255, 0.06);
+  --art-light-edge: rgba(36, 84, 48, 0.2);
+  --art-halo: rgba(15, 23, 42, 0.08);
+  --art-fielder: #ffffff;
+  --art-fielder-shadow: rgba(20, 50, 30, 0.22);
+  --art-four: #ffffff;
+  --art-infield: rgba(255, 255, 255, 0.08);
   --art-mow: rgba(255, 255, 255, 0.2);
   --art-clay: #e6d2a8;
   --art-sky-top: #d9e0ec;
@@ -57,15 +63,23 @@
 }
 
 :root[data-bs-theme="dark"] .auth-bg {
-  --art-kit: #4b5262;
-  --art-pad: #b4bac5;
-  --art-shoe: #2c313b;
-  --art-jersey-away: #3f659c;
   --art-helmet: #33487c;
   --art-grille: #a3a4a9;
   --art-grip: #262b35;
-  --art-glove: #c9c8c2;
   --art-turf: #17301f;
+  --art-board: #2a2f3a;
+  --art-board-edge: rgba(255, 255, 255, 0.07);
+  --art-rope: rgba(233, 236, 242, 0.82);
+  --art-rope-shadow: rgba(0, 0, 0, 0.35);
+  --art-marks: rgba(255, 255, 255, 0.4);
+  --art-square: rgba(255, 255, 255, 0.035);
+  --art-crease: rgba(255, 255, 255, 0.6);
+  --art-light-mid: rgba(160, 200, 255, 0.07);
+  --art-light-edge: rgba(0, 0, 0, 0.32);
+  --art-halo: rgba(0, 0, 0, 0.4);
+  --art-fielder: #dfe4ec;
+  --art-fielder-shadow: rgba(0, 0, 0, 0.4);
+  --art-four: rgba(255, 255, 255, 0.75);
   --art-infield: rgba(255, 255, 255, 0.03);
   --art-mow: rgba(255, 255, 255, 0.028);
   --art-clay: #4a3f2b;
@@ -84,6 +98,7 @@
   width: var(--ground-size);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
+  overflow: visible;
   fill: none;
 }
 
@@ -95,74 +110,107 @@
   fill: var(--art-mow);
 }
 
+.auth-bg-light-mid {
+  stop-color: var(--art-light-mid);
+}
+
+.auth-bg-light-clear,
+.auth-bg-halo-clear {
+  stop-color: transparent;
+}
+
+.auth-bg-light-edge {
+  stop-color: var(--art-light-edge);
+}
+
+.auth-bg-halo-dark {
+  stop-color: var(--art-halo);
+}
+
+/* Advertising boards round the ground: white backs, red panels inset on
+   every other one, a hairline frame either side. */
+.auth-bg-boards {
+  stroke: var(--art-board);
+  stroke-width: 13;
+}
+
+.auth-bg-boards-ads {
+  stroke: var(--primary-fill);
+  stroke-width: 8;
+  stroke-dasharray: 1 1;
+  stroke-opacity: 0.85;
+}
+
+.auth-bg-boards-edge {
+  stroke: var(--art-board-edge);
+  stroke-width: 1;
+}
+
+.auth-bg-rope {
+  stroke: var(--art-rope);
+  stroke-width: 4;
+}
+
+.auth-bg-rope-shadow {
+  stroke: var(--art-rope-shadow);
+  stroke-width: 4;
+}
+
 .auth-bg-infield {
   fill: var(--art-infield);
 }
 
-/* Advertising boards round the rope, in alternating colours. */
-.auth-bg-boards {
-  stroke: var(--primary-fill);
-  stroke-width: 14;
-  stroke-dasharray: 1 1;
-  stroke-opacity: 0.75;
-}
-
-.auth-bg-line {
-  stroke: currentColor;
-  stroke-opacity: 0.16;
-  stroke-width: 1.5;
-}
-
-.auth-bg-rope {
-  stroke: #fff;
-  stroke-opacity: 0.8;
-  stroke-width: 3;
-}
-
-.auth-bg-line-dashed {
-  stroke-dasharray: 3 8;
+.auth-bg-circle-marks {
+  stroke: var(--art-marks);
+  stroke-width: 5;
   stroke-linecap: round;
-  stroke-opacity: 0.24;
+  stroke-dasharray: 0.001 2;
 }
 
-.auth-bg-zone {
-  stroke: currentColor;
-  stroke-opacity: 0.05;
-  stroke-width: 1;
+.auth-bg-square {
+  fill: var(--art-square);
 }
 
 .auth-bg-pitch {
   fill: var(--art-clay);
-  stroke: currentColor;
-  stroke-opacity: 0.16;
+}
+
+.auth-bg-crease {
+  stroke: var(--art-crease);
   stroke-width: 1.5;
 }
 
-.auth-bg-fielder {
-  fill: currentColor;
-  fill-opacity: 0.2;
+.auth-bg-fielder-cap {
+  fill: var(--art-fielder);
 }
 
+.auth-bg-fielder-shadow {
+  fill: var(--art-fielder-shadow);
+}
+
+/* The wagon wheel: sixes in red, fours in white, the rest faint. */
 .auth-bg-shot-line {
-  stroke: var(--primary);
-  stroke-width: 2;
+  stroke: var(--art-four);
+  stroke-width: 2.5;
   stroke-linecap: round;
-  stroke-opacity: 0.4;
+  stroke-opacity: 0.85;
 }
 
 .auth-bg-shot-six .auth-bg-shot-line {
+  stroke: var(--primary);
   stroke-width: 3;
-  stroke-opacity: 0.7;
+  stroke-opacity: 0.75;
 }
 
 .auth-bg-shot-run .auth-bg-shot-line {
   stroke: currentColor;
-  stroke-opacity: 0.22;
+  stroke-width: 1.5;
+  stroke-opacity: 0.18;
 }
 
 .auth-bg-shot-ball {
-  stroke: var(--primary);
-  stroke-width: 11;
+  stroke: var(--art-ball);
+  stroke-width: 10;
   stroke-linecap: round;
   stroke-dasharray: 0.01 200;
   opacity: 0;
@@ -170,7 +218,20 @@
 
 .auth-bg-shot-run .auth-bg-shot-ball {
   stroke: currentColor;
-  stroke-width: 8;
+  stroke-opacity: 0.5;
+  stroke-width: 7;
+}
+
+/* Where a boundary lands: a ring that spreads and fades. Without motion,
+   not drawn. */
+.auth-bg-shot-land {
+  stroke: var(--art-four);
+  stroke-width: 2;
+  opacity: 0;
+}
+
+.auth-bg-shot-six .auth-bg-shot-land {
+  stroke: var(--primary);
 }
 
 /* The illustrations: flat colour, limbs as thick round-ended lines. */
@@ -183,48 +244,10 @@
   stroke-linejoin: round;
 }
 
-.art-shadow {
-  fill: currentColor;
-  fill-opacity: 0.1;
-}
-
 .art-shadow-line {
   stroke: currentColor;
   stroke-opacity: 0.2;
   stroke-width: 5;
-}
-
-.art-leg {
-  stroke: var(--art-kit);
-  stroke-width: 27;
-}
-
-.art-pad {
-  stroke: var(--art-pad);
-  stroke-width: 29;
-}
-
-.art-shoe {
-  stroke: var(--art-shoe);
-  stroke-width: 15;
-}
-
-.art-torso {
-  stroke: var(--art-jersey);
-  stroke-width: 48;
-}
-
-.art-torso-away {
-  stroke: var(--art-jersey-away);
-}
-
-.art-skin {
-  fill: var(--art-skin);
-}
-
-.art-arm {
-  stroke: var(--art-skin);
-  stroke-width: 15;
 }
 
 .art-helmet {
@@ -237,38 +260,9 @@
   stroke-width: 5;
 }
 
-.art-grille {
-  stroke: var(--art-grille);
-  stroke-width: 3.5;
-}
-
 .art-grille-thick {
   stroke: var(--art-grille);
   stroke-width: 5;
-}
-
-.art-cap {
-  fill: var(--art-jersey-away);
-}
-
-.art-cap-brim {
-  stroke: var(--art-jersey-away);
-  stroke-width: 8;
-}
-
-.art-glove {
-  fill: var(--art-glove);
-}
-
-.art-bat-handle {
-  stroke: var(--art-grip);
-  stroke-width: 10;
-}
-
-.art-bat-blade {
-  stroke: var(--art-wood);
-  stroke-width: 28;
-  stroke-linecap: square;
 }
 
 .art-wood {
@@ -302,10 +296,6 @@
   fill: var(--art-ball);
 }
 
-.art-bowler-flight {
-  opacity: 0;
-}
-
 .art-seam {
   stroke: #fff;
   stroke-opacity: 0.8;
@@ -319,26 +309,12 @@
   stroke-dasharray: 0.01 6;
 }
 
-/* Where they go. Phones and small tablets: the players at the top corners and
-   a little kit in the gap above the card. */
+/* Where they go. Phones and small tablets: a little kit in the gap above
+   the card. */
 .auth-art-trophy,
 .auth-art-bats,
 .auth-art-spin {
   display: none;
-}
-
-.auth-art-batter,
-.auth-art-bowler {
-  top: 28px;
-  width: 112px;
-}
-
-.auth-art-batter {
-  left: 26px;
-}
-
-.auth-art-bowler {
-  right: 22px;
 }
 
 .auth-art-stumps,
@@ -377,29 +353,11 @@
   }
 }
 
-/* Room beside the form: the ground behind it, a player on each side, facing
-   each other, with the kit above them. */
+/* Room beside the form: the ground behind it, with the kit around it. */
 @media (min-width: 940px) {
   .auth-bg {
     --ground-size: min(112vh, 960px);
     --ground-top: 50%;
-    --player: min(24vw, 46vh, 400px);
-    --gutter: calc(50% - 210px);
-  }
-
-  .auth-art-batter,
-  .auth-art-bowler {
-    top: auto;
-    bottom: 5%;
-    width: var(--player);
-  }
-
-  .auth-art-batter {
-    left: calc((var(--gutter) - var(--player)) / 2);
-  }
-
-  .auth-art-bowler {
-    right: calc((var(--gutter) - var(--player)) / 2);
   }
 
   .auth-art-bats,
@@ -431,6 +389,7 @@
   }
 }
 
+/* The trophy and helmet in the bottom corners, clear of the ground. */
 @media (min-width: 1240px) and (min-height: 780px) {
   .auth-art-trophy,
   .auth-art-helmet {
@@ -438,14 +397,16 @@
   }
 
   .auth-art-trophy {
-    top: 11%;
-    left: 20vw;
+    top: auto;
+    bottom: 10%;
+    left: 8vw;
     width: 92px;
   }
 
   .auth-art-helmet {
-    top: 28%;
-    right: 19vw;
+    top: auto;
+    bottom: 11%;
+    right: 7vw;
     width: 112px;
   }
 
@@ -469,6 +430,12 @@
     animation: auth-bg-pulse 5s ease-in-out var(--delay) infinite;
   }
 
+  .auth-bg-shot-land {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: auth-bg-land 14s ease-out var(--delay) infinite both;
+  }
+
   .auth-art-bats,
   .auth-art-helmet,
   .auth-art-trophy,
@@ -478,38 +445,6 @@
 
   .auth-art-spin {
     animation: auth-art-spin 9s linear infinite;
-  }
-
-  /* One 7s ball: the bowler lets go, it crosses behind the form, the batter
-     hits it. Both loops are the same length, so they stay in step. */
-  .art-bowler-arm {
-    transform-box: view-box;
-    transform-origin: 136px 108px;
-    animation: art-bowler-arm 7s ease-in-out infinite;
-  }
-
-  .art-bowler-held {
-    animation: art-bowler-held 7s step-end infinite;
-  }
-
-  .art-bowler-flight {
-    animation: art-bowler-flight 7s linear infinite;
-  }
-
-  .art-batter-arms {
-    transform-box: view-box;
-    transform-origin: 116px 108px;
-    animation: art-batter-arms 7s ease-in-out infinite;
-  }
-
-  .art-batter-bat {
-    transform-box: view-box;
-    transform-origin: 168px 152px;
-    animation: art-batter-bat 7s ease-in-out infinite;
-  }
-
-  .art-batter-ball {
-    animation: art-batter-ball 7s linear infinite;
   }
 
   .art-bail-left,
@@ -564,10 +499,28 @@
 @keyframes auth-bg-pulse {
   0%,
   100% {
-    fill-opacity: 0.12;
+    opacity: 0.75;
   }
   50% {
-    fill-opacity: 0.3;
+    opacity: 1;
+  }
+}
+
+/* In step with auth-bg-ball: it lands at 10%. */
+@keyframes auth-bg-land {
+  0%,
+  9.9% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  10% {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  22%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
   }
 }
 
@@ -583,110 +536,6 @@
 @keyframes auth-art-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-/* -190deg looks the same as 170deg, so the loop has no jump. */
-@keyframes art-bowler-arm {
-  0%,
-  12% {
-    transform: rotate(170deg);
-  }
-  28% {
-    transform: rotate(0deg);
-  }
-  40%,
-  100% {
-    transform: rotate(-190deg);
-  }
-}
-
-@keyframes art-bowler-held {
-  0% {
-    opacity: 1;
-  }
-  28% {
-    opacity: 0;
-  }
-}
-
-@keyframes art-bowler-flight {
-  0%,
-  27.9% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  28% {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-  36% {
-    opacity: 1;
-    transform: translate(-420px, 200px);
-  }
-  36.1%,
-  100% {
-    opacity: 0;
-    transform: translate(-420px, 200px);
-  }
-}
-
-@keyframes art-batter-arms {
-  0%,
-  38% {
-    transform: rotate(90deg);
-  }
-  46% {
-    transform: rotate(0deg);
-  }
-  54%,
-  76% {
-    transform: rotate(-95deg);
-  }
-  100% {
-    transform: rotate(90deg);
-  }
-}
-
-@keyframes art-batter-bat {
-  0%,
-  38% {
-    transform: rotate(90deg);
-  }
-  46% {
-    transform: rotate(0deg);
-  }
-  54%,
-  76% {
-    transform: rotate(-95deg);
-  }
-  100% {
-    transform: rotate(90deg);
-  }
-}
-
-@keyframes art-batter-ball {
-  0%,
-  35.9% {
-    opacity: 0;
-    transform: translate(360px, -40px);
-  }
-  36% {
-    opacity: 1;
-    transform: translate(360px, -40px);
-  }
-  46% {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-  58% {
-    opacity: 1;
-    transform: translate(240px, -420px);
-  }
-  58.1%,
-  100% {
-    opacity: 0;
-    transform: translate(240px, -420px);
   }
 }
 
