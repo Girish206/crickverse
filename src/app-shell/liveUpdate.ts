@@ -1,7 +1,7 @@
 import { App } from "@capacitor/app";
 import { CapacitorUpdater, type BundleInfo } from "@capgo/capacitor-updater";
 import { LATEST_BUILD_EVENT, siteOrigin } from "./platform";
-import { markJustUpdated, sayIfJustUpdated, whenFree } from "./updateTiming";
+import { markJustUpdated, offerUpdate, sayIfJustUpdated } from "./updateTiming";
 
 // Live updates for the Android app. The app carries its own copy of the
 // website, so a deploy wouldn't reach it until a new app release. Instead,
@@ -16,8 +16,9 @@ import { markJustUpdated, sayIfJustUpdated, whenFree } from "./updateTiming";
 // ready before the splash ends is switched to straight away, so the app opens
 // once, on the new build, instead of opening and then reloading. One that
 // takes longer carries on downloading while the app opens on this copy, and
-// is switched to once nobody is mid-task (not while scoring), as the website
-// does.
+// is then offered ("Update available", as on the website): it's switched to
+// only when they tap Update, so nothing they're doing is lost. Otherwise the
+// next opening finds it already downloaded and starts on it.
 //
 // Later, it checks on coming back to the front, and whenever an API reply
 // says a newer build is out (the X-App-Build header, see platform.ts). No
@@ -57,6 +58,8 @@ type Latest = { version: string; url: string; checksum: string };
 let checking: Promise<BundleInfo | null> | null = null;
 let applying = false;
 let lastNoticeCheck = 0;
+// The newest copy offered so far: an API reply naming it again needn't check.
+let offeredVersion = "";
 
 // The newest build, if it's newer than this one.
 async function findNewer(): Promise<Latest | null> {
@@ -97,22 +100,26 @@ function fetchNewer(): Promise<BundleInfo | null> {
   return checking;
 }
 
-// Switches to the copy once nobody is mid-task. Not the plugin's next(): it
-// switches as soon as the app goes to the background, so a call mid-over
-// would reload the scoring screen. If the app is closed first, the next start
-// finds this copy already downloaded.
-function applyWhenFree(bundle: BundleInfo | null) {
+// Offers the copy, and switches to it when they tap Update. Not the
+// plugin's next(): it switches as soon as the app goes to the background, so
+// coming back would land on a reload. If the app is closed first, the next
+// start finds this copy already downloaded.
+function offerBundle(bundle: BundleInfo | null) {
   if (!bundle || applying) return;
-  applying = true;
-  whenFree(() => {
-    void CapacitorUpdater.set({ id: bundle.id }).catch(() => {
+  offeredVersion = bundle.version;
+  offerUpdate(async () => {
+    applying = true;
+    try {
+      await CapacitorUpdater.set({ id: bundle.id });
+    } catch (error) {
       applying = false;
-    });
+      throw error;
+    }
   });
 }
 
 async function checkForUpdate() {
-  applyWhenFree(await fetchNewer());
+  offerBundle(await fetchNewer());
 }
 
 // Before the app first draws: resolves when it should open on this copy. If
@@ -134,8 +141,8 @@ export async function updateBeforeStart(): Promise<void> {
   });
   const bundle = await Promise.race([download, timeUp]);
   if (bundle === "late") {
-    // Still downloading: the app opens now, and switches once it's done.
-    void download.then(applyWhenFree);
+    // Still downloading: the app opens now, and offers it once it's done.
+    void download.then(offerBundle);
     return;
   }
   if (!bundle) return;
@@ -163,6 +170,7 @@ export function setupLiveUpdates() {
   window.addEventListener(LATEST_BUILD_EVENT, (event) => {
     const version = (event as CustomEvent<string>).detail;
     if (buildNumber(version) <= buildNumber(__APP_BUILD__)) return;
+    if (offeredVersion && buildNumber(version) <= buildNumber(offeredVersion)) return;
     if (Date.now() - lastNoticeCheck < RETRY_AFTER_MS) return;
     lastNoticeCheck = Date.now();
     void checkForUpdate();

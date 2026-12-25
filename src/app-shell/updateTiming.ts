@@ -1,7 +1,11 @@
+import { createElement } from "react";
 import { toast } from "sonner";
 
 // When to switch into a new build, shared by the website (webUpdate.ts) and
-// the Android app (liveUpdate.ts).
+// the Android app (liveUpdate.ts). Once the app is open it never switches on
+// its own: the reload would lose whatever was being typed or done. A new
+// build is offered instead ("Update available"), and switched to when they
+// tap Update. Otherwise the next time the app is opened starts on it.
 
 // Set just before switching, so the new build can say it updated.
 const UPDATED_KEY = "rm-updated-at";
@@ -11,36 +15,63 @@ const UPDATED_KEY = "rm-updated-at";
 const SCORING = /^\/matches\/[^/]+\/score\/?$/;
 
 // Mid-task: scoring, typing, or a sheet/dialog open (it could hold unsaved
-// input). Switching then would lose or interrupt it.
+// input). Popping something up then would get in the way.
 export function isBusy(): boolean {
   if (SCORING.test(window.location.pathname)) return true;
   if (document.activeElement?.matches("input, textarea, select, [contenteditable='true']")) return true;
   return document.querySelector('[aria-modal="true"], .swal2-container') !== null;
 }
 
-// Runs `apply` now, or once the person is done: when they leave the scoring
-// screen or close the open sheet, or the app goes to the background,
-// whichever comes first.
-export function whenFree(apply: () => void) {
-  let done = false;
-  const run = () => {
-    if (done) return;
-    done = true;
-    window.clearInterval(poll);
-    document.removeEventListener("visibilitychange", onHidden);
-    markJustUpdated();
-    apply();
+// "Later", or swiping it away, asks again after this long.
+const ASK_AGAIN_MS = 30 * 60_000;
+const TOAST_ID = "rm-update-ready";
+
+// Switches into the newest build found (a later check's newer one replaces it).
+let switchToNew: (() => Promise<void> | void) | null = null;
+let shown = false;
+let waiting = 0;
+let askAgainAt = 0;
+
+// A newer build is ready, and `apply` switches into it (the page reloads).
+// Offered once nobody is mid-task, and it stays until they tap Update or
+// Later: nothing reloads until they choose to.
+export function offerUpdate(apply: () => Promise<void> | void) {
+  switchToNew = apply;
+  if (shown || waiting || Date.now() < askAgainAt) return;
+  show();
+}
+
+function show() {
+  waiting = 0;
+  if (isBusy()) {
+    waiting = window.setTimeout(show, 3_000);
+    return;
+  }
+  shown = true;
+  const later = () => {
+    shown = false;
+    askAgainAt = Date.now() + ASK_AGAIN_MS;
   };
-  const onHidden = () => {
-    // Backgrounded while scoring: still wait, so coming back to the match
-    // doesn't land on a reload.
-    if (document.visibilityState === "hidden" && !SCORING.test(window.location.pathname)) run();
-  };
-  const poll = window.setInterval(() => {
-    if (!isBusy()) run();
-  }, 2_000);
-  document.addEventListener("visibilitychange", onHidden);
-  if (!isBusy()) run();
+  toast("Update available", {
+    id: TOAST_ID,
+    description: "A new version of RunMitra is ready.",
+    icon: createElement("i", { className: "fa-solid fa-circle-arrow-up", "aria-hidden": true }),
+    duration: Infinity,
+    action: { label: "Update", onClick: () => void update() },
+    cancel: { label: "Later", onClick: later },
+    onDismiss: later,
+  });
+}
+
+async function update() {
+  shown = false;
+  markJustUpdated();
+  try {
+    await switchToNew?.();
+  } catch {
+    markJustUpdated(false);
+    toast.error("Couldn't update just now. Try again in a moment.");
+  }
 }
 
 // Just before switching into a new build, so it can say it updated; with

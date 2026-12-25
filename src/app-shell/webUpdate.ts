@@ -1,10 +1,11 @@
-import { sayIfJustUpdated, whenFree } from "./updateTiming";
+import { offerUpdate, sayIfJustUpdated } from "./updateTiming";
 
 // The website picks up a new deploy on its next page load (sw.js fetches pages
 // network first), but a tab or installed app left open never reloads, so it
 // would keep running the old build. While it's open, look at the deployed
 // build's version (dist/app-version.json, written by vite.config.ts) and
-// reload into a newer one once nobody is mid-task.
+// offer a newer one ("Update available"): the page reloads into it only when
+// they tap Update, so nothing being typed is lost.
 
 // This build's version (vite.config.ts), "1.0.<seconds since 1970>".
 declare const __APP_BUILD__: string;
@@ -16,10 +17,9 @@ const MIN_GAP_MS = 60_000;
 const buildNumber = (version: string) => Number(version.split(".").pop()) || 0;
 
 let lastCheck = 0;
-let reloading = false;
 
 async function checkForUpdate(force = false) {
-  if (reloading || document.visibilityState !== "visible" || !navigator.onLine) return;
+  if (document.visibilityState !== "visible" || !navigator.onLine) return;
   if (!force && Date.now() - lastCheck < MIN_GAP_MS) return;
   lastCheck = Date.now();
   try {
@@ -27,8 +27,7 @@ async function checkForUpdate(force = false) {
     if (!response.ok) return;
     const { version } = (await response.json()) as { version?: string };
     if (!version || buildNumber(version) <= buildNumber(__APP_BUILD__)) return;
-    reloading = true;
-    whenFree(() => window.location.reload());
+    offerUpdate(() => window.location.reload());
   } catch {
     // Offline or mid-deploy: the next check tries again.
   }

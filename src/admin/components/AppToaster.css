@@ -88,8 +88,16 @@
 [data-sonner-toaster][data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:focus-visible {
   background: color-mix(in srgb, var(--snack-action) 14%, transparent);
 }
-[data-sonner-toaster][data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-cancel] {
+/* A second action ("Later") is a plain text button too, in the muted colour.
+   Sonner's dark theme gives it a grey block with as much weight as the rule
+   above, so this one has more. */
+[data-sonner-toaster][data-sonner-toaster][data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-cancel] {
+  background: transparent;
   color: var(--snack-muted);
+}
+[data-sonner-toaster][data-sonner-toaster][data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-cancel]:hover,
+[data-sonner-toaster][data-sonner-toaster][data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-cancel]:focus-visible {
+  background: color-mix(in srgb, var(--snack-muted) 14%, transparent);
 }
 
 /* ===== The connection strip (NetworkNotice) =====
