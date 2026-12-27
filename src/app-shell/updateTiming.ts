@@ -13,11 +13,17 @@ const UPDATED_KEY = "rm-updated-at";
 // Scoring a match: a reload mid-over would interrupt the scorer, so updates
 // wait until they leave the screen.
 const SCORING = /^\/matches\/[^/]+\/score\/?$/;
+// Signing in or up (AdminLoginPage): its steps (the number, name, password,
+// the code) live only on the page, so a reload would start them over at the
+// first. The first reply from the API (after Next) is often what finds the
+// update in the app, so it waits until they're in; updating then reloads
+// into the app, still signed in.
+const SIGNING_IN = /^\/login\/?$/;
 
-// Mid-task: scoring, typing, or a sheet/dialog open (it could hold unsaved
-// input). Popping something up then would get in the way.
+// Mid-task: scoring, signing in, typing, or a sheet/dialog open (it could
+// hold unsaved input). Popping something up then would get in the way.
 export function isBusy(): boolean {
-  if (SCORING.test(window.location.pathname)) return true;
+  if (SCORING.test(window.location.pathname) || SIGNING_IN.test(window.location.pathname)) return true;
   if (document.activeElement?.matches("input, textarea, select, [contenteditable='true']")) return true;
   return document.querySelector('[aria-modal="true"], .swal2-container') !== null;
 }
