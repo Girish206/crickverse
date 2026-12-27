@@ -8,9 +8,10 @@ const VIEWER_ID_KEY = "cricdesk_viewer_id";
 // A page open on a live match checks in this often, and says when it's put
 // away or closed (useLeaveWhenGone). The API counts someone as watching for
 // a little over two of these (see cricket-viewers.ts). The count on screen
-// doesn't wait for this: the live channel brings each change within a second
-// or two (followLive).
-const CHECK_IN_MS = 15_000;
+// doesn't wait for this: the live channel brings each change within a few
+// seconds (followLive). Every check-in is a request and a few database reads
+// for every viewer, so not more often.
+const CHECK_IN_MS = 30_000;
 
 const newViewerId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -68,7 +69,7 @@ export function setWatching(queryClient: QueryClient, id: number, watching: numb
 // Tells the API this page has left the match. A keep-alive request, so it
 // still gets through when the page itself is closing (a tab shut, the app
 // swiped away), where an ordinary one is cut off with the page. One that
-// doesn't get through is covered by the 40-second timeout.
+// doesn't get through is covered by the 70-second timeout.
 function sendLeave(id: number, isPublic: boolean) {
   const token = isPublic ? null : getAdminToken();
   const path = isPublic ? `/admin/cricket/public/matches/${id}/view/leave` : `/admin/cricket/matches/${id}/view/leave`;
