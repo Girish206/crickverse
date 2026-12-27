@@ -159,7 +159,7 @@ export function CricketTeamPage() {
       await confirmAction(
         `Remove ${team!.name}?`,
         team!.playerIds.length
-          ? `Its ${team!.playerIds.length} player${team!.playerIds.length === 1 ? "" : "s"} stay in the squad.`
+          ? `Its ${team!.playerIds.length} player${team!.playerIds.length === 1 ? "" : "s"} go back to the squad, out of the tournament until they're on a team.`
           : "It has no players yet.",
         "Yes, remove",
       )

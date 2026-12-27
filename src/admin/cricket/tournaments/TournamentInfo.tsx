@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useCricketTournaments } from "../../../api/hooks/cricket/useCricketTournaments";
-import type { CricketMatch, CricketTournament } from "../../../api/types";
+import { tournamentPlayerIds, type CricketMatch, type CricketTournament } from "../../../api/types";
 import { BallTypeBadge } from "../CricketChoices";
 import { CATEGORIES, labelOf, MATCH_TYPES, PITCH_TYPES } from "../cricketOptions";
 import { OrganiserCard } from "../OrganiserCard";
@@ -39,6 +39,7 @@ function ScorerChips({ playerIds, none = "Match captains" }: { playerIds: number
 // repeated.
 export function TournamentInfo({ tournament: t, matches }: { tournament: CricketTournament; matches: CricketMatch[] }) {
   const completed = matches.filter((m) => m.status === "completed").length;
+  const players = tournamentPlayerIds(t).length;
   // A season of a tournament (APL): which one, with a link to all of them.
   const { data: tournaments } = useCricketTournaments();
   const asSeason = seasonOf(t, tournaments ?? []);
@@ -63,7 +64,8 @@ export function TournamentInfo({ tournament: t, matches }: { tournament: Cricket
     ...((t.organiserIds ?? []).length
       ? ([["Co-organisers", <ScorerChips key="organisers" playerIds={t.organiserIds ?? []} none="None" />]] as [string, ReactNode][])
       : []),
-    ["Squad", `${t.playerIds.length} player${t.playerIds.length === 1 ? "" : "s"}`],
+    // On its teams: anyone only in the squad isn't in it yet.
+    ["Players", `${players} player${players === 1 ? "" : "s"}`],
     ["Matches", matches.length ? `${matches.length} (${completed} completed)` : "None yet"],
     ["Tournament ID", t.id],
   ];

@@ -48,6 +48,9 @@ export interface PublicTournamentCard {
   name: string;
   logoUrl: string | null;
   isPublic: boolean;
+  // Its stream's settings, which the match streams with until it's given its
+  // own (CricketTournament.overlay).
+  overlay?: string | null;
 }
 
 export interface PublicMatchData {
@@ -140,11 +143,14 @@ export function usePublicPlayerCards(id: number, enabled = true) {
   });
 }
 
-export function usePublicTournament(id: number) {
+// `refreshMs`: asked again this often (the stream overlay's points table,
+// for matches on other grounds); only the matches changed since come whole.
+export function usePublicTournament(id: number, { enabled = true, refreshMs }: { enabled?: boolean; refreshMs?: number } = {}) {
   return useQuery({
     queryKey: ["cricket-public", "tournament", id],
-    enabled: Number.isFinite(id) && id > 0,
+    enabled: enabled && Number.isFinite(id) && id > 0,
     refetchOnWindowFocus: true,
+    refetchInterval: refreshMs ?? false,
     queryFn: async () => {
       // The matches come a page at a time, with the players of each page.
       const pages = await getPages<Omit<PublicTournamentData, "matches"> & { matches: ListedMatch[] }>(
@@ -158,6 +164,34 @@ export function usePublicTournament(id: number) {
         players: uniqueById(pages.flatMap((page) => page.players)),
         matches: await wholePublicMatches(id, matches),
       };
+    },
+  });
+}
+
+// A tournament stream's overlay (/overlay/tournament/:id): the match on now
+// (onAir.ts) and the stream's settings, with the tournament's name and logo.
+export interface TournamentOnAir {
+  matchId: number | null;
+  overlay: string | null;
+  name: string;
+  logoUrl: string | null;
+}
+
+// How often the tournament overlay asks which match is on: a change of
+// match, or of the stream's settings, shows within this.
+const ON_AIR_POLL_MS = 5_000;
+
+// Asked every few seconds for as long as the overlay runs, also while OBS
+// has it out of view, so it's on the right match when it comes back.
+export function useTournamentOnAir(id: number) {
+  return useQuery({
+    queryKey: ["cricket-public", "on-air", id],
+    enabled: Number.isFinite(id) && id > 0,
+    refetchInterval: ON_AIR_POLL_MS,
+    refetchIntervalInBackground: true,
+    queryFn: async () => {
+      const { data } = await apiClient.get<ApiEnvelope<TournamentOnAir>>(`/admin/cricket/public/tournaments/${id}/on-air`);
+      return data.data;
     },
   });
 }

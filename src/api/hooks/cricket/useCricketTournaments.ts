@@ -121,6 +121,25 @@ export function useSetCricketTournamentScorers() {
   );
 }
 
+// The whole tournament's live stream (its Go live sheet): its settings (the
+// overlay link's query) and / or the match it shows (null: whichever is on).
+// Its organisers and scorers set it up.
+export function useSetCricketTournamentOverlay() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...change }: { id: number; overlay?: string; matchId?: number | null }) =>
+      (
+        await apiClient.put<ApiEnvelope<Pick<CricketTournament, "overlay" | "overlayMatchId">>>(
+          `/admin/cricket/tournaments/${id}/overlay`,
+          change,
+        )
+      ).data.data,
+    onSuccess: (saved, { id }) => {
+      queryClient.setQueryData<CricketTournament>(["cricket-tournaments", id], (held) => held && { ...held, ...saved });
+    },
+  });
+}
+
 // Co-organisers: players who manage the tournament like its creator.
 export function useSetCricketTournamentOrganisers() {
   return useTournamentMutation(({ id, playerIds }: { id: number; playerIds: number[] }) =>

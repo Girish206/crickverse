@@ -5,22 +5,52 @@
 
 // The screen it shows:
 // - auto: the playing XIs before the first ball, the score bar in play, the
-//   innings just finished at a break, and the result and awards at the end;
+//   innings just finished at a break, and the result and awards at the end
+//   (in a tournament, taking turns once it's over with its points table,
+//   leaderboard and knockouts, those switched on: autoTable and the rest);
 // - bar: the score bar only; card: the scorecard of the innings on (or just
-//   finished); teams: the playing XIs; summary: both innings and the result.
-export type OverlayView = "auto" | "bar" | "card" | "teams" | "summary";
+//   finished); teams: the playing XIs; summary: both innings and the result;
+//   table: the tournament's points table; leaders: its leaderboards;
+//   bracket: its knockouts. Picked in the Go live sheet, a screen is on the
+//   stream at once, and off again with Auto.
+export type OverlayView = "auto" | "bar" | "card" | "teams" | "summary" | "table" | "leaders" | "bracket";
 
 export const OVERLAY_VIEWS: { value: OverlayView; label: string; note: string; icon: string }[] = [
   {
     value: "auto",
     label: "Auto",
-    note: "Playing XIs before the start, score bar in play, the scorecard at the innings break, result at the end",
+    note: "Playing XIs before the start, score bar in play, the scorecard at the innings break, result at the end (in a tournament, in turn with the screens switched on below)",
     icon: "fa-solid fa-wand-magic-sparkles",
   },
   { value: "bar", label: "Score bar", note: "A strip along the edge, all match long", icon: "fa-solid fa-grip-lines" },
   { value: "card", label: "Scorecard", note: "Batting and bowling of the innings on", icon: "fa-solid fa-table-list" },
   { value: "teams", label: "Playing XIs", note: "Both squads, with the toss", icon: "fa-solid fa-people-group" },
   { value: "summary", label: "Summary", note: "Both innings, top players and the result", icon: "fa-solid fa-trophy" },
+  {
+    value: "table",
+    label: "Points table",
+    note: "The tournament's standings (its groups'), with each team's form and this match counted once it's over",
+    icon: "fa-solid fa-ranking-star",
+  },
+  {
+    value: "leaders",
+    label: "Leaderboard",
+    note: "The tournament's most runs, most wickets and MVP, with photos",
+    icon: "fa-solid fa-medal",
+  },
+  {
+    value: "bracket",
+    label: "Knockouts",
+    note: "The road to the final: each knockout match, its teams, scores and winner",
+    icon: "fa-solid fa-sitemap",
+  },
+];
+
+// The tournament screens Auto can take turns with once a match is over.
+export const OVERLAY_AUTO_SCREENS: { key: "autoTable" | "autoLeaders" | "autoBracket"; view: OverlayView }[] = [
+  { key: "autoTable", view: "table" },
+  { key: "autoLeaders", view: "leaders" },
+  { key: "autoBracket", view: "bracket" },
 ];
 
 // How the score bar looks:
@@ -74,6 +104,11 @@ export interface OverlayOptions {
   // screen as it changes (score bar, scorecard, playing XIs, summary), and
   // into and out of a replay.
   transitions: boolean;
+  // In a tournament, once a match is over, Auto takes turns between the
+  // result and these: the points table, the leaderboard, the knockouts.
+  autoTable: boolean;
+  autoLeaders: boolean;
+  autoBracket: boolean;
   // How long a replay plays in OBS, in seconds (its replay buffer's length
   // over its speed): after the instant replay key the overlay shows REPLAY
   // that long, the transition in and out. 0: replays aren't marked.
@@ -97,6 +132,9 @@ export const OVERLAY_DEFAULTS: OverlayOptions = {
   banners: true,
   cards: true,
   transitions: true,
+  autoTable: true,
+  autoLeaders: true,
+  autoBracket: true,
   replay: 20,
   accent: THEME_ACCENT,
 };
@@ -120,6 +158,9 @@ const FLAGS: { key: Flag; param: string }[] = [
   { key: "banners", param: "banners" },
   { key: "cards", param: "cards" },
   { key: "transitions", param: "wipe" },
+  { key: "autoTable", param: "atable" },
+  { key: "autoLeaders", param: "aleaders" },
+  { key: "autoBracket", param: "abracket" },
 ];
 
 // The highlight colours to pick from: the app's own red (brand.css
@@ -195,10 +236,14 @@ export function overlayQuery(options: OverlayOptions) {
 }
 
 // What an overlay shows: the match's settings from its Go live sheet, which
-// change as they're changed there (CricketMatch.overlay), or, on a match
-// never set up there, its link's own.
-export const overlayOptionsOf = (saved: string | null | undefined, link: URLSearchParams) =>
-  readOverlayOptions(saved == null ? link : new URLSearchParams(saved));
+// change as they're changed there (CricketMatch.overlay); on a match never
+// set up there, its tournament's stream settings (CricketTournament.overlay);
+// on one in neither, its link's own.
+export const overlayOptionsOf = (
+  saved: string | null | undefined,
+  link: URLSearchParams,
+  tournament: string | null | undefined = null,
+) => readOverlayOptions(new URLSearchParams(saved ?? tournament ?? link));
 
 // The Go live sheet's last choices on this device, so its link stays the same
 // from match to match. Kept as the link's query (only what differs from the

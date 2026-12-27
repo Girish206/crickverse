@@ -1,6 +1,6 @@
 import { useCricketPlayerCareer } from "../../../api/hooks/cricket/useCricketPlayers";
 import { BadgeSummary } from "./BadgeShelf";
-import type { CricketMatch, CricketPlayer, CricketTournament } from "../../../api/types";
+import { playsInTournament, type CricketMatch, type CricketPlayer, type CricketTournament } from "../../../api/types";
 import { roleOf } from "../playerRoles";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { FollowButton } from "../follow/FollowButton";
@@ -188,7 +188,7 @@ export function PlayerHero({
 }) {
   const s = playerStats(matches).get(player.id);
   const role = roleOf(player.role);
-  const inTournaments = tournaments.filter((t) => t.playerIds.includes(player.id));
+  const inTournaments = tournaments.filter((t) => playsInTournament(t, player.id));
   // The whole career: every tournament and friendly match, not one of them.
   const friendlies = matches.filter((m) => m.tournamentId === null);
   return (

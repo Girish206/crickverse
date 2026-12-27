@@ -7,7 +7,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { SwipePanels } from "../../SwipePanels";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { MatchesBoard } from "../matches/CricketMatchesList";
-import type { CricketMatch, CricketPlayer, CricketTournament } from "../../../api/types";
+import { playsInTournament, type CricketMatch, type CricketPlayer, type CricketTournament } from "../../../api/types";
 import { playerLineParts } from "../stats";
 import { TeamFootnote, TournamentCard, TournamentsBoard } from "../tournaments/TournamentCard";
 import { BadgeShelf } from "./BadgeShelf";
@@ -106,7 +106,7 @@ export function PlayerProfileView({
   // Match cards carry only the viewer's own figures: on my own profile.
   const { data: me } = useCricketMe();
   const isMe = me?.player?.id === player.id;
-  const tournaments = allTournaments.filter((t) => t.playerIds.includes(player.id));
+  const tournaments = allTournaments.filter((t) => playsInTournament(t, player.id));
   const tournamentNames = new Map(tournaments.map((t) => [t.id, t.name]));
 
   return (

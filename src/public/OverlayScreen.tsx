@@ -27,23 +27,28 @@ import {
   matchStateLine,
   roleMarkOf,
   teamInitials,
+  teamScore,
   withoutRoleMark,
 } from "../admin/cricket/matches/matchUtils";
 import {
   ballChipClass,
   ballLabel,
+  battingAverage,
   battingCard,
+  bestBowling,
   bowlingCard,
   chaseInfo,
   dismissalText,
   fallOfWickets,
   inningsPlan,
   inningsSummary,
+  isFinished,
   isFreeHitNext,
   isLegal,
   matchAwards,
   oversOf,
   oversText,
+  points,
   projectedScore,
   rate,
   strikeRate,
@@ -52,7 +57,24 @@ import {
 import { cardKicker, cardStillDue, freshCards, overlayCardKey, type OverlayCard } from "./overlayCards";
 import { ballMark, MOMENT_MS, newMoments, type OverlayMoment } from "./overlayMoments";
 import { accentStyle, type OverlayOptions } from "./overlayOptions";
-import { inningsLabel, overlayShown, overlayShownKey, overlayShownOfKey } from "./overlayShown";
+import {
+  BRACKET_CARD,
+  bracketLayout,
+  hasKnockouts,
+  hasLeaders,
+  hasTable,
+  type OverlayBoard,
+  type OverlayStandings,
+} from "./overlayStandings";
+import { sourceLabel, slotFixture, slotMatch } from "../admin/cricket/format/formatEngine";
+import {
+  AUTO_TURN_MS,
+  autoTakesTurns,
+  inningsLabel,
+  overlayShown,
+  overlayShownKey,
+  overlayShownOfKey,
+} from "./overlayShown";
 import "../admin/cricket/cricket.css";
 // The big four / six / wicket bursts' styles (BallBurst), for when they're on.
 import "../admin/cricket/cricket-matches.css";
@@ -119,7 +141,17 @@ export interface OverlayScreenProps {
   // Which player card the preview holds up: the striker's (the default) or
   // the bowler's, sliding in again on each tap.
   demoCard?: { kind: OverlayCard["kind"]; at: number } | null;
+  // A tournament's stream moving on to its next match: set, the logo covers
+  // this match and calls it to put the next one up (at once, with
+  // transitions off). Kept the same function while it waits.
+  leaving?: () => void;
+  // Put up by such a move: opens under the logo, which then wipes off.
+  entering?: boolean;
+  // Its tournament's points table(s), this match counted as it stands, and
+  // its teams' logos by index; null outside a tournament (or none yet).
+  standings?: OverlayStandings | null;
 }
+
 
 // How long a player card stays up, and its slide out (with a short gap
 // after it, before the next).
@@ -227,7 +259,8 @@ const STING_MS: Record<StingKind, { in: number; hold: number; out: number }> = {
   replay: { in: 380, hold: 1100, out: 500 },
   live: { in: 450, hold: 700, out: 500 },
 };
-type StingShown = { id: number; kind: StingKind; phase: "in" | "hold" | "out" };
+// `resumed`: taken over from the screen before, already covering it.
+type StingShown = { id: number; kind: StingKind; phase: "in" | "hold" | "out"; resumed?: boolean };
 
 // OBS starts the replay a moment after it saves it (the instant replay
 // script loading the file): the way back is timed to cover its end.
@@ -237,15 +270,25 @@ const DEMO_REPLAY_MS = 4000;
 
 // Plays the logo transition: `play(kind, onCover)` runs `onCover` (the
 // change) once the bands cover the screen. A new one finishes the one
-// before, its change made at once.
-function useSting() {
-  const [sting, setSting] = useState<StingShown | null>(null);
+// before, its change made at once. `resume`: opens with one covering the
+// screen (handed on from the screen before), which then wipes off.
+function useSting(resume: StingKind | null = null) {
+  const [sting, setSting] = useState<StingShown | null>(() =>
+    resume ? { id: 0, kind: resume, phase: "hold", resumed: true } : null,
+  );
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const pending = useRef<(() => void) | null>(null);
   const count = useRef(0);
+  const resumed = useRef(resume);
 
   useEffect(() => {
     const list = timers.current;
+    const kind = resumed.current;
+    if (kind) {
+      const ms = STING_MS[kind];
+      list.push(setTimeout(() => setSting((now) => (now?.id === 0 ? { ...now, phase: "out" } : now)), ms.hold));
+      list.push(setTimeout(() => setSting((now) => (now?.id === 0 ? null : now)), ms.hold + ms.out));
+    }
     return () => list.forEach(clearTimeout);
   }, []);
 
@@ -319,6 +362,9 @@ export function OverlayScreen({
   demo = null,
   demoSting = null,
   demoCard = null,
+  leaving,
+  entering = false,
+  standings = null,
 }: OverlayScreenProps) {
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -336,19 +382,47 @@ export function OverlayScreen({
 
   // Names without the app's "(c)" marks: the teams screen adds its own.
   const name = useMemo<NameOf>(() => (playerId) => withoutRoleMark(nameOf(playerId)), [nameOf]);
-  const props = { match, name, tournamentName, options };
+  const props = { match, name, tournamentName, tournamentLogo, options };
+  // What the tournament has to show: a points table, leaderboards, knockouts.
+  const table = hasTable(standings);
+  const leaders = hasLeaders(standings);
+  const bracket = hasKnockouts(standings);
+  const context = { table, leaders, bracket };
+
+  // A tournament match over, in Auto: the result and the tournament's
+  // screens take turns (overlayShown).
+  const turning = autoTakesTurns(match, options, context);
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    if (!turning) return;
+    const timer = setInterval(() => setTurn((n) => n + 1), AUTO_TURN_MS);
+    return () => clearInterval(timer);
+  }, [turning]);
 
   // What's due on screen, and what's up: with transitions on, a change waits
   // for the logo to cover the screen. (A scorecard whose innings an undo
-  // took away gives way at once.)
-  const due = overlayShown(match, options);
+  // took away, or a table no longer there, gives way at once.)
+  const due = overlayShown(match, options, { ...context, turn: turning ? turn : 0 });
   const dueKey = overlayShownKey(due);
   const [upKey, setUpKey] = useState(dueKey);
   if (!options.transitions && upKey !== dueKey) setUpKey(dueKey);
   const held = overlayShownOfKey(upKey);
-  const shown = held.kind === "card" && !match.innings[held.index] ? due : held;
-  const { sting, play } = useSting();
+  const gone =
+    (held.kind === "card" && !match.innings[held.index]) ||
+    (held.kind === "table" && !table) ||
+    (held.kind === "leaders" && !leaders) ||
+    (held.kind === "bracket" && !bracket);
+  const shown = gone ? due : held;
+  const { sting, play } = useSting(entering && options.transitions ? "screen" : null);
   const { replaying, startReplay } = useReplay(play, options.transitions);
+
+  // Moving on to the tournament's next match: the logo covers this one first.
+  useEffect(() => {
+    if (!leaving) return;
+    if (!options.transitions) return void leaving();
+    const timer = setTimeout(() => play("screen", leaving), 0);
+    return () => clearTimeout(timer);
+  }, [leaving, options.transitions, play]);
 
   useEffect(() => {
     if (!options.transitions || dueKey === upKey) return;
@@ -419,13 +493,22 @@ export function OverlayScreen({
       screen = <ScoreBar {...props} card={card} moment={moment} players={players} />;
       break;
     case "teams":
-      screen = <TeamsPanel {...props} />;
+      screen = <TeamsPanel {...props} players={players} />;
       break;
     case "card":
-      screen = <CardPanel {...props} index={shown.index} />;
+      screen = <CardPanel {...props} index={shown.index} players={players} />;
       break;
     case "summary":
-      screen = <SummaryPanel {...props} />;
+      screen = <SummaryPanel {...props} players={players} />;
+      break;
+    case "table":
+      screen = standings && <TablePanel {...props} standings={standings} />;
+      break;
+    case "leaders":
+      screen = standings && <LeadersPanel {...props} standings={standings} players={players} />;
+      break;
+    case "bracket":
+      screen = standings && <BracketPanel {...props} standings={standings} />;
       break;
   }
 
@@ -465,6 +548,7 @@ interface ScreenProps {
   match: CricketMatch;
   name: NameOf;
   tournamentName: string | null;
+  tournamentLogo: string | null;
   options: OverlayOptions;
 }
 
@@ -545,7 +629,13 @@ function teamCode(name: string) {
 }
 
 // A side's badge: its logo, or its initials on its colour.
-function TeamBadge({ team, className = "cv-overlay-badge" }: { team: CricketMatchTeam; className?: string }) {
+function TeamBadge({
+  team,
+  className = "cv-overlay-badge",
+}: {
+  team: Pick<CricketMatchTeam, "name" | "logoUrl">;
+  className?: string;
+}) {
   const [broken, setBroken] = useState(false);
   if (team.logoUrl && !broken) {
     return <img className={className} src={team.logoUrl} alt="" onError={() => setBroken(true)} />;
@@ -639,7 +729,11 @@ function Sting({
     logo = <span className="cv-ov-sting-logo is-initials">{teamInitials(tournamentName)}</span>;
   }
   return (
-    <div className={`cv-ov-sting is-${sting.phase} is-${sting.kind}`} style={times} aria-hidden="true">
+    <div
+      className={`cv-ov-sting is-${sting.phase} is-${sting.kind} ${sting.resumed ? "is-resumed" : ""}`.trim()}
+      style={times}
+      aria-hidden="true"
+    >
       <div className="cv-ov-sting-band is-accent" />
       <div className="cv-ov-sting-band is-dark" />
       <div className="cv-ov-sting-mark">
@@ -1603,233 +1697,399 @@ function PlayerCard({
   );
 }
 
-// The middle-of-the-screen card the other screens share.
-function Panel({
-  kicker,
-  title,
-  aside,
-  foot,
-  className = "",
-  children,
-}: {
-  kicker: ReactNode;
-  title: ReactNode;
-  aside?: ReactNode;
-  foot?: ReactNode;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={`cv-ov-panel ${className}`.trim()}>
-      <header className="cv-ov-panel-head">
-        <div>
-          <span className="cv-ov-kicker">{kicker}</span>
-          <strong className="cv-ov-panel-title">{title}</strong>
-        </div>
-        {aside && <div className="cv-ov-panel-aside">{aside}</div>}
-      </header>
-      <div className="cv-ov-panel-body">{children}</div>
-      {foot && <footer className="cv-ov-panel-foot">{foot}</footer>}
-    </div>
-  );
-}
-
 // Where the match stands, under a scorecard or the summary.
 function stateText(match: CricketMatch) {
   if (match.status === "completed" || match.status === "abandoned") return match.resultText ?? "Match over";
   return matchStateLine(match);
 }
 
-function CardPanel({ match, name, tournamentName, index }: ScreenProps & { index: number }) {
+// ===== The scorecard =====
+
+type CardProps = ScreenProps & { index: number; players?: PublicPlayer[] };
+
+// Everything the scorecard shows of an innings.
+function cardData(match: CricketMatch, index: number, name: NameOf) {
   const innings = match.innings[index];
   const perOver = ballsPerOverOf(match);
   const score = scoreOf(innings, perOver);
-  const batting = battingCard(innings);
-  const bowling = bowlingCard(innings, perOver);
-  const fow = fallOfWickets(innings, perOver);
+  // The innings on: its batters at the crease and bowler lit.
   const live = match.status === "live" && !innings.closed && index === match.innings.length - 1;
-  const others = match.innings
-    .map((inn, i) => ({ inn, i }))
-    .filter(({ inn, i }) => i !== index && inn.balls.length > 0);
+  const team = match.teams[innings.battingTeam];
+  const batting = battingCard(innings).map((row) => {
+    const atCrease = live && row.outBall === null;
+    return {
+      ...row,
+      atCrease,
+      onStrike: atCrease && row.playerId === innings.strikerId,
+      how: row.outBall ? dismissalText(row.outBall, name) : atCrease ? "batting" : "not out",
+    };
+  });
+  const batted = new Set(batting.map((row) => row.playerId));
+  const bowling = bowlingCard(innings, perOver).map((row) => ({
+    ...row,
+    on: live && row.playerId === innings.bowlerId,
+  }));
+  // The best figures: most wickets, then fewest runs.
+  const bowlers = [...bowling]
+    .filter((row) => row.legalBalls > 0)
+    .sort((a, b) => b.wickets - a.wickets || a.runs - b.runs || b.legalBalls - a.legalBalls);
+  const best = bowlers[0];
+  const top = Math.max(0, ...batting.map((row) => row.runs));
   const { extras } = score;
+  return {
+    innings,
+    perOver,
+    score,
+    live,
+    team,
+    batting,
+    bowling,
+    bestBowler: best && best.wickets > 0 ? best.playerId : null,
+    topScore: top > 0 ? top : null,
+    // The best performers so far: the two highest scores (fewer balls
+    // first) and the two best bowling figures.
+    stars: {
+      batting: batting
+        .filter((row) => row.runs > 0)
+        .sort((a, b) => b.runs - a.runs || a.balls - b.balls)
+        .slice(0, 2),
+      bowling: bowlers.slice(0, 2),
+    },
+    fow: fallOfWickets(innings, perOver),
+    // Still to come in (or, the innings over, those who didn't).
+    waiting: team.playerIds.filter((playerId) => !batted.has(playerId)),
+    extras,
+    // "wd 6, nb 1": only what there was.
+    extrasDetail: [
+      extras.wides && `wd ${extras.wides}`,
+      extras.noBalls && `nb ${extras.noBalls}`,
+      extras.byes && `b ${extras.byes}`,
+      extras.legByes && `lb ${extras.legByes}`,
+      extras.penalty && `pen ${extras.penalty}`,
+    ]
+      .filter(Boolean)
+      .join(", "),
+    runRate: rate(score.runs, score.legalBalls, perOver),
+    others: match.innings
+      .map((inn, i) => ({ inn, i }))
+      .filter(({ inn, i }) => i !== index && inn.balls.length > 0)
+      .map(({ inn, i }) => ({ i, team: match.teams[inn.battingTeam].name, score: scoreOf(inn, perOver) })),
+  };
+}
+type CardData = ReturnType<typeof cardData>;
 
+// The other innings and where the match stands, along the foot.
+function CardFoot({ match, data }: { match: CricketMatch; data: CardData }) {
   return (
-    <Panel
-      className="cv-ov-card"
-      kicker={[tournamentName, inningsLabel(index)].filter(Boolean).join(" · ")}
-      title={match.teams[innings.battingTeam].name}
-      aside={
-        <>
-          <strong>{score.text}</strong>
-          <small>
-            {score.overs} ov · RR {rate(score.runs, score.legalBalls, perOver)}
-          </small>
-        </>
-      }
-      foot={
-        <>
-          <span className="cv-ov-foot-others">
-            {others.map(({ inn, i }) => {
-              const s = scoreOf(inn, perOver);
-              return (
-                <span key={i}>
-                  {match.teams[inn.battingTeam].name} <b>{s.text}</b> <small>({s.overs})</small>
-                </span>
-              );
-            })}
+    <footer className="cv-ov-sc-foot">
+      <span className="cv-ov-sc-others">
+        {data.others.map(({ i, team, score }) => (
+          <span key={i}>
+            {team} <b>{score.text}</b> <small>({score.overs})</small>
           </span>
-          <span className="cv-ov-foot-state">{stateText(match)}</span>
-        </>
-      }
-    >
-      <div className="cv-ov-card-cols">
-        <div>
-          <table className="cv-ov-table">
-            <thead>
-              <tr>
-                <th>Batter</th>
-                <th></th>
-                <th>R</th>
-                <th>B</th>
-                <th>4s</th>
-                <th>6s</th>
-                <th>SR</th>
-              </tr>
-            </thead>
-            <tbody>
-              {batting.map((row) => {
-                const atCrease = live && row.outBall === null;
-                const onStrike = atCrease && row.playerId === innings.strikerId;
-                return (
-                  <tr key={row.playerId} className={atCrease ? "is-in" : undefined}>
-                    <td className="cv-ov-name">
-                      {name(row.playerId)}
-                      {onStrike ? "*" : ""}
-                    </td>
-                    <td className="cv-ov-how">{row.outBall ? dismissalText(row.outBall, name) : atCrease ? "batting" : "not out"}</td>
-                    <td className="cv-ov-num is-main">{row.runs}</td>
-                    <td className="cv-ov-num">{row.balls}</td>
-                    <td className="cv-ov-num">{row.fours}</td>
-                    <td className="cv-ov-num">{row.sixes}</td>
-                    <td className="cv-ov-num">{strikeRate(row.runs, row.balls)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <p className="cv-ov-line">
-            <span>Extras</span> <b>{extras.total}</b>{" "}
-            <small>
-              (wd {extras.wides}, nb {extras.noBalls}, b {extras.byes}, lb {extras.legByes}
-              {extras.penalty > 0 && `, pen ${extras.penalty}`})
-            </small>
-          </p>
-          {fow.length > 0 && (
-            <p className="cv-ov-line">
-              <span>Fall of wickets</span>{" "}
-              <small>{fow.map((w) => `${w.score}-${w.wicket} (${name(w.playerId)}, ${w.overs})`).join(", ")}</small>
-            </p>
-          )}
-        </div>
-        <div>
-          <table className="cv-ov-table">
-            <thead>
-              <tr>
-                <th>Bowler</th>
-                <th>O</th>
-                <th>M</th>
-                <th>R</th>
-                <th>W</th>
-                <th>Econ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bowling.map((row) => (
-                <tr key={row.playerId} className={live && row.playerId === innings.bowlerId ? "is-in" : undefined}>
-                  <td className="cv-ov-name">{name(row.playerId)}</td>
-                  <td className="cv-ov-num">{oversText(row.legalBalls, perOver)}</td>
-                  <td className="cv-ov-num">{row.maidens}</td>
-                  <td className="cv-ov-num">{row.runs}</td>
-                  <td className="cv-ov-num is-main">{row.wickets}</td>
-                  <td className="cv-ov-num">{rate(row.runs, row.legalBalls, perOver)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </Panel>
+        ))}
+      </span>
+      <span className="cv-ov-sc-state">{stateText(match)}</span>
+    </footer>
   );
 }
 
-function TeamsPanel({ match, name, tournamentName }: ScreenProps) {
-  const toss =
-    match.tossWinner !== null && match.tossDecision
-      ? `${match.teams[match.tossWinner].name} won the toss and chose to ${match.tossDecision}`
-      : null;
+// The fall of wickets, one chip each: "2-1 Girish S 1.0".
+function FowStrip({ data, name }: { data: CardData; name: NameOf }) {
+  if (data.fow.length === 0) return null;
   return (
-    <Panel
-      className="cv-ov-teams"
-      kicker={[tournamentName, matchStageLabel(match) !== "Match" ? matchStageLabel(match) : null, "Playing XI"]
-        .filter(Boolean)
-        .join(" · ")}
-      title={
-        <>
-          {match.teams[0].name} <span className="cv-ov-vs">vs</span> {match.teams[1].name}
-        </>
-      }
-      foot={
-        toss || match.venue ? (
-          <>
-            <span>{toss}</span>
-            <span className="cv-ov-foot-state">{match.venue}</span>
-          </>
-        ) : undefined
-      }
-    >
-      <div className="cv-ov-teams-cols">
-        {match.teams.map((team, side) => (
-          <section key={side}>
-            <h3>{team.name}</h3>
-            <ol className={team.playerIds.length > 12 ? "is-two" : undefined}>
-              {team.playerIds.map((playerId) => (
-                <li key={playerId}>
-                  {name(playerId)}
-                  <small>{roleMarkOf(match, playerId)}</small>
-                </li>
-              ))}
-            </ol>
-          </section>
+    <div className="cv-ov-sc-fow">
+      <span className="cv-ov-sc-label">Fall of wickets</span>
+      {data.fow.map((w) => (
+        <span key={w.wicket} className="cv-ov-sc-fow-chip">
+          <b>
+            {w.score}-{w.wicket}
+          </b>{" "}
+          {name(w.playerId)} <small>{w.overs}</small>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// The scorecard, as on TV: the team's badge and the score large in the band,
+// the batters with their runs large and balls beside them, boundaries as
+// chips, those not out (or at the crease) in the team's colour; the bowlers'
+// figures with the wickets in a block; the best performers and the fall of
+// wickets in strips.
+function CardPanel({ match, name, tournamentName, index, players }: CardProps) {
+  const data = cardData(match, index, name);
+  const { score } = data;
+  // A full side's card: tighter rows, to fit the frame with the best performers.
+  const long = data.batting.length > 8 || data.bowling.length > 8;
+  return (
+    <div className={`cv-ov-panel cv-ov-sc is-broadcast ${long ? "is-long" : ""}`.trim()}>
+      <header className="cv-ov-sc-head">
+        <TeamBadge team={data.team} className="cv-ov-sc-badge" />
+        <div className="cv-ov-sc-titles">
+          <span className="cv-ov-kicker">{[tournamentName, inningsLabel(index)].filter(Boolean).join(" · ")}</span>
+          <strong>{data.team.name}</strong>
+        </div>
+        <div className="cv-ov-sc-score">
+          <strong>{score.text}</strong>
+          <span>
+            <b>{score.overs}</b> ov <i aria-hidden="true">·</i> RR <b>{data.runRate}</b>
+          </span>
+        </div>
+      </header>
+      <div className="cv-ov-sc-body">
+        <section className="cv-ov-sc-bat">
+          <div className="cv-ov-sc-row is-head">
+            <span>Batting</span>
+            <span />
+            <span />
+            <span>
+              R <small>(B)</small>
+            </span>
+          </div>
+          {data.batting.map((row) => (
+            <div
+              key={row.playerId}
+              className={[
+                "cv-ov-sc-row",
+                row.atCrease && "is-in",
+                row.outBall === null && "is-not-out",
+                row.onStrike && "is-strike",
+                row.runs === data.topScore && "is-top",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              <span className="cv-ov-sc-name">{name(row.playerId)}</span>
+              <span className="cv-ov-sc-how">
+                {row.outBall === null ? <em className="cv-ov-sc-tag">{row.how}</em> : row.how}
+              </span>
+              <span className="cv-ov-sc-bounds">
+                {row.fours > 0 && <em>{row.fours}×4</em>}
+                {row.sixes > 0 && <em className="is-six">{row.sixes}×6</em>}
+              </span>
+              <span className="cv-ov-sc-runs">
+                <b>
+                  {row.runs}
+                  {row.outBall === null ? "*" : ""}
+                </b>
+                <small>({row.balls})</small>
+              </span>
+            </div>
+          ))}
+          <div className="cv-ov-sc-extras">
+            <span>
+              Extras <b>{data.extras.total}</b> {data.extrasDetail && <small>({data.extrasDetail})</small>}
+            </span>
+            {data.waiting.length > 0 && (
+              <span className="cv-ov-sc-waiting">
+                {data.live ? "Yet to bat" : "Did not bat"} <small>{data.waiting.map(name).join(", ")}</small>
+              </span>
+            )}
+          </div>
+        </section>
+        <section className="cv-ov-sc-bowl">
+          <div className="cv-ov-sc-row is-head">
+            <span>Bowling</span>
+            <span>O</span>
+            <span>M</span>
+            <span>R</span>
+            <span>W</span>
+            <span>Econ</span>
+          </div>
+          {data.bowling.map((row) => (
+            <div
+              key={row.playerId}
+              className={["cv-ov-sc-row", row.on && "is-in", row.playerId === data.bestBowler && "is-top"]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              <span className="cv-ov-sc-name">{name(row.playerId)}</span>
+              <span>{oversText(row.legalBalls, data.perOver)}</span>
+              <span>{row.maidens}</span>
+              <span>{row.runs}</span>
+              <span className="cv-ov-sc-wkts">
+                <b className={row.wickets > 0 ? "has-wickets" : undefined}>{row.wickets}</b>
+              </span>
+              <span className="cv-ov-sc-econ">{rate(row.runs, row.legalBalls, data.perOver)}</span>
+            </div>
+          ))}
+        </section>
+      </div>
+      <BestPerformers data={data} name={name} players={players} />
+      <FowStrip data={data} name={name} />
+      <CardFoot match={match} data={data} />
+    </div>
+  );
+}
+
+// The innings' best performers, as on an international broadcast: the two top
+// scorers on the left, the two best bowlers on the right, each with their
+// photo and figures large; the best of each in gold.
+function BestPerformers({ data, name, players }: { data: CardData; name: NameOf; players?: PublicPlayer[] }) {
+  const { batting, bowling } = data.stars;
+  if (batting.length === 0 && bowling.length === 0) return null;
+  const player = (playerId: number) => players?.find((p) => p.id === playerId);
+  const boundaries = (fours: number, sixes: number) =>
+    [fours > 0 && `${fours}×4`, sixes > 0 && `${sixes}×6`].filter(Boolean).join(" · ");
+  return (
+    <section className="cv-ov-sc-best">
+      <span className="cv-ov-sc-label">Best performers</span>
+      <div className="cv-ov-sc-stars">
+        {batting.map((row, i) => (
+          <div key={row.playerId} className={`cv-ov-sc-star ${i === 0 ? "is-first" : ""}`.trim()}>
+            <TileFace player={player(row.playerId)} name={name(row.playerId)} />
+            <span className="cv-ov-sc-star-who">
+              <strong>{name(row.playerId)}</strong>
+              <small>
+                {[boundaries(row.fours, row.sixes), `SR ${strikeRate(row.runs, row.balls)}`].filter(Boolean).join(" · ")}
+              </small>
+            </span>
+            <span className="cv-ov-sc-star-fig">
+              <b>
+                {row.runs}
+                {row.outBall === null ? "*" : ""}
+              </b>
+              <small>{row.balls} b</small>
+            </span>
+          </div>
         ))}
       </div>
-    </Panel>
+      <div className="cv-ov-sc-stars">
+        {bowling.map((row, i) => (
+          <div key={row.playerId} className={`cv-ov-sc-star ${i === 0 ? "is-first" : ""}`.trim()}>
+            <TileFace player={player(row.playerId)} name={name(row.playerId)} />
+            <span className="cv-ov-sc-star-who">
+              <strong>{name(row.playerId)}</strong>
+              <small>Econ {rate(row.runs, row.legalBalls, data.perOver)}</small>
+            </span>
+            <span className="cv-ov-sc-star-fig">
+              <b>
+                {row.wickets}-{row.runs}
+              </b>
+              <small>{oversText(row.legalBalls, data.perOver)} ov</small>
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
-function SummaryPanel({ match, name, tournamentName }: ScreenProps) {
+// A player's photo, or their initials on their colour.
+function TileFace({ player, name }: { player: PublicPlayer | undefined; name: string }) {
+  const [broken, setBroken] = useState(false);
+  if (player?.photoUrl && !broken) {
+    return <img className="cv-ov-sc-face" src={player.photoUrl} alt="" onError={() => setBroken(true)} />;
+  }
+  return (
+    <span className="cv-ov-sc-face is-initials" style={{ background: avatarColorFor(name) }}>
+      {initialsOf(name)}
+    </span>
+  );
+}
+
+// The playing XIs, as on TV: the two sides face each other across the band,
+// their logos at the ends; under each, a row a player, numbered, with their
+// photo and the captain, vice-captain and keeper marked; the toss and the
+// ground along the foot.
+function TeamsPanel({ match, name, tournamentName, players }: ScreenProps & { players?: PublicPlayer[] }) {
+  const player = (playerId: number) => players?.find((p) => p.id === playerId);
+  const stage = matchStageLabel(match);
+  // A whole squad (more than eleven): tighter rows, to fit the frame.
+  const long = match.teams.some((team) => team.playerIds.length > 11);
+  return (
+    <div className={`cv-ov-panel cv-ov-sc is-broadcast cv-ov-xi ${long ? "is-long" : ""}`.trim()}>
+      <header className="cv-ov-sc-head cv-ov-xi-head">
+        {match.teams.map((team, side) => (
+          <div key={side} className={`cv-ov-xi-side ${side === 1 ? "is-right" : ""}`.trim()}>
+            <TeamBadge team={team} className="cv-ov-sc-badge" />
+            <strong>{team.name}</strong>
+          </div>
+        ))}
+        <div className="cv-ov-xi-mid">
+          <span className="cv-ov-kicker">{[tournamentName, stage !== "Match" ? stage : null].filter(Boolean).join(" · ")}</span>
+          <strong>Playing XI</strong>
+        </div>
+      </header>
+      <div className="cv-ov-xi-body">
+        {match.teams.map((team, side) =>
+          team.playerIds.length > 0 ? (
+            <ol key={side} className="cv-ov-xi-list">
+              {team.playerIds.map((playerId, i) => {
+                const captain = team.captainId === playerId;
+                return (
+                  <li key={playerId} className={`cv-ov-xi-row ${captain ? "is-captain" : ""}`.trim()}>
+                    <span className="cv-ov-xi-num">{i + 1}</span>
+                    <TileFace player={player(playerId)} name={name(playerId)} />
+                    <span className="cv-ov-xi-name">{name(playerId)}</span>
+                    <span className="cv-ov-xi-tags">
+                      {captain && <em className="is-captain">C</em>}
+                      {team.viceCaptainId === playerId && <em>VC</em>}
+                      {team.keeperId === playerId && <em>WK</em>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <p key={side} className="cv-ov-xi-empty">Playing XI to come</p>
+          ),
+        )}
+      </div>
+      {(match.tossWinner !== null || match.venue) && (
+        <footer className="cv-ov-sc-foot">
+          <span>
+            {match.tossWinner !== null && match.tossDecision && (
+              <>
+                <span className="cv-ov-sc-label">Toss</span> <b>{match.teams[match.tossWinner].name}</b> won and chose
+                to {match.tossDecision}
+              </>
+            )}
+          </span>
+          <span className="cv-ov-sc-state">{match.venue}</span>
+        </footer>
+      )}
+    </div>
+  );
+}
+
+// The match summary, as on TV: the two sides facing each other across the
+// band, the result in a strip under it; then an innings a block, the side's
+// score with its top three batters, and the top three bowlers against it;
+// the player of the match with their photo at the foot.
+function SummaryPanel({ match, name, tournamentName, players }: ScreenProps & { players?: PublicPlayer[] }) {
   const perOver = ballsPerOverOf(match);
   const played = match.innings.map((inn, i) => ({ inn, i })).filter(({ inn }) => inn.balls.length > 0);
   const awards = match.status === "completed" ? matchAwards(match) : null;
   const potm = awards?.playerOfMatch;
+  const player = (playerId: number) => players?.find((p) => p.id === playerId);
+  const stage = matchStageLabel(match);
+  const winner = match.status === "completed" ? match.winner : null;
   return (
-    <Panel
-      className="cv-ov-summary"
-      kicker={[tournamentName, matchStageLabel(match) !== "Match" ? matchStageLabel(match) : null, "Match summary"]
-        .filter(Boolean)
-        .join(" · ")}
-      title={stateText(match) ?? `${match.teams[0].name} vs ${match.teams[1].name}`}
-      foot={
-        potm ? (
-          <span className="cv-ov-potm">
-            <i className="fa-solid fa-medal" aria-hidden="true"></i> Player of the match <b>{name(potm.playerId)}</b>
-            <small>{heroFiguresText(potm, perOver).join(" · ")}</small>
-          </span>
-        ) : undefined
-      }
-    >
-      <div className="cv-ov-summary-cols">
+    <div className="cv-ov-panel cv-ov-sc is-broadcast cv-ov-sum">
+      <header className="cv-ov-sc-head cv-ov-xi-head">
+        {match.teams.map((team, side) => (
+          <div
+            key={side}
+            className={["cv-ov-xi-side", side === 1 && "is-right", winner !== null && winner !== side && "is-lost"]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            <TeamBadge team={team} className="cv-ov-sc-badge" />
+            <strong>{team.name}</strong>
+          </div>
+        ))}
+        <div className="cv-ov-xi-mid">
+          <span className="cv-ov-kicker">{[tournamentName, stage !== "Match" ? stage : null].filter(Boolean).join(" · ")}</span>
+          <strong>Match summary</strong>
+        </div>
+      </header>
+      <div className="cv-ov-sum-result">{stateText(match)}</div>
+      <div className="cv-ov-sum-body">
         {played.map(({ inn, i }) => {
           const score = scoreOf(inn, perOver);
+          const team = match.teams[inn.battingTeam];
           const batters = battingCard(inn)
             .filter((row) => row.balls > 0 || row.runs > 0)
             .sort((a, b) => b.runs - a.runs || a.balls - b.balls)
@@ -1839,21 +2099,22 @@ function SummaryPanel({ match, name, tournamentName }: ScreenProps) {
             .sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)
             .slice(0, 3);
           return (
-            <section key={i}>
-              <div className="cv-ov-summary-head">
-                <span>
-                  {match.teams[inn.battingTeam].name}
+            <section key={i} className="cv-ov-sum-inns">
+              <div className="cv-ov-sum-team">
+                <TeamBadge team={team} className="cv-ov-sum-badge" />
+                <strong>
+                  {team.name}
                   {played.length > 2 && <small> · {inningsLabel(i)}</small>}
-                </span>
-                <span>
-                  <b>{score.text}</b> <small>({score.overs})</small>
+                </strong>
+                <span className="cv-ov-sum-score">
+                  <b>{score.text}</b> <small>({score.overs} ov)</small>
                 </span>
               </div>
-              <div className="cv-ov-summary-lists">
-                <ul>
+              <div className="cv-ov-sum-lists">
+                <ol>
                   {batters.map((row) => (
                     <li key={row.playerId}>
-                      <span>{name(row.playerId)}</span>
+                      <span className="cv-ov-sum-name">{name(row.playerId)}</span>
                       <b>
                         {row.runs}
                         {row.outBall === null ? "*" : ""}
@@ -1861,23 +2122,424 @@ function SummaryPanel({ match, name, tournamentName }: ScreenProps) {
                       <small>({row.balls})</small>
                     </li>
                   ))}
-                </ul>
-                <ul>
+                </ol>
+                <ol>
                   {bowlers.map((row) => (
                     <li key={row.playerId}>
-                      <span>{name(row.playerId)}</span>
+                      <span className="cv-ov-sum-name">{name(row.playerId)}</span>
                       <b>
                         {row.wickets}-{row.runs}
                       </b>
                       <small>({oversText(row.legalBalls, perOver)})</small>
                     </li>
                   ))}
-                </ul>
+                </ol>
               </div>
             </section>
           );
         })}
       </div>
-    </Panel>
+      {potm && (
+        <div className="cv-ov-sum-potm">
+          <TileFace player={player(potm.playerId)} name={name(potm.playerId)} />
+          <span className="cv-ov-sum-potm-who">
+            <span className="cv-ov-sc-label">Player of the match</span>
+            <strong>{name(potm.playerId)}</strong>
+          </span>
+          <span className="cv-ov-sum-potm-figs">{heroFiguresText(potm, perOver).join(" · ")}</span>
+        </div>
+      )}
+      {match.venue && (
+        <footer className="cv-ov-sc-foot">
+          <span>{match.venue}</span>
+          <span className="cv-ov-sc-state">{stage !== "Match" ? stage : ""}</span>
+        </footer>
+      )}
+    </div>
+  );
+}
+
+// The band across the top of a tournament's screen: its logo (or initials)
+// and name over the screen's title, and a figure on the right.
+function ScreenHead({
+  logo,
+  kicker,
+  title,
+  aside,
+}: {
+  logo: string | null;
+  kicker: string;
+  title: ReactNode;
+  aside?: ReactNode;
+}) {
+  return (
+    <header className="cv-ov-sc-head">
+      <TeamBadge team={{ name: kicker, logoUrl: logo }} className="cv-ov-sc-badge" />
+      <div className="cv-ov-sc-titles">
+        <span className="cv-ov-kicker">{kicker}</span>
+        <strong>{title}</strong>
+      </div>
+      {aside && <div className="cv-ov-sc-score">{aside}</div>}
+    </header>
+  );
+}
+
+// The NRR as the points table shows it: "+1.250".
+const signedNrr = (nrr: number) => `${nrr >= 0 ? "+" : ""}${nrr.toFixed(3)}`;
+
+// Two tables side by side at most: those with this match's teams in them
+// first (its group), else the first two.
+const MAX_TABLES = 2;
+
+// The tournament's points table — each group's, when it's played in groups —
+// with this match counted as it stands (a finished one in it). This match's
+// teams are lit, a line marks the cut when some go through, and once a group's
+// matches are all played its teams through get a Q and the rest an E, as in
+// the app's Points Table.
+// The points table, as on TV: a row a team with its logo, its record, its
+// last five results and its points in a block; the two teams on now in the
+// team colour, a gold line where the qualifiers end, Q and E once settled.
+function TablePanel({ match, tournamentName, tournamentLogo, standings }: ScreenProps & { standings: OverlayStandings }) {
+  const ours = new Set(match.teams.map((team) => team.teamIndex));
+  const tables = standings.tables.filter((table) => table.rows.length > 0);
+  const theirs = tables.filter((table) => table.rows.some((row) => ours.has(row.teamIndex)));
+  const shown = (theirs.length > 0 ? theirs : tables).slice(0, MAX_TABLES);
+  const single = shown.length === 1 ? shown[0] : null;
+  const qualify = shown[0]?.qualify ?? 0;
+  // Room for the form guide with one table.
+  const withForm = single !== null;
+  const u = (n: number) => `calc(var(--ov-u) * ${n})`;
+  return (
+    <div className={`cv-ov-panel cv-ov-sc is-broadcast cv-ov-pts ${shown.length > 1 ? "is-two" : ""}`.trim()}>
+      <ScreenHead
+        logo={tournamentLogo}
+        kicker={tournamentName ?? "Tournament"}
+        title={single && single.title !== "Points table" ? `Points table · ${single.title}` : "Points table"}
+        aside={
+          standings.total > 0 ? (
+            <>
+              <strong>
+                {standings.played}/{standings.total}
+              </strong>
+              <span>matches played</span>
+            </>
+          ) : undefined
+        }
+      />
+      <div className="cv-ov-pts-body">
+        {shown.map((table) => {
+          const tied = table.rows.some((row) => row.tied > 0);
+          const noResult = table.rows.some((row) => row.noResult > 0);
+          const cut = table.qualify ?? 0;
+          const counts = 3 + (tied ? 1 : 0) + (noResult ? 1 : 0);
+          const columns = [
+            u(2.2),
+            "minmax(0, 1fr)",
+            ...Array(counts).fill(u(shown.length > 1 ? 2.6 : 3.4)),
+            u(shown.length > 1 ? 5 : 6),
+            ...(withForm ? [u(10.5)] : []),
+            u(shown.length > 1 ? 3.8 : 4.6),
+          ].join(" ");
+          return (
+            <section key={table.title} style={{ "--pts-cols": columns } as CSSProperties}>
+              {shown.length > 1 && <h3 className="cv-ov-sc-label">{table.title}</h3>}
+              <div className="cv-ov-pts-row is-head">
+                <span>#</span>
+                <span>Team</span>
+                <span>P</span>
+                <span>W</span>
+                <span>L</span>
+                {tied && <span>T</span>}
+                {noResult && <span>NR</span>}
+                <span>NRR</span>
+                {withForm && <span>Form</span>}
+                <span>Pts</span>
+              </div>
+              {table.rows.map((row, index) => {
+                const settled = table.settled && cut > 0;
+                const classes = [
+                  "cv-ov-pts-row",
+                  ours.has(row.teamIndex) && "is-in",
+                  cut > 0 && index === cut - 1 && index < table.rows.length - 1 && "is-cut",
+                  cut > 0 && index < cut && "is-through",
+                ];
+                return (
+                  <div key={row.teamIndex} className={classes.filter(Boolean).join(" ")}>
+                    <span className="cv-ov-pts-rank">{index + 1}</span>
+                    <span className="cv-ov-pts-team">
+                      <TeamBadge
+                        team={{ name: row.name, logoUrl: standings.logos[row.teamIndex] ?? null }}
+                        className="cv-ov-pts-badge"
+                      />
+                      <b>{row.name}</b>
+                      {settled && <em className={index < cut ? "is-q" : "is-e"}>{index < cut ? "Q" : "E"}</em>}
+                    </span>
+                    <span>{row.played}</span>
+                    <span>{row.won}</span>
+                    <span>{row.lost}</span>
+                    {tied && <span>{row.tied}</span>}
+                    {noResult && <span>{row.noResult}</span>}
+                    <span>{signedNrr(row.nrr)}</span>
+                    {withForm && (
+                      <span className="cv-ov-pts-form">
+                        {(standings.form.get(row.teamIndex) ?? []).map((result, i) => (
+                          <i key={i} className={`is-${result.toLowerCase()}`}>
+                            {result}
+                          </i>
+                        ))}
+                      </span>
+                    )}
+                    <span className="cv-ov-pts-pts">{row.points}</span>
+                  </div>
+                );
+              })}
+            </section>
+          );
+        })}
+      </div>
+      {qualify > 0 && (
+        <footer className="cv-ov-sc-foot">
+          <span>
+            Top <b>{qualify}</b> go through
+          </span>
+          <span className="cv-ov-sc-state">
+            {shown.some((table) => table.settled) ? "Q qualified · E eliminated" : ""}
+          </span>
+        </footer>
+      )}
+    </div>
+  );
+}
+
+// A leaderboard's figure, its unit, and the line under the leader's name.
+function boardFigures(board: OverlayBoard, s: OverlayBoard["rows"][number]) {
+  switch (board.key) {
+    case "runs":
+      return {
+        value: String(s.runs),
+        unit: "runs",
+        detail: `${s.innings} inns · avg ${battingAverage(s)} · SR ${strikeRate(s.runs, s.ballsFaced)}`,
+      };
+    case "wickets":
+      return { value: String(s.wickets), unit: "wkts", detail: `best ${bestBowling(s)} · econ ${rate(s.runsConceded, s.ballsBowled)}` };
+    case "mvp":
+      return { value: points(s.impact), unit: "pts", detail: `${s.runs} runs · ${s.wickets} wkts` };
+  }
+}
+
+// The leaderboard, as on TV: a column a board (most runs, most wickets, the
+// MVP), its leader large with their photo, the next nine under them.
+function LeadersPanel({
+  name,
+  tournamentName,
+  tournamentLogo,
+  standings,
+  players,
+}: ScreenProps & { standings: OverlayStandings; players?: PublicPlayer[] }) {
+  // The tournament's players (any team's), else the match's.
+  const everyone = standings.players.length > 0 ? standings.players : (players ?? []);
+  const player = (playerId: number) => everyone.find((p) => p.id === playerId);
+  const nameOf = (playerId: number) => player(playerId)?.name ?? name(playerId);
+  const boards = standings.boards.filter((board) => board.rows.length > 0);
+  const finished = standings.matches.filter(isFinished).length;
+  return (
+    <div className="cv-ov-panel cv-ov-sc is-broadcast cv-ov-lead">
+      <ScreenHead
+        logo={tournamentLogo}
+        kicker={tournamentName ?? "Tournament"}
+        title="Leaderboard"
+        aside={
+          <>
+            <strong>{finished}</strong>
+            <span>{finished === 1 ? "match" : "matches"} played</span>
+          </>
+        }
+      />
+      <div className="cv-ov-lead-body" style={{ gridTemplateColumns: `repeat(${boards.length}, minmax(0, 1fr))` }}>
+        {boards.map((board) => {
+          const [first, ...rest] = board.rows;
+          const top = boardFigures(board, first);
+          return (
+            <section key={board.key} className="cv-ov-lead-board">
+              <span className="cv-ov-sc-label">{board.title}</span>
+              <div className="cv-ov-lead-top">
+                <TileFace player={player(first.playerId)} name={nameOf(first.playerId)} />
+                <span className="cv-ov-lead-who">
+                  <strong>{nameOf(first.playerId)}</strong>
+                  <small>{top.detail}</small>
+                </span>
+                <span className="cv-ov-lead-value">
+                  <b>{top.value}</b>
+                  <small>{top.unit}</small>
+                </span>
+              </div>
+              <ol className="cv-ov-lead-rest">
+                {rest.map((row, i) => (
+                  <li key={row.playerId}>
+                    <span className="cv-ov-lead-rank">{i + 2}</span>
+                    <TileFace player={player(row.playerId)} name={nameOf(row.playerId)} />
+                    <span className="cv-ov-lead-name">{nameOf(row.playerId)}</span>
+                    <b>{boardFigures(board, row).value}</b>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// "Takki Boys won by 6 wickets" → "Won by 6 wickets": the winner's row in a
+// bracket card is marked already.
+function marginOf(resultText: string | null, winnerName: string | null) {
+  if (!resultText) return "Result";
+  if (winnerName && resultText.startsWith(`${winnerName} `)) {
+    const rest = resultText.slice(winnerName.length + 1);
+    return rest.charAt(0).toUpperCase() + rest.slice(1);
+  }
+  return resultText;
+}
+
+const shortDate = (value: string | null) =>
+  value ? new Date(value).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Date to come";
+
+// The bracket's widest and tallest, in --ov-u: it's scaled down to fit.
+const BRACKET_ROOM = { w: 64, h: 34 };
+
+// The knockouts, as on TV: each knockout match a card, joined to the match
+// its winner (solid) or loser (dashed) goes on to; the teams (or where
+// they'll come from), the scores, the winner in gold; the match on now in
+// the team colour; the champions, once crowned, at the end.
+function BracketPanel({ match, tournamentName, tournamentLogo, standings }: ScreenProps & { standings: OverlayStandings }) {
+  const knockouts = standings.knockouts!;
+  const { phase, resolve, champion } = knockouts;
+  const { tournament, matches } = standings;
+  const format = tournament.format!;
+  const teamName = (index: number) => tournament.teams[index]?.name ?? "Removed team";
+  const logoOf = (index: number) => tournament.teams[index]?.logoUrl ?? null;
+  const { position, feeders, width, height } = bracketLayout(phase);
+  const room = champion !== null ? BRACKET_ROOM.w : BRACKET_ROOM.w + 18;
+  const scale = Math.min(1, room / width, BRACKET_ROOM.h / height);
+  const { w, h, colGap, head, row } = BRACKET_CARD;
+  const u = (n: number) => `calc(var(--ov-u) * ${n * scale})`;
+
+  const lines = phase.slots.flatMap((slot) =>
+    feeders(slot).map((source) => {
+      const from = position(phase.slots.find((s) => s.code === source.slot)!);
+      const to = position(slot);
+      const x1 = from.x + w;
+      const y1 = from.y + head + row;
+      const y2 = to.y + head + row * (source === slot.home ? 0.5 : 1.5);
+      const mx = to.x - colGap / 2;
+      return { key: `${source.slot}-${slot.code}`, d: `M${x1} ${y1} H${mx} V${y2} H${to.x}`, loser: source.from === "loser" };
+    }),
+  );
+
+  return (
+    <div className="cv-ov-panel cv-ov-sc is-broadcast cv-ov-ko">
+      <ScreenHead
+        logo={tournamentLogo}
+        kicker={[tournamentName, phase.name].filter(Boolean).join(" · ")}
+        title="Knockouts"
+        aside={
+          <>
+            <strong>{phase.slots.filter((slot) => slotMatch(slot.code, matches)?.status === "completed").length}/{phase.slots.length}</strong>
+            <span>played</span>
+          </>
+        }
+      />
+      <div className="cv-ov-ko-body">
+        <div className="cv-ov-ko-chart" style={{ width: u(width), height: u(height), "--ko-s": scale } as CSSProperties}>
+          <svg className="cv-ov-ko-lines" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
+            {lines.map((line) => (
+              <path key={line.key} d={line.d} className={line.loser ? "is-loser" : undefined} />
+            ))}
+          </svg>
+          {phase.slots.map((slot) => {
+            const { x, y } = position(slot);
+            const played = slotMatch(slot.code, matches);
+            const ready = !played && slotFixture(phase, slot, resolve) !== null;
+            const sides = played
+              ? played.teams.map((team, index) => ({
+                  name: team.name,
+                  logo: logoOf(team.teamIndex),
+                  known: true,
+                  score: teamScore(played, index),
+                  won: played.status === "completed" && played.winner === index,
+                  lost: played.status === "completed" && played.winner === 1 - index,
+                }))
+              : [slot.home, slot.away].map((source) => {
+                  const index = resolve(source);
+                  return {
+                    name: index === null ? sourceLabel(format, source, teamName) : teamName(index),
+                    logo: index === null ? null : logoOf(index),
+                    known: index !== null,
+                    score: null,
+                    won: false,
+                    lost: false,
+                  };
+                });
+            const status = !played
+              ? ready
+                ? "Teams set"
+                : "To come"
+              : played.status === "live"
+                ? "Live"
+                : played.status === "scheduled"
+                  ? shortDate(played.scheduledAt)
+                  : played.status === "abandoned"
+                    ? "No result"
+                    : marginOf(played.resultText, played.winner !== null ? played.teams[played.winner].name : null);
+            const classes = [
+              "cv-ov-ko-card",
+              slot.stage === "final" && "is-final",
+              played?.status === "live" && "is-live",
+              played?.id === match.id && "is-on",
+            ];
+            return (
+              <div
+                key={slot.code}
+                className={classes.filter(Boolean).join(" ")}
+                style={{ left: u(x), top: u(y), width: u(w), height: u(h) }}
+              >
+                <span className="cv-ov-ko-head">
+                  <strong>{slot.label}</strong>
+                  <span>{status}</span>
+                </span>
+                {sides.map((side, index) => (
+                  <span
+                    key={index}
+                    className={["cv-ov-ko-team", !side.known && "is-tbd", side.won && "is-won", side.lost && "is-lost"]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    {side.known ? (
+                      <TeamBadge team={{ name: side.name, logoUrl: side.logo }} className="cv-ov-ko-badge" />
+                    ) : (
+                      <span className="cv-ov-ko-badge is-tbd">?</span>
+                    )}
+                    <span className="cv-ov-ko-name">{side.name}</span>
+                    {side.score && (
+                      <span className="cv-ov-ko-score">
+                        <b>{side.score.runs}</b> <small>({side.score.overs})</small>
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+        {champion !== null && (
+          <div className="cv-ov-ko-champ">
+            <span className="cv-ov-sc-label">Champions</span>
+            <TeamBadge team={{ name: teamName(champion), logoUrl: logoOf(champion) }} className="cv-ov-ko-champ-badge" />
+            <strong>{teamName(champion)}</strong>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

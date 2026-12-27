@@ -50,6 +50,7 @@ import { SettingsMenu } from "../SettingsMenu";
 import { ScorersSheet } from "../ScorersSheet";
 import { TournamentShareSheet } from "./TournamentShareSheet";
 import { AwardBannersSheet } from "./AwardBannersSheet";
+import { TournamentGoLiveSheet } from "../matches/GoLiveSheet";
 import { TournamentBannerHead } from "../matches/AwardShare";
 import { useTips, type TipStep } from "../TipsTour";
 import "../../dms/css/adminDisplays.css";
@@ -264,6 +265,7 @@ export function CricketTournamentPage() {
   // The share sheet, opened from the settings sheet's Share row.
   const [sharing, setSharing] = useState(false);
   const [makingBanners, setMakingBanners] = useState(false);
+  const [goingLive, setGoingLive] = useState(false);
   const [pickingScorers, setPickingScorers] = useState(false);
   const [schedulingMatch, setSchedulingMatch] = useState(false);
   const [nrrCalcOpen, setNrrCalcOpen] = useState(false);
@@ -274,6 +276,9 @@ export function CricketTournamentPage() {
   const { admin } = useAdminAuth();
   const { data: me } = useCricketMe();
   const canManage = canManageTournament(admin, tournament, me?.player?.id);
+  // Its organisers and scorers stream it (the scorers are at the ground).
+  const myPlayerId = me?.player?.id;
+  const canStream = canManage || (myPlayerId != null && Boolean(tournament?.scorerIds.includes(myPlayerId)));
   // A season of a tournament is headed by the season's name, with the
   // tournament's name as the small line.
   const { data: allTournaments } = useCricketTournaments();
@@ -400,7 +405,7 @@ export function CricketTournamentPage() {
     if (
       await confirmAction(
         `Delete ${team.name}?`,
-        players ? `Its ${players} player${players === 1 ? "" : "s"} stay in the squad.` : "It has no players yet.",
+        players ? `Its ${players} player${players === 1 ? "" : "s"} go back to the squad, out of the tournament until they're on a team.` : "It has no players yet.",
         "Yes, delete",
       )
     ) {
@@ -480,6 +485,16 @@ export function CricketTournamentPage() {
                   description: "MVP, best players, man of the match, winners — pick a size and download",
                   onClick: () => setMakingBanners(true),
                 },
+                ...(canStream
+                  ? [
+                      {
+                        icon: "fa-solid fa-tower-broadcast",
+                        label: "Go live",
+                        description: "Stream every match with one overlay link for OBS",
+                        onClick: () => setGoingLive(true),
+                      },
+                    ]
+                  : []),
                 ...(followItem ? [followItem] : []),
                 { icon: "fa-solid fa-lightbulb", label: "Show tips", onClick: tips.start },
                 ...(canManage
@@ -655,7 +670,7 @@ export function CricketTournamentPage() {
 
             {tab === "players" && (
               <ListCard title="Players" icon="fa-solid fa-users" bodyClassName="cricket-roomy-body">
-                <TournamentPlayers tournament={tournament} />
+                <TournamentPlayers tournament={tournament} matches={matches} canEdit={canEdit} />
               </ListCard>
             )}
 
@@ -777,6 +792,16 @@ export function CricketTournamentPage() {
 
       {makingBanners && (
         <AwardBannersSheet tournament={tournament} matches={matches ?? []} onClose={() => setMakingBanners(false)} />
+      )}
+
+      {goingLive && (
+        <TournamentGoLiveSheet
+          tournament={tournament}
+          matches={matches ?? []}
+          onMakePublic={canManage && !isPublic ? () => void togglePublic() : undefined}
+          makingPublic={updateTournament.isPending}
+          onClose={() => setGoingLive(false)}
+        />
       )}
 
       {teamModal?.kind === "scan" && <ScanTeamSheet tournament={tournament} onClose={() => setTeamModal(null)} />}

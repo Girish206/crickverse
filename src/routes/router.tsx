@@ -26,6 +26,11 @@ export const router = createBrowserRouter([
     children: [
       // The live-stream scorebug (a see-through page for OBS), signed in or not.
       { path: "/overlay/:id", lazy: page(() => import("../public/OverlayPage"), (m) => m.OverlayPage) },
+      // The same for a whole tournament, moving from match to match.
+      {
+        path: "/overlay/tournament/:id",
+        lazy: page(() => import("../public/OverlayPage"), (m) => m.TournamentOverlayPage),
+      },
       {
         element: <PublicOnlyRoute />,
         children: [

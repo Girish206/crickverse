@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import type { CricketBall, CricketInnings, CricketMatch } from "../api/types";
+import type { CricketBall, CricketInnings, CricketMatch, CricketTournament } from "../api/types";
 import { cardKicker, cardStillDue, freshCards } from "./overlayCards";
 import { ballMark, ballMoments, newMoments } from "./overlayMoments";
 import {
@@ -11,7 +11,8 @@ import {
   readOverlayOptions,
   type OverlayOptions,
 } from "./overlayOptions";
-import { overlayShown, overlayShownKey, overlayShownOfKey, type OverlayShown } from "./overlayShown";
+import { overlayShown, overlayShownKey, overlayShownLabel, overlayShownOfKey, type OverlayShown } from "./overlayShown";
+import { overlayStandings } from "./overlayStandings";
 
 // The live-stream overlay's link options, and which screen Auto puts up as
 // the match goes.
@@ -33,6 +34,7 @@ describe("the overlay link", () => {
       stand: true,
       bursts: false,
       transitions: false,
+      autoLeaders: false,
       replay: 15,
       accent: "38bdf8",
     };
@@ -62,6 +64,15 @@ describe("the overlay link", () => {
     const options: OverlayOptions = { ...OVERLAY_DEFAULTS, style: "broadcast", replay: 30, accent: "1565c0" };
     assert.deepEqual(overlayOptionsOf(overlayQuery(options).slice(1), link), options);
   });
+
+  it("takes the tournament stream's settings on a match never set up on its own", () => {
+    const link = new URLSearchParams("style=corner");
+    assert.equal(overlayOptionsOf(null, link, "style=slim").style, "slim");
+    assert.equal(overlayOptionsOf(null, link, "").style, "ticker");
+    assert.equal(overlayOptionsOf("style=broadcast", link, "style=slim").style, "broadcast");
+    assert.equal(overlayOptionsOf(null, link, null).style, "corner");
+  });
+
 
   it("shows the ticker unless the link names another bar", () => {
     assert.equal(read("").style, "ticker");
@@ -176,6 +187,84 @@ describe("the overlay's Auto screen", () => {
     assert.equal(overlayShown(match({ innings: [innings([ball()])] }), { ...OVERLAY_DEFAULTS, view: "bar" }).kind, "bar");
   });
 
+  it("takes turns between the result and the points table once a tournament match is over", () => {
+    const done = match({ status: "completed", resultText: "Lions won by 4 runs", innings: [innings([ball()], { closed: true })] });
+    const shown = (turn: number) => overlayShown(done, OVERLAY_DEFAULTS, { table: true, turn }).kind;
+    assert.deepEqual([0, 1, 2, 3].map(shown), ["summary", "table", "summary", "table"]);
+    // No table (outside a tournament, or none yet): the summary stays.
+    assert.equal(overlayShown(done, OVERLAY_DEFAULTS, { table: false, turn: 1 }).kind, "summary");
+    // In play, the bar whatever the turn.
+    assert.equal(overlayShown(match({ innings: [innings([ball()])] }), OVERLAY_DEFAULTS, { table: true, turn: 1 }).kind, "bar");
+    assert.equal(overlayShownLabel(done, OVERLAY_DEFAULTS, { table: true }), "the match summary and points table in turn");
+  });
+
+  it("takes turns with the leaderboard and knockouts too, those switched on", () => {
+    const done = match({ status: "completed", resultText: "Lions won by 4 runs", innings: [innings([ball()], { closed: true })] });
+    const all = { table: true, leaders: true, bracket: true };
+    const shown = (options: OverlayOptions, turn: number) => overlayShown(done, options, { ...all, turn }).kind;
+    assert.deepEqual(
+      [0, 1, 2, 3, 4].map((turn) => shown(OVERLAY_DEFAULTS, turn)),
+      ["summary", "table", "leaders", "bracket", "summary"],
+    );
+    const noLeaders = { ...OVERLAY_DEFAULTS, autoLeaders: false };
+    assert.deepEqual([0, 1, 2, 3].map((turn) => shown(noLeaders, turn)), ["summary", "table", "bracket", "summary"]);
+    assert.equal(
+      overlayShownLabel(done, OVERLAY_DEFAULTS, all),
+      "the match summary, points table, leaderboard and knockouts in turn",
+    );
+    // All switched off: the summary stays.
+    const none = { ...OVERLAY_DEFAULTS, autoTable: false, autoLeaders: false, autoBracket: false };
+    assert.equal(shown(none, 1), "summary");
+    assert.equal(read("atable=0&abracket=0").autoTable, false);
+    assert.equal(overlayQuery(noLeaders), "?aleaders=0");
+  });
+
+  it("puts the leaderboard or knockouts up when picked, the summary without them", () => {
+    const live = match({ innings: [innings([ball()])] });
+    const leaders = { ...OVERLAY_DEFAULTS, view: "leaders" as const };
+    const bracket = { ...OVERLAY_DEFAULTS, view: "bracket" as const };
+    assert.equal(overlayShown(live, leaders, { leaders: true }).kind, "leaders");
+    assert.equal(overlayShown(live, leaders).kind, "summary");
+    assert.equal(overlayShown(live, bracket, { bracket: true }).kind, "bracket");
+    assert.equal(overlayShown(match({ status: "scheduled" }), bracket).kind, "teams");
+    assert.equal(overlayShownLabel(live, bracket, { bracket: true }), "the knockouts");
+    assert.equal(read("view=leaders").view, "leaders");
+  });
+
+  it("shows the points table when chosen, or the summary without one", () => {
+    const table = { ...OVERLAY_DEFAULTS, view: "table" as const };
+    const live = match({ innings: [innings([ball()])] });
+    assert.equal(overlayShown(live, table, { table: true }).kind, "table");
+    assert.equal(overlayShown(live, table).kind, "summary");
+    assert.equal(overlayShown(match({ status: "scheduled" }), table).kind, "teams");
+    assert.equal(read("view=table").view, "table");
+  });
+
+  it("counts the match on the stream in the points table the moment it's over", () => {
+    const tournament = {
+      id: 7,
+      teams: [
+        { name: "Lions", logoUrl: "/api/files/1", playerIds: [] },
+        { name: "Tigers", logoUrl: null, playerIds: [] },
+      ],
+      format: null,
+    } as unknown as CricketTournament;
+    const held = match({ tournamentId: 7, status: "live", innings: [innings([ball()])] });
+    const over = { ...held, status: "completed" as const, winner: 1, resultText: "Tigers won by 9 wickets" };
+    const before = overlayStandings(tournament, [held], held);
+    assert.deepEqual(before.tables[0].rows.map((row) => row.points), [0, 0]);
+    const after = overlayStandings(tournament, [held], over);
+    assert.deepEqual(after.tables[0].rows.map((row) => [row.name, row.won]), [["Tigers", 1], ["Lions", 0]]);
+    assert.deepEqual(after.logos, ["/api/files/1", null]);
+    // Their form, and the leaderboards from the balls.
+    assert.deepEqual(after.form.get(1), ["W"]);
+    assert.deepEqual(after.form.get(0), ["L"]);
+    assert.equal(before.form.size, 0);
+    const runs = after.boards.find((board) => board.key === "runs")!;
+    assert.deepEqual(runs.rows.map((row) => [row.playerId, row.runs]), [[1, 1]]);
+    assert.equal(after.knockouts, null, "no format, no knockouts");
+  });
+
   it("names each screen, for the transition between them, and reads the name back", () => {
     const screens: OverlayShown[] = [
       { kind: "soon" },
@@ -184,6 +273,9 @@ describe("the overlay's Auto screen", () => {
       { kind: "card", index: 0 },
       { kind: "card", index: 1 },
       { kind: "summary" },
+      { kind: "table" },
+      { kind: "leaders" },
+      { kind: "bracket" },
     ];
     const keys = screens.map(overlayShownKey);
     assert.equal(new Set(keys).size, screens.length);

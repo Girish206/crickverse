@@ -1,4 +1,4 @@
-import type { CricketMatch, CricketPlayer, CricketTournament } from "../../../api/types";
+import { playsInTournament, type CricketMatch, type CricketPlayer, type CricketTournament } from "../../../api/types";
 import { EmptyState } from "../../components/EmptyState";
 import { myTeams, TeamCard } from "../me/teamCards";
 import "../me/me.css";
@@ -15,7 +15,7 @@ export function PlayerTeams({
   matches: CricketMatch[];
 }) {
   const byId = new Map(tournaments.map((t) => [t.id, t]));
-  const own = tournaments.filter((t) => t.playerIds.includes(player.id));
+  const own = tournaments.filter((t) => playsInTournament(t, player.id));
   // Their saved teams aren't loaded for others; the ones they played
   // matches for show as friendly sides.
   const teams = myTeams({ savedTeams: [], tournaments: own, matches }, player.id, byId);

@@ -194,6 +194,15 @@ export interface CricketTeam {
 // Teams generated from matched sets (the ones generating refills).
 export const isGeneratedTeam = (team: CricketTeam) => !team.manual;
 
+// A tournament's players: those on its teams. Its squad (playerIds) is the
+// pool the teams are made from (Create Teams, the auction); someone only in
+// it isn't in the tournament until they're on a team.
+export const tournamentPlayerIds = (tournament: { teams: CricketTeam[] }) => [
+  ...new Set(tournament.teams.flatMap((team) => team.playerIds)),
+];
+export const playsInTournament = (tournament: { teams: CricketTeam[] }, playerId: number) =>
+  tournament.teams.some((team) => team.playerIds.includes(playerId));
+
 // Players judged equal in strength — generating teams sends each one to a
 // different team. Holds at most one player per team.
 export interface CricketMatchSet {
@@ -262,6 +271,13 @@ export interface CricketTournament {
   finishedAt?: string | null;
   // Anyone with the link can see it without signing in.
   isPublic?: boolean | null;
+  // The live stream of the whole tournament (Go live in its settings, the
+  // overlay at /overlay/tournament/:id): its settings, as the overlay link's
+  // query, which a match streams with until it's given its own
+  // (CricketMatch.overlay); and the match an organiser put on the stream
+  // (null: whichever is on, see onAir.ts).
+  overlay?: string | null;
+  overlayMatchId?: number | null;
   // The account that created it (null on older ones); see canManage.ts.
   createdById: number | null;
   createdAt: string;
@@ -597,8 +613,9 @@ export interface CricketMatch {
   // Anyone with the link can watch it without signing in.
   isPublic?: boolean | null;
   // The live-stream overlay's settings from the Go live sheet, as the overlay
-  // link's query ("" = all the defaults; null = never set, each link's own
-  // stand in). A running overlay follows them (overlayOptionsOf).
+  // link's query ("" = all the defaults; null = never set: its tournament's
+  // stream settings, or else each link's own, stand in). A running overlay
+  // follows them (overlayOptionsOf).
   overlay?: string | null;
   // Bumped on every score change (the API refuses writes from older copies).
   version?: number | null;

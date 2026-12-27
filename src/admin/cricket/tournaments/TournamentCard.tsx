@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import type { CricketMatch, CricketTournament } from "../../../api/types";
+import { tournamentPlayerIds, type CricketMatch, type CricketTournament } from "../../../api/types";
 import { championOf, makeResolver } from "../format/formatEngine";
 import { bannerFor } from "./tournamentArt";
 import { TournamentLogo } from "./TournamentLogo";
@@ -123,7 +123,7 @@ export function TournamentCard({
   const place = placeOf(tournament);
   const stats = [
     { value: tournament.teams.length, label: "Teams" },
-    { value: tournament.playerIds.length, label: "Players" },
+    { value: tournamentPlayerIds(tournament).length, label: "Players" },
     ...(matchCount !== undefined ? [{ value: matchCount, label: "Matches" }] : []),
   ];
   return (
