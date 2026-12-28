@@ -143,14 +143,21 @@ interface ShareCardOptions {
   fileName: string;
   text: string;
   // Should be stable (useCallback) — the card is redrawn when it changes.
-  // Without it there's no card, and `image` stays null.
-  draw?: () => Promise<Blob | null>;
+  // Without it there's no card, and `image` stays null. A picture is shown,
+  // downloaded and shared; or a preview is shown and a file (a PDF) given.
+  draw?: () => Promise<Blob | DrawnFile | null>;
+}
+
+export interface DrawnFile {
+  preview: Blob;
+  file: Blob;
 }
 
 // A drawn card and what can be done with it: share (the image where the
 // device can share files — phones — else the text), download, copy as text.
 export function useShareCard({ shareTitle, what, fileName, text, draw }: ShareCardOptions) {
-  const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
+  // `blob` is shown; `file` is what's downloaded and shared.
+  const [image, setImage] = useState<{ blob: Blob; url: string; file: Blob } | null>(null);
   const [failed, setFailed] = useState(false);
   // A new picture is being drawn (the last one stays shown meanwhile).
   const [drawing, setDrawing] = useState(false);
@@ -160,12 +167,13 @@ export function useShareCard({ shareTitle, what, fileName, text, draw }: ShareCa
     let url: string | null = null;
     if (draw) setDrawing(true);
     draw?.()
-      .then((blob) => {
+      .then((drawn) => {
         if (cancelled) return;
-        if (!blob) return setFailed(true);
-        url = URL.createObjectURL(blob);
+        if (!drawn) return setFailed(true);
+        const { preview, file } = drawn instanceof Blob ? { preview: drawn, file: drawn } : drawn;
+        url = URL.createObjectURL(preview);
         setFailed(false);
-        setImage({ blob, url });
+        setImage({ blob: preview, url, file });
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -192,24 +200,28 @@ export function useShareCard({ shareTitle, what, fileName, text, draw }: ShareCa
     if (!image) return;
     // The app's web view can't save a download: the app saves the picture to
     // the phone's gallery itself. An older APK (or Android 9 and below) can't,
-    // so there it goes to the share sheet, which has "Save to device".
+    // so there it goes to the share sheet, which has "Save to device"; so does
+    // a PDF, which the gallery doesn't take.
     if (isNativeApp) {
+      if (!image.file.type.startsWith("image/")) return share();
       try {
-        await saveImageToPhone(image.blob, fileName);
+        await saveImageToPhone(image.file, fileName);
         toast.success("Saved to your phone's Pictures");
       } catch {
         await share();
       }
       return;
     }
+    const href = image.file === image.blob ? image.url : URL.createObjectURL(image.file);
     const link = document.createElement("a");
-    link.href = image.url;
+    link.href = href;
     link.download = fileName;
     link.click();
+    if (href !== image.url) setTimeout(() => URL.revokeObjectURL(href), 60_000);
   }
 
   async function share() {
-    const file = image && new File([image.blob], fileName, { type: image.blob.type || "image/png" });
+    const file = image && new File([image.file], fileName, { type: image.file.type || "image/png" });
     try {
       if (file && navigator.canShare?.({ files: [file] })) {
         // No title with a picture: some apps (WhatsApp) then drop the text.

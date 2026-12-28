@@ -9942,6 +9942,83 @@ tbody tr:first-child .cricket-standings-rank {
   justify-content: center;
 }
 
+/* A trophy plate's own shape: its unit and four sides over the preview,
+   which shows the shape on white like the paper it's printed on (and is
+   shorter, to leave room for the sides). */
+.cricket-trophy-plate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cricket-trophy-plate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cricket-trophy-plate-unit {
+  flex: 0 0 auto;
+  padding: 3px;
+}
+.cricket-trophy-plate-unit button {
+  min-height: 32px;
+  padding: 4px 14px;
+  font-size: var(--fs-sm);
+}
+.cricket-trophy-plate-sides {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 360px) {
+  .cricket-trophy-plate-sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.cricket-trophy-plate-side {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted-color);
+}
+.cricket-trophy-plate-input {
+  position: relative;
+}
+.cricket-trophy-plate-input input {
+  padding-right: 28px;
+  font-weight: 600;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.cricket-trophy-plate-input input::-webkit-outer-spin-button,
+.cricket-trophy-plate-input input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.cricket-trophy-plate-input > span {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+  font-weight: 600;
+  pointer-events: none;
+}
+.cricket-trophy-plate-error {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--danger);
+}
+.cricket-award-preview.is-plate {
+  --award-max-h: clamp(140px, calc(88vh - 460px), 560px);
+  --award-max-h: clamp(140px, calc(88dvh - 460px), 560px);
+  border-radius: 4px;
+  background: #fff;
+}
+
 /* "Add players" sheet: one field for a mobile number or a name (whose
    matches show as cards under it), then "or" and the other ways in. */
 .cricket-add-player-results {

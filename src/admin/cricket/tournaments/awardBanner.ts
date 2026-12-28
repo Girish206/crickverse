@@ -1,6 +1,7 @@
 import { avatarColorFor } from "../avatarColor";
 import { drawCover, loadCardFonts } from "./brandedCard";
 import { ellipsize, fitFont, FONT, loadImage } from "./shareCard";
+import { awardBadgeUrl, awardTrophyUrl } from "./awardBadges";
 
 // A tournament's award banner (MVP, best batter, champions...): the winner's
 // photo fills the card, the tournament small at the top, and over a dark fade
@@ -111,7 +112,7 @@ const initialsOf = (name: string) =>
     .join("");
 
 // The same scatter of confetti every time for the same banner.
-function seeded(text: string) {
+export function seeded(text: string) {
   let seed = 0;
   for (const ch of text) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
   return () => {
@@ -121,7 +122,7 @@ function seeded(text: string) {
 }
 
 // The deep red-to-graphite backdrop, rays from behind the picture, a glow and
-// confetti. Trophy labels (trophyLabel.ts) use it too.
+// confetti.
 export function drawBackdrop(ctx: Ctx, w: number, h: number, cx: number, cy: number, r: number, medal: Medal, seed: string) {
   const base = ctx.createLinearGradient(0, 0, w * 0.3, h);
   base.addColorStop(0, "#5a0f12");
@@ -186,6 +187,33 @@ export function drawBackdrop(ctx: Ctx, w: number, h: number, cx: number, cy: num
   ctx.fillRect(0, 0, w, h);
 }
 
+// An award's badge or trophy (awardBadges.ts) as large as fits w × h round
+// (cx, cy), glowing in the medal's colour.
+function drawBadge(ctx: Ctx, badge: HTMLImageElement, cx: number, cy: number, w: number, h: number, medal: Medal) {
+  const scale = Math.min(w / badge.width, h / badge.height);
+  const bw = badge.width * scale;
+  const bh = badge.height * scale;
+  ctx.save();
+  ctx.shadowColor = medal.glow;
+  ctx.shadowBlur = bh * 0.12;
+  ctx.drawImage(badge, cx - bw / 2, cy - bh / 2, bw, bh);
+  ctx.restore();
+}
+
+// The trophy as large as fits w × h round (cx, cy), with the team's logo, if
+// it has one, in a ring over its lower right corner (the trophy moved left
+// to make room).
+function drawTrophyAndLogo(ctx: Ctx, trophy: HTMLImageElement, logo: HTMLImageElement | null, name: string, cx: number, cy: number, w: number, h: number, medal: Medal) {
+  if (!logo) return drawBadge(ctx, trophy, cx, cy, w, h, medal);
+  // The two together are about 0.7 times as wide as the trophy is tall.
+  const th = Math.min(h * 0.96, w / 0.72);
+  const tw = (th * trophy.width) / trophy.height;
+  const x = cx - tw * 0.2;
+  drawBadge(ctx, trophy, x, cy, tw, th, medal);
+  const r = th * 0.17;
+  drawHero(ctx, logo, name, x + tw * 0.5, cy + th / 2 - r * 1.05, r, medal);
+}
+
 // The round picture with a medal-coloured ring; initials on a colour when
 // there's no picture. Trophy labels use it too.
 export function drawHero(ctx: Ctx, picture: HTMLImageElement | null, name: string, cx: number, cy: number, r: number, medal: Medal) {
@@ -222,8 +250,9 @@ export function drawHero(ctx: Ctx, picture: HTMLImageElement | null, name: strin
   }
 }
 
-// Text with letter spacing, the way canvas doesn't do it everywhere.
-function spaced(ctx: Ctx, text: string, x: number, y: number, spacing: number, align: "left" | "center") {
+// Text with letter spacing, the way canvas doesn't do it everywhere. Trophy
+// labels use it too.
+export function spaced(ctx: Ctx, text: string, x: number, y: number, spacing: number, align: "left" | "center") {
   const chars = [...text];
   const width = chars.reduce((sum, ch) => sum + ctx.measureText(ch).width, 0) + spacing * (chars.length - 1);
   let at = align === "center" ? x - width / 2 : x;
@@ -552,6 +581,16 @@ export async function drawAwardBanner(t: BannerTournament, content: AwardBannerC
     cachedImage("/logo.svg"),
     content.pictureUrl ? cachedImage(content.pictureUrl) : null,
   ]);
+  // Without a photo, the award's badge if it has one, which says the award
+  // itself: then the award's ribbon is left out. The champions and
+  // runners-up get their trophy, under the ribbon, and the picture (the
+  // team's logo) goes at its corner instead of filling the banner.
+  const badgeUrl = picture ? null : awardBadgeUrl(content.award);
+  const badge = badgeUrl ? await cachedImage(badgeUrl) : null;
+  const trophyUrl = badge ? null : awardTrophyUrl(content.award);
+  const trophy = trophyUrl ? await cachedImage(trophyUrl) : null;
+  const teamLogo = trophy ? picture : null;
+  const cover = trophy ? null : picture;
   const { canvas, ctx, w, h } = bannerCanvas(ratio);
   const medal = content.medal === "silver" ? SILVER : GOLD;
   const seed = `${content.award}|${content.name}`;
@@ -565,6 +604,7 @@ export async function drawAwardBanner(t: BannerTournament, content: AwardBannerC
   const nameMax = w > h ? 112 : compact ? 104 : 132;
   const awardSize = (w > h ? 60 : compact ? 58 : 68) * u;
   const awardH = awardSize * RIBBON_H;
+  const awardRoom = (gap: number) => (badge ? 0 : awardH + gap * u);
 
   if (w > h) {
     // The picture fills the left part and fades into the dark right, where
@@ -572,12 +612,12 @@ export async function drawAwardBanner(t: BannerTournament, content: AwardBannerC
     const split = w * 0.58;
     ctx.fillStyle = shade(1);
     ctx.fillRect(0, 0, w, h);
-    if (picture) {
+    if (cover) {
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, split, h);
       ctx.clip();
-      drawCover(ctx, picture, 0, 0, split, h, 0.25);
+      drawCover(ctx, cover, 0, 0, split, h, 0.25);
       ctx.restore();
       const fade = ctx.createLinearGradient(split * 0.62, 0, split, 0);
       fade.addColorStop(0, shade(0));
@@ -592,17 +632,21 @@ export async function drawAwardBanner(t: BannerTournament, content: AwardBannerC
     } else {
       const heroR = Math.min(h * 0.3, w * 0.17);
       drawBackdrop(ctx, w, h, w * 0.27, h / 2, heroR, medal, seed);
-      drawHeroRing(ctx, w * 0.27, h / 2, heroR, medal);
-      drawHero(ctx, null, content.name, w * 0.27, h / 2, heroR, medal);
+      if (trophy) drawTrophyAndLogo(ctx, trophy, teamLogo, content.name, w * 0.27, h / 2, w * 0.46, h * 0.82, medal);
+      else if (badge) drawBadge(ctx, badge, w * 0.27, h / 2, w * 0.46, h * 0.82, medal);
+      else {
+        drawHeroRing(ctx, w * 0.27, h / 2, heroR, medal);
+        drawHero(ctx, null, content.name, w * 0.27, h / 2, heroR, medal);
+      }
     }
     drawFrame(ctx, w, h, u, medal);
     const col: Column = { x: w * 0.54, align: "left", width: w * 0.46 - pad };
     drawTournamentHead(ctx, t, logo, col, pad, u, logoR);
     const top = pad + logoR * 2 + 40 * u;
-    const block = awardH + 30 * u + detailsHeight(content, u, nameMax);
+    const block = awardRoom(30) + detailsHeight(content, u, nameMax);
     let y = top + Math.max(0, (h - footH - pad - top - block) / 2);
-    drawAward(ctx, content.award, col, y + (awardSize * 1.5) / 2, awardSize, medal);
-    y += awardH + 30 * u;
+    if (!badge) drawAward(ctx, content.award, col, y + (awardSize * 1.5) / 2, awardSize, medal);
+    y += awardRoom(30);
     drawDetails(ctx, content, col, y, u, medal, nameMax);
     drawBrand(ctx, brand, col.x + 120 * u, h - pad * 0.8, u);
     return bannerBlob(canvas);
@@ -612,11 +656,11 @@ export async function drawAwardBanner(t: BannerTournament, content: AwardBannerC
   // award, the name and the figures over a dark fade at the bottom.
   const col: Column = { x: w / 2, align: "center", width: w - pad * 2 };
   const detailsH = detailsHeight(content, u, nameMax);
-  const blockH = awardH + 24 * u + detailsH;
+  const blockH = awardRoom(24) + detailsH;
   const blockTop = h - pad - footH - blockH;
   const headBottom = pad + logoR * 2 + 4 * u;
 
-  if (picture) {
+  if (cover) {
     ctx.fillStyle = shade(1);
     ctx.fillRect(0, 0, w, h);
     // The picture fills down to just under the text, faces near the top.
@@ -625,7 +669,7 @@ export async function drawAwardBanner(t: BannerTournament, content: AwardBannerC
     ctx.beginPath();
     ctx.rect(0, 0, w, picH);
     ctx.clip();
-    drawCover(ctx, picture, 0, 0, w, picH, 0.2);
+    drawCover(ctx, cover, 0, 0, w, picH, 0.2);
     ctx.restore();
     // Dark enough by the award that the name always reads.
     const fadeEnd = blockTop + awardH;
@@ -658,21 +702,26 @@ export async function drawAwardBanner(t: BannerTournament, content: AwardBannerC
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
   } else {
-    // No picture: the backdrop with initials in a ringed circle filling the
-    // space between the tournament and the text.
+    // No picture filling the card: the backdrop with the award's trophy (and
+    // the team's logo) or badge, else initials in a ringed circle, filling
+    // the space between the tournament and the text.
     const room = blockTop - headBottom;
     const heroR = Math.max(80 * u, Math.min(room / 2.6, w * 0.34));
     const heroY = headBottom + room / 2;
     drawBackdrop(ctx, w, h, w / 2, heroY, heroR, medal, seed);
-    drawHeroRing(ctx, w / 2, heroY, heroR, medal);
-    drawHero(ctx, null, content.name, w / 2, heroY, heroR, medal);
-    drawStarBadge(ctx, w / 2, heroY + heroR * 1.07, heroR * 0.15, medal);
+    if (trophy) drawTrophyAndLogo(ctx, trophy, teamLogo, content.name, w / 2, heroY, w * 0.8, room * 0.96, medal);
+    else if (badge) drawBadge(ctx, badge, w / 2, heroY, w * 0.8, room * 0.96, medal);
+    else {
+      drawHeroRing(ctx, w / 2, heroY, heroR, medal);
+      drawHero(ctx, null, content.name, w / 2, heroY, heroR, medal);
+      drawStarBadge(ctx, w / 2, heroY + heroR * 1.07, heroR * 0.15, medal);
+    }
   }
 
   drawFrame(ctx, w, h, u, medal);
   drawTournamentHead(ctx, t, logo, col, pad, u, logoR);
-  drawAward(ctx, content.award, col, blockTop + (awardSize * 1.5) / 2, awardSize, medal);
-  drawDetails(ctx, content, col, blockTop + awardH + 24 * u, u, medal, nameMax);
+  if (!badge) drawAward(ctx, content.award, col, blockTop + (awardSize * 1.5) / 2, awardSize, medal);
+  drawDetails(ctx, content, col, blockTop + awardRoom(24), u, medal, nameMax);
   drawBrand(ctx, brand, w / 2, h - pad, u);
   return bannerBlob(canvas);
 }

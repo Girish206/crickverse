@@ -9,7 +9,7 @@ import { championOf, makeResolver, slotMatch } from "../format/formatEngine";
 import { oversText, playerOfMatch, playerStats, pointsTable, type PlayerStats } from "../stats";
 import { BANNER_RATIOS, type AwardBannerContent, type BannerRatio } from "./awardBanner";
 import { BannerPanel } from "./BannerPanel";
-import { TrophyLabelPanel } from "./TrophyLabelPanel";
+import { TrophyLabelPanel, type TrophySize } from "./TrophyLabelPanel";
 import { FilterField } from "./AwardPreview";
 import { placeOf, tournamentTitle } from "./TournamentCard";
 import { logoFor } from "./tournamentArt";
@@ -191,8 +191,10 @@ export function AwardBannersSheet({
   const [picked, setPicked] = useState<AwardKey | null>(null);
   const award = picked && available.includes(picked) ? picked : (available[0] ?? null);
   const [matchId, setMatchId] = useState<number | null>(null);
-  // One shape for both styles, kept when switching between them.
-  const [ratio, setRatio] = useState<BannerRatio>("4:5");
+  // One shape for both styles, kept when switching between them; a trophy
+  // plate's own shape is for labels only (banners show 4:5 meanwhile).
+  const [size, setSize] = useState<TrophySize>("4:5");
+  const ratio: BannerRatio = size === "custom" ? "4:5" : size;
   const match = potmMatches.find((m) => m.id === matchId) ?? potmMatches[0] ?? null;
 
   const content = useMemo((): AwardBannerContent | null => {
@@ -228,7 +230,6 @@ export function AwardBannersSheet({
       pictureUrl: content?.pictureUrl ?? null,
       withPicture: true,
       line: season ? `${season} · ${year}` : year,
-      medal: award === "runners" ? ("silver" as const) : ("gold" as const),
     }),
     [name, tournament, award, content, season, year],
   );
@@ -252,11 +253,14 @@ export function AwardBannersSheet({
             </FilterField>
           )}
           <FilterField label="Size">
-            <PillSelect
+            <PillSelect<TrophySize>
               label="Size"
-              value={ratio}
-              options={BANNER_RATIOS.map((r) => ({ value: r.value, label: r.label }))}
-              onChange={setRatio}
+              value={style === "label" ? size : ratio}
+              options={[
+                ...BANNER_RATIOS.map((r) => ({ value: r.value, label: r.label })),
+                ...(style === "label" ? [{ value: "custom" as const, label: "Custom shape (trophy plate)" }] : []),
+              ]}
+              onChange={setSize}
             />
           </FilterField>
           {award === "motm" && match && (
@@ -282,7 +286,7 @@ export function AwardBannersSheet({
         ) : style === "banner" ? (
           content && <BannerPanel head={head} content={content} ratio={ratio} tournamentName={tournament.name} fileStem={fileStem} />
         ) : (
-          <TrophyLabelPanel label={label} ratio={ratio} winnerKnown={content !== null} fileStem={fileStem} />
+          <TrophyLabelPanel label={label} size={size} winnerKnown={content !== null} fileStem={fileStem} />
         )}
       </div>
     </BottomSheet>

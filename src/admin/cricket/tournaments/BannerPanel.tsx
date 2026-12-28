@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { BANNER_EXT, drawAwardBanner, ratioSlug, type AwardBannerContent, type BannerRatio, type BannerTournament } from "./awardBanner";
+import { BANNER_EXT, drawAwardBanner, ratioSize, ratioSlug, type AwardBannerContent, type BannerRatio, type BannerTournament } from "./awardBanner";
 import { AwardPreview } from "./AwardPreview";
 import { useShareCard } from "./shareCard";
 
@@ -30,7 +30,7 @@ export function BannerPanel({
 
   return (
     <>
-      <AwardPreview image={image} failed={failed} drawing={drawing} ratio={ratio} alt={`${content.award} banner`} />
+      <AwardPreview image={image} failed={failed} drawing={drawing} size={ratioSize(ratio)} alt={`${content.award} banner`} />
       <div className="cricket-award-actions">
         <button type="button" className="cricket-sheet-submit" onClick={download} disabled={!ready}>
           <i className="fa-solid fa-download" aria-hidden="true"></i> Download
