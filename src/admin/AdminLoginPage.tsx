@@ -11,14 +11,26 @@ import InputComp from "./dms/components/InputComp";
 import CustomButton from "./dms/components/CustomButton";
 import { AuthShell } from "./AuthShell";
 import { SignUpCaptcha, type Captcha } from "./SignUpCaptcha";
+import { trackSignIn } from "../app-shell/updateTiming";
 
-// What the API says comes after "Next" (runmitra-api lookupSignIn).
-// "code" and "reset" come from the password step: a code sent on WhatsApp or
-// by email to sign in with, or to set a new password with. "verifyMobile"
-// comes after Create Account: the code the API sent on WhatsApp to confirm
-// the number, before the account is made. "captcha" takes its place while
-// the API can't send WhatsApp codes.
-type Step = "identify" | "password" | "setPassword" | "register" | "code" | "reset" | "verifyMobile" | "captcha";
+// What the API says comes after "Next" (runmitra-api lookupSignIn), with
+// "choose" in place of its "password": an account that signs in already
+// picks a code or its password. "code" and "reset": a code sent on WhatsApp
+// or by email to sign in with, or to set a new password with.
+// "verifyMobile" comes after Create Account or Set Password: the code the
+// API sent on WhatsApp to confirm the number, before the account is made.
+// "captcha" takes its place for a new number while the API can't send
+// WhatsApp codes.
+type Step =
+  | "identify"
+  | "choose"
+  | "password"
+  | "setPassword"
+  | "register"
+  | "code"
+  | "reset"
+  | "verifyMobile"
+  | "captcha";
 // Where a sign-in or reset code went (runmitra-api requestCode).
 type CodeChannel = "whatsapp" | "email";
 
@@ -37,17 +49,24 @@ const COPY: Record<Step, { heading: string; subtitle: string; submit: string; lo
     submit: "Next",
     loading: "Checking...",
   },
+  choose: {
+    heading: "Welcome Back",
+    subtitle: "You already have an account. How would you like to sign in?",
+    submit: "Sign in with code",
+    loading: "Sending code...",
+  },
   password: {
     heading: "Welcome Back",
     subtitle: "Enter your password to sign in.",
     submit: "Sign In",
     loading: "Signing in...",
   },
+  // Confirmed with a WhatsApp code next (INVITE_COPY: with the invite code).
   setPassword: {
     heading: "Set Password",
-    subtitle: "You've been added to a team. Enter the invite code your organiser sent and set a password.",
-    submit: "Set Password",
-    loading: "Saving...",
+    subtitle: "You've been added to a team. Set a password, then confirm your number with a code on WhatsApp.",
+    submit: "Continue",
+    loading: "Sending code...",
   },
   code: {
     heading: "Check Your Email",
@@ -82,6 +101,15 @@ const COPY: Record<Step, { heading: string; subtitle: string; submit: string; lo
   },
 };
 
+// Set Password with the invite code the organiser sent: for a number with no
+// WhatsApp, or while the API can't send WhatsApp codes.
+const INVITE_COPY = {
+  heading: "Set Password",
+  subtitle: "You've been added to a team. Enter the invite code your organiser sent and set a password.",
+  submit: "Set Password",
+  loading: "Saving...",
+};
+
 // Under the first step's button, what the app is for.
 const PERKS = [
   { icon: "fa-baseball-bat-ball", title: "Live scoring", detail: "Ball by ball" },
@@ -90,14 +118,13 @@ const PERKS = [
 ];
 
 // RunMitra sign-in and sign-up on one screen: the email or mobile number
-// first. Then, for an existing account, a mobile number gets a sign-in code
-// straight away (on WhatsApp, or by email), with its password as the other
-// way in; an email goes to the password. A team-added player who has no
-// password yet gets the invite code and a new password (the code proves the
-// number is theirs), and a new number gets name and password, then confirms
-// the number with a code sent to it on WhatsApp before the account is made.
-// An email is added later, from the profile. Signing in once keeps them
-// signed in on this device.
+// first. Then an existing account picks how to sign in: a code (on
+// WhatsApp, or by email) or its password. A team-added player who has no
+// password yet sets one, and a new number gets name and password; either
+// then confirms the number with a code sent to it on WhatsApp before the
+// account is made. (A team-added player without WhatsApp can give the
+// invite code their organiser sent instead.) An email is added later, from
+// the profile. Signing in once keeps them signed in on this device.
 export function AdminLoginPage() {
   const { login, loginWithCode, resetPassword, register } = useAdminAuth();
   const navigate = useNavigate();
@@ -107,8 +134,14 @@ export function AdminLoginPage() {
 
   const [step, setStep] = useState<Step>("identify");
   const [identifier, setIdentifier] = useState("");
-  // The six digits the organiser who added them shared (set-password step).
+  // The six digits the organiser who added them shared (set-password step,
+  // when that's how they confirm the number).
   const [inviteCode, setInviteCode] = useState("");
+  // Signing up is claiming a number an organiser added (Set Password), not
+  // a new one; kept through the WhatsApp code step.
+  const [claim, setClaim] = useState(false);
+  // How a claim shows the number is theirs: a WhatsApp code, or the invite code.
+  const [claimWith, setClaimWith] = useState<"whatsapp" | "invite">("whatsapp");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -140,12 +173,18 @@ export function AdminLoginPage() {
   // The same person however the number was typed.
   const who = mobile ?? identifier.trim().toLowerCase();
   const hasLoginCode = lastCode?.for === who && lastCode.purpose === "login";
-  const copy = COPY[step];
+  const byInvite = step === "setPassword" && claimWith === "invite";
+  const copy = byInvite ? INVITE_COPY : COPY[step];
   const usesCode = step === "code" || step === "reset" || step === "verifyMobile";
   const joining = step === "setPassword" || step === "register";
   const setsPassword = joining || step === "reset";
   // After the sign-up form, before the account is made.
   const confirming = step === "verifyMobile" || step === "captcha";
+
+  // Until something's typed, a new build is switched to quietly, at once;
+  // after that, once they're signed in (updateTiming.ts).
+  const started = step !== "identify" || identifier.trim() !== "";
+  useEffect(() => trackSignIn(started), [started]);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -185,6 +224,10 @@ export function AdminLoginPage() {
     setConfirm("");
     setErrors({});
     setError("");
+    if (next === "setPassword") setClaim(true);
+    if (next === "register") setClaim(false);
+    // Another number: a claim starts with WhatsApp again.
+    if (next === "identify") setClaimWith("whatsapp");
   }
 
   function validate() {
@@ -194,7 +237,7 @@ export function AdminLoginPage() {
       next.identifier = "Enter your 10-digit mobile number";
     if (step === "password" && !password) next.password = "Enter your password";
     if (step === "register" && name.trim().length < 2) next.name = "Enter your name";
-    if (step === "setPassword" && !/^\d{6}$/.test(inviteCode.trim())) next.inviteCode = "Enter the 6-digit invite code";
+    if (byInvite && !/^\d{6}$/.test(inviteCode.trim())) next.inviteCode = "Enter the 6-digit invite code";
     if (usesCode && !/^\d{6}$/.test(code)) next.code = "Enter the 6-digit code";
     if (step === "captcha" && !captcha) next.captcha = "Wait for the picture, or tap the arrow for a new one";
     else if (step === "captcha" && !captchaAnswer.trim()) next.captcha = "Type the characters in the picture";
@@ -211,27 +254,28 @@ export function AdminLoginPage() {
       "/admin/cricket/sign-in/lookup",
       { identifier: identifier.trim() },
     );
-    if (data.data.step === "password" && mobile) await codeFirst();
-    else goTo(data.data.step);
+    // An account that signs in already picks a code or its password.
+    goTo(data.data.step === "password" ? "choose" : data.data.step);
   }
 
-  // A mobile number that signs in already gets its code straight away, with
-  // its password as the other way in. When no code can go to it (no email,
-  // and WhatsApp off) the password is the way in, as it always was; any other
-  // reason it couldn't be sent is said above the password.
-  async function codeFirst() {
+  // "Sign in with code" (and "Login with OTP" on the password step). Back
+  // within the resend wait, the code sent then still works. When no code can
+  // reach the account (no email, and WhatsApp off), the password is the way
+  // in, with why above it.
+  async function signInWithCode() {
+    if (hasLoginCode && resendIn > 0) return goTo("code");
+    setError("");
+    setLoading(true);
     try {
       await requestCode("login");
       goTo("code");
     } catch (err) {
       const reason = isAxiosError(err) ? err.response?.data?.error?.code : undefined;
-      // Back here within a minute of the last code: that one still works.
-      if (reason === "CODE_COOLDOWN" && hasLoginCode) {
-        goTo("code");
-        return;
-      }
-      goTo("password");
-      if (reason !== "NO_EMAIL" && reason !== "EMAIL_OFF") setError(messageFor(err));
+      if (reason === "CODE_COOLDOWN" && hasLoginCode) return goTo("code");
+      if (reason === "NO_EMAIL" || reason === "EMAIL_OFF") goTo("password");
+      setError(messageFor(err));
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -282,18 +326,18 @@ export function AdminLoginPage() {
     }
   }
 
-  // Sends the sign-up form. For a new number with no code yet, the API sends
-  // the code on WhatsApp instead of making the account, and it's asked for
-  // next; sent again with it, the account is made and they're signed in.
-  // Claiming an invite is made straight away.
+  // Sends the sign-up form. With no code yet, the API sends the code on
+  // WhatsApp instead of making the account, and it's asked for next; sent
+  // again with it, the account is made and they're signed in. A claim with
+  // the invite code is made straight away.
   async function join(mobileCode?: string) {
-    const claiming = step === "setPassword";
     const toVerify = await register({
-      name: claiming ? undefined : name.trim(),
+      // A claim keeps the name the organiser gave them.
+      name: claim ? undefined : name.trim(),
       mobile: mobile!,
       mobileCode,
       password,
-      inviteCode: claiming ? inviteCode.trim() : undefined,
+      inviteCode: claim && claimWith === "invite" ? inviteCode.trim() : undefined,
       captchaId: step === "captcha" ? captcha?.captchaId : undefined,
       captchaAnswer: step === "captcha" ? captchaAnswer.trim() : undefined,
     });
@@ -321,6 +365,26 @@ export function AdminLoginPage() {
     }
   }
 
+  // Set Password: a WhatsApp code confirms the number, unless the API can't
+  // send one just now and asks for the invite code instead (its message says
+  // so, above the invite code field).
+  async function claimAccount() {
+    try {
+      await join();
+    } catch (err) {
+      if (claimWith === "whatsapp" && isAxiosError(err) && err.response?.data?.error?.code === "INVITE_CODE") {
+        setClaimWith("invite");
+      }
+      throw err;
+    }
+  }
+
+  // No WhatsApp on the number: back to Set Password, with the invite code.
+  function switchToInviteCode() {
+    setClaimWith("invite");
+    changeDetails();
+  }
+
   async function resendSignUpCode() {
     setError("");
     setLoading(true);
@@ -335,13 +399,15 @@ export function AdminLoginPage() {
 
   // Back to the form they filled in, keeping what they typed.
   function changeDetails() {
-    setStep("register");
+    setStep(claim ? "setPassword" : "register");
     setErrors({});
     setError("");
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    // Nothing typed here: the code is sent (with its own loading and errors).
+    if (step === "choose") return void signInWithCode();
     setError("");
     if (!validate()) return;
     setLoading(true);
@@ -356,6 +422,8 @@ export function AdminLoginPage() {
         navigate(backTo, { replace: true });
       } else if (step === "register") {
         await createAccount();
+      } else if (step === "setPassword") {
+        await claimAccount();
       } else {
         await join(step === "verifyMobile" ? code : undefined);
       }
@@ -375,7 +443,7 @@ export function AdminLoginPage() {
     <AuthShell
       heading={step === "code" && sentVia === "whatsapp" ? "Check WhatsApp" : copy.heading}
       subtitle={copy.subtitle}
-      longForm={step !== "identify" && step !== "password"}
+      longForm={step !== "identify" && step !== "choose" && step !== "password"}
     >
       <form onSubmit={handleSubmit} noValidate className="admin-login-form">
         {error && <div className="alert alert-danger admin-login-error text-center">{error}</div>}
@@ -427,7 +495,7 @@ export function AdminLoginPage() {
           />
         )}
 
-        {step === "setPassword" && (
+        {byInvite && (
           <InputComp
             type="text"
             name="inviteCode"
@@ -470,14 +538,15 @@ export function AdminLoginPage() {
           </>
         )}
 
-        {step !== "identify" && step !== "code" && !confirming && (
+        {step !== "identify" && step !== "choose" && step !== "code" && !confirming && (
           <InputComp
             key={step}
             type={showPassword ? "text" : "password"}
             name="password"
             label={step === "password" ? "Password" : step === "reset" ? "New password" : "Create a password"}
             autoComplete={step === "password" ? "current-password" : "new-password"}
-            autoFocus={step === "password"}
+            // Set Password's first field, unless the invite code comes first.
+            autoFocus={step === "password" || (step === "setPassword" && !byInvite)}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             floating={true}
@@ -528,6 +597,25 @@ export function AdminLoginPage() {
           {copy.submit} <i className="fa-solid fa-arrow-right ms-2"></i>
         </CustomButton>
 
+        {step === "choose" && (
+          <>
+            <CustomButton
+              variant="outline"
+              rounded={true}
+              className="w-100"
+              disabled={loading}
+              onClick={() => goTo("password")}
+            >
+              <i className="fa-solid fa-lock me-2" aria-hidden="true"></i> Sign in with password
+            </CustomButton>
+            <p className="admin-login-note">
+              {mobile
+                ? "The code comes on WhatsApp to this number."
+                : "The code comes by email to this address."}
+            </p>
+          </>
+        )}
+
         {step === "identify" && (
           <>
             <p className="admin-login-note">New here? Enter your mobile number to sign up.</p>
@@ -548,12 +636,7 @@ export function AdminLoginPage() {
             <button type="button" disabled={loading} onClick={() => sendCode("reset")}>
               Forgot password?
             </button>
-            <button
-              type="button"
-              disabled={loading}
-              // Back from the code screen within the resend wait: the code sent then still works.
-              onClick={() => (hasLoginCode && resendIn > 0 ? goTo("code") : sendCode("code"))}
-            >
+            <button type="button" disabled={loading} onClick={() => void signInWithCode()}>
               Login with OTP
             </button>
           </div>
@@ -602,17 +685,31 @@ export function AdminLoginPage() {
         {step === "reset" && (
           <p className="admin-login-hint">Setting a new password signs you out on your other devices.</p>
         )}
-        {step === "setPassword" && (
-          <p className="admin-login-hint">No code? Ask the organiser or captain who added you to send your invite.</p>
+        {byInvite && (
+          <>
+            <p className="admin-login-hint">No code? Ask the organiser or captain who added you to send your invite.</p>
+            <div className="admin-login-links justify-content-center mt-1">
+              <button type="button" disabled={loading} onClick={() => setClaimWith("whatsapp")}>
+                Get a code on WhatsApp instead
+              </button>
+            </div>
+          </>
         )}
-        {step === "register" && (
+        {((step === "setPassword" && !byInvite) || step === "register") && (
           <p className="admin-login-hint">We'll send a code on WhatsApp to confirm this number is yours.</p>
         )}
-        {step === "verifyMobile" && (
-          <p className="admin-login-hint">
-            No WhatsApp on this number? Ask an organiser to add you to a team and send you an invite code.
-          </p>
-        )}
+        {step === "verifyMobile" &&
+          (claim ? (
+            <div className="admin-login-links justify-content-center mt-1">
+              <button type="button" disabled={loading} onClick={switchToInviteCode}>
+                No WhatsApp on this number? Use your invite code
+              </button>
+            </div>
+          ) : (
+            <p className="admin-login-hint">
+              No WhatsApp on this number? Ask an organiser to add you to a team and send you an invite code.
+            </p>
+          ))}
         {(joining || confirming) && (
           <p className="admin-login-note admin-login-legal">
             By continuing, you agree to RunMitra's{" "}
