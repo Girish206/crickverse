@@ -140,7 +140,7 @@ export function ManageSquadSheet({ match, nameOf, onClose }: { match: CricketMat
       </ul>
 
       <button type="button" className="cricket-manage-add" disabled={busy} onClick={() => setAdding(true)}>
-        <i className="fa-solid fa-user-plus" aria-hidden="true"></i> Add a player to {side.name}
+        <i className="fa-solid fa-user-plus" aria-hidden="true"></i> Add players to {side.name}
       </button>
 
       <p className="cricket-manage-hint">
