@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
-// Picking a player's number from the phone's contacts (Add players sheets).
+// Picking a player's number from the phone's contacts (Add players sheets,
+// and every add-by-mobile box: AddPlayerByMobile).
 // In the app: the phone's own contact picker
 // (android/app/src/main/java/in/runmitra/app/ContactPickerPlugin.java), which
 // needs no contacts permission. In a browser: the Contact Picker API, which

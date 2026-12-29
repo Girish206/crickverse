@@ -8,6 +8,7 @@ import {
 import { messageFor } from "../../../api/mutationErrors";
 import type { CricketPlayer } from "../../../api/types";
 import InputComp from "../../dms/components/InputComp";
+import { canPickContact, pickContact } from "../contactPicker";
 import { formatMobile, normalizeMobile } from "../mobile";
 import { roleOf } from "../playerRoles";
 import { PlayerAvatar } from "./PlayerAvatar";
@@ -18,7 +19,9 @@ type Lookup = { kind: "found"; player: CricketPlayer } | { kind: "new"; mobile: 
 // Brings in someone who isn't listed, by mobile number (the whole player list
 // is too long to show): enter a number and tap Next — a matching player is
 // added straight away (or their card shows why they can't be); an unknown
-// number asks for a name and creates the player. Not a <form>, so it can sit inside one (e.g. the team form).
+// number asks for a name and creates the player. Or pick someone from the
+// phone's contacts: their number is looked up the same way, and a new one
+// comes with the contact's name filled in. Not a <form>, so it can sit inside one (e.g. the team form).
 // `searchByName`: the field also takes a name, searched among players whose
 // number you already have (as the Add players sheets do).
 export function AddPlayerByMobile({
@@ -59,13 +62,18 @@ export function AddPlayerByMobile({
     boxRef.current?.querySelector("input")?.focus();
   }
 
-  async function next() {
-    const number = normalizeMobile(mobile);
+  // "Next" on the entered number, or a number picked from contacts (whose
+  // name is filled in if it turns out to be a new player).
+  async function next(raw = mobile, contactName = "") {
+    const number = normalizeMobile(raw);
     if (!number) return setError("Enter a valid 10-digit mobile number");
     setLooking(true);
     try {
       const found = await lookupCricketPlayer(number);
-      if (!found) return setLookup({ kind: "new", mobile: number });
+      if (!found) {
+        setName(contactName);
+        return setLookup({ kind: "new", mobile: number });
+      }
       const player = { ...found, mobile: number };
       // Already on RunMitra and free to add: straight in, no second tap.
       // One who can't be added shows their card with why.
@@ -84,6 +92,23 @@ export function AddPlayerByMobile({
   function add(player: CricketPlayer) {
     onAdded(player);
     reset();
+  }
+
+  async function fromContacts() {
+    let contact;
+    try {
+      contact = await pickContact();
+    } catch (err) {
+      return toast.error(err instanceof Error && err.message ? err.message : "Couldn't open your contacts");
+    }
+    if (!contact) return;
+    setLookup(null);
+    setError(null);
+    // Shown as picked; the lookup works on the cleaned-up number.
+    const number = normalizeMobile(contact.number);
+    setMobile(number ?? contact.number);
+    if (!number) return setError(`${contact.name || "That contact"}'s number isn't a valid mobile number`);
+    await next(number, contact.name);
   }
 
   async function create() {
@@ -109,6 +134,7 @@ export function AddPlayerByMobile({
     action();
   };
 
+  const contacts = canPickContact();
   const found = lookup?.kind === "found" ? lookup.player : null;
   const blocked = found && blockedReason(found.id);
   const foundRole = found && roleOf(found.role);
@@ -142,7 +168,7 @@ export function AddPlayerByMobile({
           </button>
         ) : (
           !isName && (
-            <button type="button" className="cricket-add-player-btn" disabled={looking} onClick={next}>
+            <button type="button" className="cricket-add-player-btn" disabled={looking} onClick={() => void next()}>
               Next <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
           )
@@ -237,6 +263,15 @@ export function AddPlayerByMobile({
             </button>
           </div>
         </>
+      )}
+
+      {/* Hidden where the phone has no contact picker (most desktop browsers). */}
+      {contacts && !lookup && (
+        <div className="cricket-add-player-quick mt-2">
+          <button type="button" className="cricket-add-player-alt" disabled={looking} onClick={() => void fromContacts()}>
+            <i className="fa-solid fa-address-book" aria-hidden="true"></i> From contacts
+          </button>
+        </div>
       )}
     </div>
   );
