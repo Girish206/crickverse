@@ -1,21 +1,38 @@
 import { drawCover, loadCardFonts } from "./brandedCard";
-import { bannerBlob, bannerCanvas, cachedImage, drawHero, GOLD, seeded, spaced, type BannerRatio, type Medal } from "./awardBanner";
-import { awardBadgeUrl, awardTrophyUrl } from "./awardBadges";
+import {
+  bannerBlob,
+  bannerCanvas,
+  cachedImage,
+  drawHero,
+  GOLD,
+  seeded,
+  spaced,
+  trophyFor,
+  type BannerRatio,
+  type Medal,
+} from "./awardBanner";
+import { artOf, badgeUrlOf, type AwardArt } from "./awardBadges";
+import { messageLines } from "./customAwards";
 import { FONT } from "./shareCard";
 import { trophyPdf } from "./trophyPdf";
-import type { Plate, Point } from "./trophyShape";
+import type { Paper, Plate, Point } from "./trophyShape";
 
 // A label to print and stick on a trophy: the tournament's logo, name and
 // season, then a crest (three stars over a laurel wreath round the winner's
 // photo) with the award on a red ribbon, and the winner's name in gold
-// capitals over a line. The champions and runners-up get their trophy there,
-// with the team's logo at its corner; a player award with no photo to show
-// (no winner yet, or none chosen or uploaded) its badge (awardBadges.ts). In
-// gold, the runners-up's trophy in silver, on a dark night sky in a thin
-// frame. No RunMitra mark: it goes on a trophy (the award
-// banners carry it). Drawn at the banners' shapes (BANNER_RATIOS), or in a
-// trophy plate's own shape (trophyShape.ts) for printing at its true size:
-// tall and squarish ones stack it all, wider ones put the crest on the left.
+// capitals over a line, and a message under it if there's one. The
+// champions, runners-up and third place get their trophy there, with the
+// team's logo at its corner; a player award with no photo to show (no winner
+// yet, or none chosen or uploaded) its badge (awardBadges.ts). A memento is
+// simpler: "MEMENTO" (or a custom award's name) small at the top, then the
+// tournament's logo and name, and the message. In gold, the runners-up's
+// trophy in silver and third place's in bronze, on a dark night sky in a
+// thin frame. No RunMitra mark: it goes on a trophy (the award banners
+// carry it). Drawn at the banners' shapes (BANNER_RATIOS), or in a trophy
+// plate's own shape or a circle (trophyShape.ts) for printing at its true
+// size: tall, squarish and round ones stack it all, wider ones put the crest
+// (or a memento's logo) on the left. Or just the tournament's logo, filling
+// the shape.
 
 export interface TrophyLabel {
   tournament: string;
@@ -29,6 +46,12 @@ export interface TrophyLabel {
   withPicture: boolean;
   // Season or year.
   line: string | null;
+  // A custom award's picture (else the award's own, by its name).
+  art?: AwardArt;
+  // A line or two under the winner, e.g. "For outstanding performance".
+  message?: string | null;
+  // Only the tournament's logo, filling the shape (a round insert).
+  logoOnly?: boolean;
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -403,6 +426,16 @@ function stack(parts: Part[], region: Region, maxU = Infinity): Placed[] {
 const WIDE = 1.45;
 
 function layout(outline: Outline, margin: number, all: Part[], crest: Part, side: Part[]) {
+  if (outline.length > 8) {
+    // A circle: all of it in a box upright in the middle, its corners clear
+    // of the frame (its narrow top and bottom would shrink everything).
+    const xs = outline.map((p) => p[0]);
+    const ys = outline.map((p) => p[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const r = (Math.max(...xs) - Math.min(...xs)) / 2;
+    return stack(all, box(cx - r * 0.56, cy - r * 0.7, cx + r * 0.56, cy + r * 0.7));
+  }
   const whole = regionOf(outline);
   const [l, r] = whole.between(whole.top, whole.bottom);
   const region = regionOf(inset(outline, margin));
@@ -479,7 +512,10 @@ function drawBackdrop(ctx: Ctx, outline: Outline, cx: number, cy: number, r: num
   ctx.globalAlpha = 0.6;
   ctx.stroke();
   ctx.globalAlpha = 1;
-  for (const [x, y] of inset(outline, s * 0.041)) diamond(ctx, x, y, s * 0.012, m);
+  // In each corner; a circle's at the top, bottom and sides.
+  const corners = inset(outline, s * 0.041);
+  const marks = corners.length > 8 ? [0, 1, 2, 3].map((q) => corners[Math.round((q * corners.length) / 4)]) : corners;
+  for (const [x, y] of marks) diamond(ctx, x, y, s * 0.012, m);
 }
 
 // ---------- The label ----------
@@ -487,7 +523,16 @@ function drawBackdrop(ctx: Ctx, outline: Outline, cx: number, cy: number, r: num
 // The trophy's picture from `top`, standing on the ribbon at `bottom`,
 // glowing in the medal's colour; with the team's logo, if there's one, in a
 // ring over its lower right corner (the trophy moved left to make room).
-function drawTrophy(ctx: Ctx, trophy: HTMLImageElement, logo: Img, name: string, cx: number, top: number, bottom: number, m: Metal) {
+function drawTrophy(
+  ctx: Ctx,
+  trophy: HTMLImageElement | HTMLCanvasElement,
+  logo: Img,
+  name: string,
+  cx: number,
+  top: number,
+  bottom: number,
+  m: Metal,
+) {
   const h = bottom - top;
   const w = (h * trophy.width) / trophy.height;
   const x = logo ? cx - w * 0.2 : cx;
@@ -505,6 +550,8 @@ function drawTrophy(ctx: Ctx, trophy: HTMLImageElement, logo: Img, name: string,
 // The wreath's radius and the picture's in it, at scale 1.
 const WREATH_R = 250;
 const PICTURE_R = 170;
+// A memento's logo, in place of the wreath.
+const MEMENTO_LOGO_R = 190;
 
 // Where a badge's own name ribbon runs, as shares of its height: the part
 // above it shows over the red ribbon, and its foot (the ball's lower half and
@@ -537,7 +584,7 @@ function drawBadgeCrest(ctx: Ctx, badge: HTMLImageElement, cx: number, ribbonTop
   ctx.restore();
 }
 
-function drawLabel(ctx: Ctx, label: TrophyLabel, { logo, picture, withPicture, badge, trophy }: Pictures, outline: Outline) {
+function drawLabel(ctx: Ctx, label: TrophyLabel, { logo, picture, withPicture, badge, trophy, memento }: Pictures, outline: Outline) {
   const m = METAL;
   const metalText = (y: number) => (size: number) => metal(ctx, m, 0, y - size / 2, 0, y + size / 2);
   const crestCentre = (top: number, u: number) => top + (WREATH_R + 90) * u;
@@ -582,11 +629,18 @@ function drawLabel(ctx: Ctx, label: TrophyLabel, { logo, picture, withPicture, b
     w: r * 2 + 20,
     draw: (top, u, cx) => drawLogo(ctx, logo, cx, top + (r + 6) * u, r * u, m),
   });
-  const tournament: Part = {
-    h: 86,
+  const tournamentPart = (max: number): Part => ({
+    h: max + 16,
     draw: (top, u, cx, width) =>
-      words(ctx, label.tournament.toUpperCase(), cx, top + 43 * u, width, { weight: 800, max: 70 * u, min: 32 * u, spacing: 0.08, fill: "#ffffff" }),
-  };
+      words(ctx, label.tournament.toUpperCase(), cx, top + ((max + 16) / 2) * u, width, {
+        weight: 800,
+        max: max * u,
+        min: 32 * u,
+        spacing: 0.08,
+        fill: "#ffffff",
+      }),
+  });
+  const tournament = tournamentPart(70);
   const season: Part = {
     h: 50,
     draw: (top, u, cx, width) =>
@@ -613,6 +667,30 @@ function drawLabel(ctx: Ctx, label: TrophyLabel, { logo, picture, withPicture, b
       diamond(ctx, cx, lineY, 11 * u, m);
     },
   };
+  // Lines of about 30 characters; longer ones for a long message, so it
+  // takes four or so (the label makes room for them).
+  const text = label.message?.trim() ?? "";
+  const lines = text ? messageLines(text, Math.max(30, Math.ceil(text.length / 4))) : [];
+  // Larger with no name over it (a memento for anyone), when it's the words
+  // that matter.
+  const lineH = label.winner ? 54 : 68;
+  const message: Part = {
+    h: 16 + lines.length * lineH,
+    draw: (top, u, cx, width) => {
+      // One size for every line: the largest the longest fits.
+      let size = (lineH - 10) * u;
+      while (size > 22 * u && lines.some((line) => textWidth(ctx, line, 500, size, size * 0.02) > width)) size -= 2;
+      lines.forEach((line, i) =>
+        words(ctx, line, cx, top + (16 + lineH * (i + 0.5)) * u, width, {
+          weight: 500,
+          max: size,
+          min: size,
+          spacing: 0.02,
+          fill: "rgba(255, 255, 255, 0.88)",
+        }),
+      );
+    },
+  };
   // Between the season and the winner, when the crest is beside them.
   const rule: Part = {
     h: 40,
@@ -622,13 +700,85 @@ function drawLabel(ctx: Ctx, label: TrophyLabel, { logo, picture, withPicture, b
     },
   };
 
-  const optional = (part: Part, shown: unknown) => (shown ? [part] : []);
-  const all = [logoPart(92), tournament, ...optional(season, label.line), crest, ...optional(winner, label.winner)];
-  const side = [logoPart(80), tournament, ...optional(season, label.line), ...optional(rule, label.winner), ...optional(winner, label.winner)];
-  const placed = layout(outline, sizeOf(outline) * 0.085, all, crest, side);
+  // A memento's name, small in spaced gold capitals between two short lines.
+  const heading: Part = {
+    h: 72,
+    draw: (top, u, cx, width) => {
+      const text = label.award.toUpperCase();
+      const y = top + 36 * u;
+      const room = width * 0.62;
+      const spacing = 0.32;
+      let size = 40 * u;
+      while (size > 22 * u && textWidth(ctx, text, 700, size, size * spacing) > room) size -= 2;
+      words(ctx, text, cx, y, room, { weight: 700, max: size, min: size, spacing, fill: metalText(y) });
+      const half = Math.min(textWidth(ctx, text, 700, size, size * spacing), room) / 2;
+      const gap = 22 * u;
+      const length = Math.min(110 * u, width / 2 - half - gap);
+      if (length < 10 * u) return;
+      for (const side of [-1, 1]) {
+        const from = cx + side * (half + gap);
+        const to = from + side * length;
+        const fade = ctx.createLinearGradient(from, 0, to, 0);
+        fade.addColorStop(0, m.medal.main);
+        fade.addColorStop(1, rgba(m.medal.main, 0));
+        ctx.fillStyle = fade;
+        ctx.fillRect(Math.min(from, to), y - 1.5 * u, Math.abs(to - from), 3 * u);
+      }
+    },
+  };
+  // A memento's logo, glowing, where the wreath would be.
+  const logoCentre = (top: number, u: number) => top + (MEMENTO_LOGO_R * 1.07 + 16) * u;
+  const mementoLogo: Part = {
+    h: MEMENTO_LOGO_R * 2.14 + 32,
+    w: MEMENTO_LOGO_R * 2.14 + 40,
+    draw: (top, u, cx) => {
+      const cy = logoCentre(top, u);
+      const r = MEMENTO_LOGO_R * u;
+      ctx.save();
+      ctx.shadowColor = m.medal.glow;
+      ctx.shadowBlur = r * 0.45;
+      ctx.fillStyle = m.medal.main;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.07, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      drawLogo(ctx, logo, cx, cy, r, m);
+    },
+  };
 
-  const at = placed.find((p) => p.part === crest)!;
-  drawBackdrop(ctx, outline, at.cx, crestCentre(at.top, at.u), WREATH_R * at.u, m, `${label.award}|${label.tournament}`);
+  const optional = (part: Part, shown: unknown) => (shown ? [part] : []);
+  const hero = memento ? mementoLogo : crest;
+  const all = memento
+    ? [
+        heading,
+        mementoLogo,
+        tournamentPart(88),
+        ...optional(season, label.line),
+        ...optional(winner, label.winner),
+        ...optional(message, lines.length),
+      ]
+    : [
+        logoPart(92),
+        tournament,
+        ...optional(season, label.line),
+        crest,
+        ...optional(winner, label.winner),
+        ...optional(message, lines.length),
+      ];
+  // Beside the crest (or a memento's logo), when the label's wide.
+  const side = [
+    memento ? heading : logoPart(80),
+    memento ? tournamentPart(88) : tournament,
+    ...optional(season, label.line),
+    ...optional(rule, label.winner || lines.length),
+    ...optional(winner, label.winner),
+    ...optional(message, lines.length),
+  ];
+  const placed = layout(outline, sizeOf(outline) * 0.085, all, hero, side);
+
+  const at = placed.find((p) => p.part === hero)!;
+  const [heroY, heroR] = memento ? [logoCentre(at.top, at.u), MEMENTO_LOGO_R] : [crestCentre(at.top, at.u), WREATH_R];
+  drawBackdrop(ctx, outline, at.cx, heroY, heroR * at.u, m, `${label.award}|${label.tournament}`);
   for (const p of placed) p.part.draw(p.top, p.u, p.cx, p.width);
 }
 
@@ -637,21 +787,42 @@ interface Pictures {
   picture: Img;
   withPicture: boolean;
   badge: Img;
-  trophy: Img;
+  trophy: HTMLImageElement | HTMLCanvasElement | null;
+  memento: boolean;
 }
 
 async function picturesOf(label: TrophyLabel): Promise<Pictures> {
   await loadCardFonts();
-  const withPicture = label.withPicture && label.winner !== null;
-  const [logo, picture] = await Promise.all([
+  const art = label.art ?? artOf(label.award);
+  const memento = art === "memento";
+  const withPicture = label.withPicture && label.winner !== null && !memento;
+  const [logo, photo] = await Promise.all([
     cachedImage(label.logoUrl),
     withPicture && label.pictureUrl ? cachedImage(label.pictureUrl) : null,
   ]);
-  const badgeUrl = picture ? null : awardBadgeUrl(label.award);
+  const badgeUrl = photo || memento ? null : badgeUrlOf(art);
   const badge = badgeUrl ? await cachedImage(badgeUrl) : null;
-  const trophyUrl = badge ? null : awardTrophyUrl(label.award);
-  const trophy = trophyUrl ? await cachedImage(trophyUrl) : null;
-  return { logo, picture, withPicture, badge, trophy };
+  const trophy = badge || memento ? null : await trophyFor(art);
+  return { logo, picture: photo, withPicture, badge, trophy, memento };
+}
+
+// Just the tournament's logo on white: filling a circle (a round logo fits
+// it exactly), else as large as fits inside a plate's margins.
+function drawLogoOnly(ctx: Ctx, logo: Img, outline: Outline) {
+  const { width: w, height: h } = ctx.canvas;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+  if (!logo) return;
+  let [left, top, right, bottom] = [0, 0, w, h];
+  if (outline.length <= 8) {
+    const region = regionOf(inset(outline, sizeOf(outline) * 0.08));
+    [left, right] = region.between(region.top, region.bottom);
+    [top, bottom] = [region.top, region.bottom];
+  }
+  const scale = Math.min((right - left) / logo.width, (bottom - top) / logo.height);
+  const lw = logo.width * scale;
+  const lh = logo.height * scale;
+  ctx.drawImage(logo, (left + right - lw) / 2, (top + bottom - lh) / 2, lw, lh);
 }
 
 // A label at one of the banners' shapes.
@@ -670,10 +841,12 @@ const PLATE_MAX_PX = 3600;
 const blobOf = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
   new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 
-// A label in a trophy plate's own shape: a picture of it (see-through round
-// the shape) to show, and the PDF that prints it at its true size.
-export async function drawTrophyPlate(label: TrophyLabel, plate: Plate, caption: string[]) {
-  const pictures = await picturesOf(label);
+// The label in a plate's shape (see-through round it), and the same on
+// white for the PDF, a JPEG having nothing see-through (the page cuts it to
+// the plate's shape anyway).
+async function plateCanvases(label: TrophyLabel, plate: Plate) {
+  const pictures = label.logoOnly ? null : await picturesOf(label);
+  const logo = label.logoOnly ? await cachedImage(label.logoUrl) : null;
   const scale = Math.min(PLATE_DPI / 25.4, PLATE_MAX_PX / Math.max(plate.width, plate.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(plate.width * scale));
@@ -685,11 +858,10 @@ export async function drawTrophyPlate(label: TrophyLabel, plate: Plate, caption:
   ctx.save();
   outlinePath(ctx, outline, 0);
   ctx.clip();
-  drawLabel(ctx, label, pictures, outline);
+  if (pictures) drawLabel(ctx, label, pictures, outline);
+  else drawLogoOnly(ctx, logo, outline);
   ctx.restore();
 
-  // On white for the PDF, a JPEG having nothing see-through (the page cuts
-  // it to the plate's shape anyway).
   const flat = document.createElement("canvas");
   flat.width = canvas.width;
   flat.height = canvas.height;
@@ -697,8 +869,30 @@ export async function drawTrophyPlate(label: TrophyLabel, plate: Plate, caption:
   flatCtx.fillStyle = "#ffffff";
   flatCtx.fillRect(0, 0, flat.width, flat.height);
   flatCtx.drawImage(canvas, 0, 0);
+  return { canvas, flat };
+}
+
+// A label in a trophy plate's own shape: a picture of it to show, and the
+// PDF that prints it at its true size.
+export async function drawTrophyPlate(label: TrophyLabel, plate: Plate, caption: string[], paper: Paper) {
+  const { canvas, flat } = await plateCanvases(label, plate);
   const [preview, jpeg] = await Promise.all([blobOf(canvas, "image/png"), blobOf(flat, "image/jpeg", 0.92)]);
   if (!preview || !jpeg) return null;
-  const pdf = trophyPdf(new Uint8Array(await jpeg.arrayBuffer()), { width: flat.width, height: flat.height }, plate, caption);
+  const pdf = trophyPdf(new Uint8Array(await jpeg.arrayBuffer()), { width: flat.width, height: flat.height }, plate, caption, paper);
   return { preview, file: new Blob([pdf], { type: "application/pdf" }) };
+}
+
+// A label for a print sheet: the JPEG for its PDF, and a small copy, at
+// `thumbPerMm` pixels a millimetre, to show the sheet's pages with.
+export async function drawPlateForSheet(label: TrophyLabel, plate: Plate, thumbPerMm: number) {
+  const { flat } = await plateCanvases(label, plate);
+  const jpeg = await blobOf(flat, "image/jpeg", 0.92);
+  if (!jpeg) return null;
+  const thumb = document.createElement("canvas");
+  thumb.width = Math.max(1, Math.round(plate.width * thumbPerMm));
+  thumb.height = Math.max(1, Math.round(plate.height * thumbPerMm));
+  const thumbCtx = thumb.getContext("2d")!;
+  thumbCtx.imageSmoothingQuality = "high";
+  thumbCtx.drawImage(flat, 0, 0, thumb.width, thumb.height);
+  return { jpeg: new Uint8Array(await jpeg.arrayBuffer()), width: flat.width, height: flat.height, thumb };
 }

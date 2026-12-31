@@ -1,7 +1,7 @@
 import { avatarColorFor } from "../avatarColor";
 import { drawCover, loadCardFonts } from "./brandedCard";
 import { ellipsize, fitFont, FONT, loadImage } from "./shareCard";
-import { awardBadgeUrl, awardTrophyUrl } from "./awardBadges";
+import { artOf, badgeUrlOf, trophyUrlOf, type AwardArt } from "./awardBadges";
 
 // A tournament's award banner (MVP, best batter, champions...): the winner's
 // photo fills the card, the tournament small at the top, and over a dark fade
@@ -70,8 +70,12 @@ export interface AwardBannerContent {
   // Smaller lines under it (figures, the result).
   lines: string[];
   pictureUrl: string | null;
-  // Runners-up are in silver, everyone else in gold.
-  medal: "gold" | "silver";
+  // Runners-up are in silver, third place in bronze, everyone else in gold.
+  medal: "gold" | "silver" | "bronze";
+  // A custom award's picture (else the award's own, by its name). A badge
+  // says its own award, which isn't a custom one's, so a custom award's
+  // banner goes without it.
+  art?: AwardArt;
 }
 
 export interface BannerTournament {
@@ -83,6 +87,8 @@ export interface BannerTournament {
 
 export const GOLD = { main: "#ffc400", soft: "#ffe08a", glow: "rgba(255, 196, 0, 0.32)" };
 export const SILVER = { main: "#d9dee6", soft: "#f1f4f8", glow: "rgba(217, 222, 230, 0.26)" };
+export const BRONZE = { main: "#d98c4a", soft: "#f3c9a0", glow: "rgba(217, 140, 74, 0.3)" };
+const MEDALS = { gold: GOLD, silver: SILVER, bronze: BRONZE };
 const BRAND_RATIO = 268.5 / 64;
 
 type Ctx = CanvasRenderingContext2D;
@@ -110,6 +116,38 @@ const initialsOf = (name: string) =>
     .slice(0, 2)
     .map((word) => word.charAt(0).toUpperCase())
     .join("");
+
+// The gold trophy in bronze: its colour swapped for bronze's, keeping its
+// light and shade, then a little darker.
+const bronzes = new Map<HTMLImageElement, HTMLCanvasElement>();
+function bronzeOf(gold: HTMLImageElement) {
+  let bronze = bronzes.get(gold);
+  if (bronze) return bronze;
+  bronze = document.createElement("canvas");
+  bronze.width = gold.naturalWidth || gold.width;
+  bronze.height = gold.naturalHeight || gold.height;
+  const ctx = bronze.getContext("2d")!;
+  const { width: w, height: h } = bronze;
+  ctx.drawImage(gold, 0, 0, w, h);
+  ctx.globalCompositeOperation = "color";
+  ctx.fillStyle = "#b5652a";
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = "#e0b89a";
+  ctx.fillRect(0, 0, w, h);
+  // Only where the trophy is.
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.drawImage(gold, 0, 0, w, h);
+  bronzes.set(gold, bronze);
+  return bronze;
+}
+
+// The award's trophy, if it has one (awardBadges.ts).
+export async function trophyFor(art: AwardArt): Promise<HTMLImageElement | HTMLCanvasElement | null> {
+  const url = trophyUrlOf(art);
+  const trophy = url ? await cachedImage(url) : null;
+  return trophy && art === "bronze" ? bronzeOf(trophy) : trophy;
+}
 
 // The same scatter of confetti every time for the same banner.
 export function seeded(text: string) {
@@ -189,7 +227,7 @@ export function drawBackdrop(ctx: Ctx, w: number, h: number, cx: number, cy: num
 
 // An award's badge or trophy (awardBadges.ts) as large as fits w × h round
 // (cx, cy), glowing in the medal's colour.
-function drawBadge(ctx: Ctx, badge: HTMLImageElement, cx: number, cy: number, w: number, h: number, medal: Medal) {
+function drawBadge(ctx: Ctx, badge: HTMLImageElement | HTMLCanvasElement, cx: number, cy: number, w: number, h: number, medal: Medal) {
   const scale = Math.min(w / badge.width, h / badge.height);
   const bw = badge.width * scale;
   const bh = badge.height * scale;
@@ -203,7 +241,17 @@ function drawBadge(ctx: Ctx, badge: HTMLImageElement, cx: number, cy: number, w:
 // The trophy as large as fits w × h round (cx, cy), with the team's logo, if
 // it has one, in a ring over its lower right corner (the trophy moved left
 // to make room).
-function drawTrophyAndLogo(ctx: Ctx, trophy: HTMLImageElement, logo: HTMLImageElement | null, name: string, cx: number, cy: number, w: number, h: number, medal: Medal) {
+function drawTrophyAndLogo(
+  ctx: Ctx,
+  trophy: HTMLImageElement | HTMLCanvasElement,
+  logo: HTMLImageElement | null,
+  name: string,
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+  medal: Medal,
+) {
   if (!logo) return drawBadge(ctx, trophy, cx, cy, w, h, medal);
   // The two together are about 0.7 times as wide as the trophy is tall.
   const th = Math.min(h * 0.96, w / 0.72);
@@ -272,7 +320,7 @@ interface Column {
 }
 
 // A deeper shade of the medal, for the ribbon's folds and the badge's star.
-const deepOf = (medal: Medal) => (medal === SILVER ? "#8d96a3" : "#a87400");
+const deepOf = (medal: Medal) => (medal === SILVER ? "#8d96a3" : medal === BRONZE ? "#7c461c" : "#a87400");
 
 // A ribbon's height, with its tails, for each pixel of its font size.
 const RIBBON_H = 1.5 * 1.24;
@@ -582,17 +630,20 @@ export async function drawAwardBanner(t: BannerTournament, content: AwardBannerC
     content.pictureUrl ? cachedImage(content.pictureUrl) : null,
   ]);
   // Without a photo, the award's badge if it has one, which says the award
-  // itself: then the award's ribbon is left out. The champions and
-  // runners-up get their trophy, under the ribbon, and the picture (the
-  // team's logo) goes at its corner instead of filling the banner.
-  const badgeUrl = picture ? null : awardBadgeUrl(content.award);
+  // itself: then the award's ribbon is left out. The champions, runners-up
+  // and third place get their trophy, under the ribbon, and the picture (the
+  // team's logo) goes at its corner instead of filling the banner. A
+  // memento has the tournament's logo in the ring instead.
+  const art = content.art ?? artOf(content.award);
+  const memento = art === "memento";
+  const badgeUrl = picture || memento || content.art ? null : badgeUrlOf(art);
   const badge = badgeUrl ? await cachedImage(badgeUrl) : null;
-  const trophyUrl = badge ? null : awardTrophyUrl(content.award);
-  const trophy = trophyUrl ? await cachedImage(trophyUrl) : null;
+  const trophy = badge || memento ? null : await trophyFor(art);
   const teamLogo = trophy ? picture : null;
-  const cover = trophy ? null : picture;
+  const cover = trophy || memento ? null : picture;
+  const ringed = memento ? logo : null;
   const { canvas, ctx, w, h } = bannerCanvas(ratio);
-  const medal = content.medal === "silver" ? SILVER : GOLD;
+  const medal = MEDALS[content.medal];
   const seed = `${content.award}|${content.name}`;
   // Sizes are for a 1080-wide square; taller shapes have room to go bigger.
   const tall = h / w;
@@ -636,7 +687,7 @@ export async function drawAwardBanner(t: BannerTournament, content: AwardBannerC
       else if (badge) drawBadge(ctx, badge, w * 0.27, h / 2, w * 0.46, h * 0.82, medal);
       else {
         drawHeroRing(ctx, w * 0.27, h / 2, heroR, medal);
-        drawHero(ctx, null, content.name, w * 0.27, h / 2, heroR, medal);
+        drawHero(ctx, ringed, content.name, w * 0.27, h / 2, heroR, medal);
       }
     }
     drawFrame(ctx, w, h, u, medal);
@@ -713,7 +764,7 @@ export async function drawAwardBanner(t: BannerTournament, content: AwardBannerC
     else if (badge) drawBadge(ctx, badge, w / 2, heroY, w * 0.8, room * 0.96, medal);
     else {
       drawHeroRing(ctx, w / 2, heroY, heroR, medal);
-      drawHero(ctx, null, content.name, w / 2, heroY, heroR, medal);
+      drawHero(ctx, ringed, content.name, w / 2, heroY, heroR, medal);
       drawStarBadge(ctx, w / 2, heroY + heroR * 1.07, heroR * 0.15, medal);
     }
   }

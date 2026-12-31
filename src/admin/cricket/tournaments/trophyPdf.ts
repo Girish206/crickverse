@@ -1,10 +1,20 @@
-import { CAPTION_ROOM, PAGE_MARGIN, pageFor, type Plate, type Point } from "./trophyShape";
+import {
+  CAPTION_ROOM,
+  PAGE_MARGIN,
+  pageFor,
+  SHEET_FOOTER,
+  type Paper,
+  type Plate,
+  type Point,
+  type SheetPage,
+} from "./trophyShape";
 
-// A one-page PDF with a trophy plate's label at its true size on A4: the
-// picture (a JPEG) cut to the plate's shape, a thin grey line round it to
-// cut along, and a caption under it. It asks to be printed at actual size
-// (PrintScaling /None). Written by hand: one picture and two lines of text
-// need no PDF library.
+// PDFs of trophy plates' labels at their true size on A4 or A3: each picture (a
+// JPEG) cut to its plate's shape, a thin grey line round it to cut along,
+// and a line or two of text. One plate on its page with its sizes under it
+// (trophyPdf), or a print sheet of several to a page (plateSheetPdf). They
+// ask to be printed at actual size (PrintScaling /None). Written by hand:
+// pictures and a few lines of text need no PDF library.
 
 const PT_PER_MM = 72 / 25.4;
 const CAPTION_PT = 9;
@@ -24,56 +34,82 @@ const num = (value: number) => (Math.round(value * 100) / 100).toFixed(2).replac
 // A PDF string: ASCII only, with its brackets and backslashes escaped.
 const pdfString = (text: string) => `(${text.replace(/[^\x20-\x7e]/g, "?").replace(/[\\()]/g, (ch) => `\\${ch}`)})`;
 
-export function trophyPdf(jpeg: Uint8Array, image: { width: number; height: number }, plate: Plate, caption: string[]): Uint8Array<ArrayBuffer> {
-  const page = pageFor(plate);
-  if (!page) throw new Error("The plate is too big for A4");
+export interface PdfImage {
+  jpeg: Uint8Array;
+  // In pixels.
+  width: number;
+  height: number;
+}
+
+interface PdfPage {
+  // In mm.
+  width: number;
+  height: number;
+  // Each picture (by its place in the images) cut to its plate, the plate's
+  // box with its top left at left, top (mm from the page's top left).
+  plates: { image: number; plate: Plate; left: number; top: number }[];
+  // Centred across, `y` mm down to the baseline.
+  lines: { text: string; y: number }[];
+}
+
+function contentOf(page: PdfPage) {
   const pageH = page.height * PT_PER_MM;
-  // The plate's top left on the page, in mm: centred across, and down the
-  // room above the caption.
-  const left = (page.width - plate.width) / 2;
-  const top = PAGE_MARGIN + (page.height - PAGE_MARGIN * 2 - CAPTION_ROOM - plate.height) / 2;
-  const at = ([x, y]: Point) => `${num((left + x) * PT_PER_MM)} ${num(pageH - (top + y) * PT_PER_MM)}`;
-  const outline = [...plate.corners.map((corner, i) => `${at(corner)} ${i === 0 ? "m" : "l"}`), "h"].join("\n");
+  const out: string[] = [];
+  for (const { image, plate, left, top } of page.plates) {
+    const at = ([x, y]: Point) => `${num((left + x) * PT_PER_MM)} ${num(pageH - (top + y) * PT_PER_MM)}`;
+    const outline = [...plate.corners.map((corner, i) => `${at(corner)} ${i === 0 ? "m" : "l"}`), "h"].join("\n");
+    out.push(
+      // The picture, cut to the plate's shape.
+      "q",
+      outline,
+      "W n",
+      `${num(plate.width * PT_PER_MM)} 0 0 ${num(plate.height * PT_PER_MM)} ${at([0, plate.height])} cm`,
+      `/Im${image + 1} Do`,
+      "Q",
+      // The line to cut along.
+      "q",
+      "0.55 0.55 0.55 RG",
+      "0.5 w",
+      outline,
+      "S",
+      "Q",
+    );
+  }
+  for (const { text, y } of page.lines) {
+    const x = (page.width * PT_PER_MM - widthOf(text, CAPTION_PT)) / 2;
+    out.push(`BT /F1 ${CAPTION_PT} Tf 0.3 0.3 0.3 rg ${num(x)} ${num(pageH - y * PT_PER_MM)} Td ${pdfString(text)} Tj ET`);
+  }
+  return out.join("\n");
+}
 
-  const captionTop = top + plate.height + 8;
-  const content = [
-    // The picture, cut to the plate's shape.
-    "q",
-    outline,
-    "W n",
-    `${num(plate.width * PT_PER_MM)} 0 0 ${num(plate.height * PT_PER_MM)} ${at([0, plate.height])} cm`,
-    "/Im1 Do",
-    "Q",
-    // The line to cut along.
-    "q",
-    "0.55 0.55 0.55 RG",
-    "0.5 w",
-    outline,
-    "S",
-    "Q",
-    ...caption.map((line, i) => {
-      const x = (page.width * PT_PER_MM - widthOf(line, CAPTION_PT)) / 2;
-      const y = pageH - (captionTop + i * 5) * PT_PER_MM;
-      return `BT /F1 ${CAPTION_PT} Tf 0.3 0.3 0.3 rg ${num(x)} ${num(y)} Td ${pdfString(line)} Tj ET`;
-    }),
-  ].join("\n");
-
+function writePdf(images: PdfImage[], pages: PdfPage[]): Uint8Array<ArrayBuffer> {
   const encoder = new TextEncoder();
+  // 1 the catalog, 2 the page list, 3 the font, then the pictures, then each
+  // page and its content.
+  const firstImage = 4;
+  const firstPage = firstImage + images.length;
+  const pageRef = (i: number) => `${firstPage + i * 2} 0 R`;
+  const xObjects = images.map((_, i) => `/Im${i + 1} ${firstImage + i} 0 R`).join(" ");
   const objects: (string | Uint8Array)[][] = [
     ["<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>"],
-    ["<< /Type /Pages /Kids [3 0 R] /Count 1 >>"],
-    [
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(page.width * PT_PER_MM)} ${num(pageH)}] ` +
-        "/Resources << /XObject << /Im1 4 0 R >> /Font << /F1 6 0 R >> >> /Contents 5 0 R >>",
-    ],
-    [
-      `<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB ` +
+    [`<< /Type /Pages /Kids [${pages.map((_, i) => pageRef(i)).join(" ")}] /Count ${pages.length} >>`],
+    ["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"],
+    ...images.map(({ jpeg, width, height }) => [
+      `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB ` +
         `/BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,
       jpeg,
       "\nendstream",
-    ],
-    [`<< /Length ${encoder.encode(content).length} >>\nstream\n${content}\nendstream`],
-    ["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"],
+    ]),
+    ...pages.flatMap((page, i) => {
+      const content = contentOf(page);
+      return [
+        [
+          `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(page.width * PT_PER_MM)} ${num(page.height * PT_PER_MM)}] ` +
+            `/Resources << /XObject << ${xObjects} >> /Font << /F1 3 0 R >> >> /Contents ${firstPage + i * 2 + 1} 0 R >>`,
+        ],
+        [`<< /Length ${encoder.encode(content).length} >>\nstream\n${content}\nendstream`],
+      ];
+    }),
   ];
 
   const chunks: Uint8Array[] = [];
@@ -105,4 +141,43 @@ export function trophyPdf(jpeg: Uint8Array, image: { width: number; height: numb
     pos += chunk.length;
   }
   return out;
+}
+
+// One plate on its own page, with the caption's lines under it.
+export function trophyPdf(
+  jpeg: Uint8Array,
+  image: { width: number; height: number },
+  plate: Plate,
+  caption: string[],
+  paper: Paper = "A4",
+) {
+  const page = pageFor(plate, paper);
+  if (!page) throw new Error(`The plate is too big for ${paper}`);
+  // Centred across, and down the room above the caption.
+  const left = (page.width - plate.width) / 2;
+  const top = PAGE_MARGIN + (page.height - PAGE_MARGIN * 2 - CAPTION_ROOM - plate.height) / 2;
+  const captionTop = top + plate.height + 8;
+  return writePdf(
+    [{ jpeg, ...image }],
+    [{ ...page, plates: [{ image: 0, plate, left, top }], lines: caption.map((text, i) => ({ text, y: captionTop + i * 5 })) }],
+  );
+}
+
+// A print sheet: the pages packPlates made of `plates`, each of which says
+// which picture goes in it, with the footer's line at the foot of each page.
+export function plateSheetPdf(
+  images: PdfImage[],
+  plates: { image: number; plate: Plate }[],
+  pages: SheetPage[],
+  footer: (page: number, of: number) => string,
+) {
+  return writePdf(
+    images,
+    pages.map((page, i) => ({
+      width: page.width,
+      height: page.height,
+      plates: page.spots.map(({ index, left, top }) => ({ ...plates[index], left, top })),
+      lines: [{ text: footer(i + 1, pages.length), y: page.height - PAGE_MARGIN - SHEET_FOOTER / 2 + 1.5 }],
+    })),
+  );
 }

@@ -9924,6 +9924,13 @@ tbody tr:first-child .cricket-standings-rank {
   gap: 10px 24px;
   min-height: 34px;
 }
+/* Label or logo only, kept on one line. */
+.cricket-award-print > .admin-segmented {
+  flex: none;
+}
+.cricket-award-print > .admin-segmented button {
+  white-space: nowrap;
+}
 .cricket-award-banners-toggle {
   display: inline-flex;
   align-items: center;
@@ -9952,9 +9959,18 @@ tbody tr:first-child .cricket-standings-rank {
 }
 .cricket-trophy-plate-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
+}
+/* The unit and the paper, side by side. */
+.cricket-trophy-plate-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
 }
 .cricket-trophy-plate-unit {
   flex: 0 0 auto;
@@ -10006,6 +10022,16 @@ tbody tr:first-child .cricket-standings-rank {
   font-weight: 600;
   pointer-events: none;
 }
+/* A circle: diameter or radius, then its length. */
+.cricket-trophy-circle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cricket-trophy-circle .cricket-trophy-plate-input {
+  flex: 1;
+  min-width: 0;
+}
 .cricket-trophy-plate-error {
   margin: 0;
   font-size: var(--fs-sm);
@@ -10017,6 +10043,168 @@ tbody tr:first-child .cricket-standings-rank {
   --award-max-h: clamp(140px, calc(88dvh - 460px), 560px);
   border-radius: 4px;
   background: #fff;
+}
+
+/* A custom award (CustomAwardEditor.tsx): its name with starting points
+   under it, its picture, winner and message. */
+.cricket-custom-award {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: rgba(var(--primary-rgb), 0.03);
+}
+.cricket-custom-award-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cricket-custom-award-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.cricket-custom-award-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+}
+.cricket-custom-award-field > span {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted-color);
+}
+.cricket-custom-award-field > span small {
+  font-weight: 500;
+}
+.cricket-custom-award-field input,
+.cricket-custom-award-field textarea {
+  font-weight: 600;
+}
+.cricket-custom-award-field textarea {
+  min-height: 0;
+  line-height: 1.35;
+  resize: vertical;
+}
+.cricket-custom-award-count {
+  align-self: flex-end;
+  font-size: var(--fs-xs);
+  color: var(--muted-color);
+}
+.cricket-custom-award-field .cricket-pill-select,
+.cricket-custom-award-field .cricket-pill-select-btn {
+  width: 100%;
+}
+.cricket-custom-award-field .cricket-pill-select-btn {
+  justify-content: space-between;
+}
+.cricket-custom-award-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cricket-custom-award-picks button {
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--theme-text-dark);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.cricket-custom-award-picks button.is-active {
+  border-color: var(--primary);
+  background: rgba(var(--primary-rgb), 0.1);
+  color: var(--primary);
+}
+
+/* Print sheet (PrintSheet.tsx): trophy labels to print together, under the
+   one label's buttons: add this one or all, the list with each one's
+   copies, its pages side by side, then its own buttons. */
+.cricket-print-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+.cricket-print-sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cricket-print-sheet-count {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--theme-text-dark);
+}
+.cricket-print-sheet-add {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cricket-print-sheet-add > button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.cricket-print-sheet-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+.cricket-print-sheet-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px 8px 12px;
+}
+.cricket-print-sheet-item + .cricket-print-sheet-item {
+  border-top: 1px solid var(--border-color);
+}
+.cricket-print-sheet-what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cricket-print-sheet-what strong {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.cricket-print-sheet-what small {
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  color: var(--muted-color);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cricket-print-sheet-clear {
+  align-self: center;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-color);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 /* "Add players" sheet: one field for a mobile number or a name (whose
