@@ -25,7 +25,7 @@ import type { Paper, Plate, Point } from "./trophyShape";
 // team's logo at its corner; a player award with no photo to show (no winner
 // yet, or none chosen or uploaded) its badge (awardBadges.ts). A memento is
 // simpler: "MEMENTO" (or a custom award's name) small at the top, then the
-// tournament's logo and name, and the message. In gold, the runners-up's
+// tournament's logo and name, and the message, smaller on a panel. In gold, the runners-up's
 // trophy in silver and third place's in bronze, on a dark night sky in a
 // thin frame. No RunMitra mark: it goes on a trophy (the award banners
 // carry it). Drawn at the banners' shapes (BANNER_RATIOS), or in a trophy
@@ -448,10 +448,15 @@ function layout(outline: Outline, margin: number, all: Part[], crest: Part, side
 
 // ---------- Backdrop ----------
 
+// A box to keep the sparkles off: left, top, right, bottom.
+type Clear = [number, number, number, number];
+
 // Deep navy lit from behind the crest, soft gold lights and sparkles kept
-// off it, and a thin double frame following the outline, with a diamond in
-// each corner.
-function drawBackdrop(ctx: Ctx, outline: Outline, cx: number, cy: number, r: number, m: Metal, seed: string) {
+// off it (and out of any `clear` box), and a thin double frame following
+// the outline, with a diamond in each corner.
+function drawBackdrop(ctx: Ctx, outline: Outline, cx: number, cy: number, r: number, m: Metal, seed: string, clear: Clear[] = []) {
+  const inClear = (x: number, y: number, size: number) =>
+    clear.some(([left, top, right, bottom]) => x > left - size && x < right + size && y > top - size && y < bottom + size);
   const { width: w, height: h } = ctx.canvas;
   const sky = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, Math.hypot(w, h) * 0.7);
   sky.addColorStop(0, "#1f2738");
@@ -472,7 +477,7 @@ function drawBackdrop(ctx: Ctx, outline: Outline, cx: number, cy: number, r: num
     const y = lights() * h;
     const size = s * (0.015 + lights() * 0.04);
     const alpha = 0.07 + lights() * 0.12;
-    if (Math.hypot(x - cx, y - cy) < r * 1.6) continue;
+    if (Math.hypot(x - cx, y - cy) < r * 1.6 || inClear(x, y, size)) continue;
     const light = ctx.createRadialGradient(x, y, 0, x, y, size);
     light.addColorStop(0, rgba(m.light, alpha));
     light.addColorStop(0.65, rgba(m.light, alpha * 0.55));
@@ -490,7 +495,7 @@ function drawBackdrop(ctx: Ctx, outline: Outline, cx: number, cy: number, r: num
     const size = (4 + random() * 10) * (s / 1080);
     const alpha = 0.2 + random() * 0.5;
     const white = random() > 0.6;
-    if (Math.hypot(x - cx, y - cy) < r * 1.5) continue;
+    if (Math.hypot(x - cx, y - cy) < r * 1.5 || inClear(x, y, size)) continue;
     ctx.globalAlpha = alpha;
     ctx.fillStyle = white ? "#ffffff" : m.light;
     ctx.beginPath();
@@ -550,8 +555,34 @@ function drawTrophy(
 // The wreath's radius and the picture's in it, at scale 1.
 const WREATH_R = 250;
 const PICTURE_R = 170;
-// A memento's logo, in place of the wreath.
-const MEMENTO_LOGO_R = 190;
+// A memento's logo, in place of the wreath, in room for one a little larger
+// (so the words round it keep their size, with more space round the logo):
+// as wide as the larger one it replaced, which the words beside it on a wide
+// label are sized by.
+const MEMENTO_LOGO_R = 135;
+const MEMENTO_LOGO_ROOM = 165;
+const MEMENTO_LOGO_ROOM_W = 190;
+// The room round a memento's message on its panel.
+const MESSAGE_PANEL_PAD = { x: 44, y: 20 };
+
+// A memento's message panel, w × h from (cx, top) down: a faint gold wash in
+// a thin gold outline, its corners rounded.
+function drawMessagePanel(ctx: Ctx, cx: number, top: number, w: number, h: number, u: number, m: Metal) {
+  const left = cx - w / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(left, top, w, h, 18 * u);
+  const wash = ctx.createLinearGradient(0, top, 0, top + h);
+  wash.addColorStop(0, rgba(m.light, 0.12));
+  wash.addColorStop(1, rgba(m.light, 0.05));
+  ctx.fillStyle = wash;
+  ctx.fill();
+  ctx.strokeStyle = metal(ctx, m, left, 0, left + w, 0);
+  ctx.globalAlpha = 0.7;
+  ctx.lineWidth = Math.max(1, 2.5 * u);
+  ctx.stroke();
+  ctx.restore();
+}
 
 // Where a badge's own name ribbon runs, as shares of its height: the part
 // above it shows over the red ribbon, and its foot (the ball's lower half and
@@ -672,21 +703,27 @@ function drawLabel(ctx: Ctx, label: TrophyLabel, { logo, picture, withPicture, b
   const text = label.message?.trim() ?? "";
   const lines = text ? messageLines(text, Math.max(30, Math.ceil(text.length / 4))) : [];
   // Larger with no name over it (a memento for anyone), when it's the words
-  // that matter.
-  const lineH = label.winner ? 54 : 68;
+  // that matter. A memento's is smaller, on a panel of its own.
+  const lineH = memento ? (label.winner ? 46 : 50) : label.winner ? 54 : 68;
+  const pad = memento ? MESSAGE_PANEL_PAD : { x: 0, y: 0 };
   const message: Part = {
-    h: 16 + lines.length * lineH,
+    h: 16 + lines.length * lineH + pad.y * 2,
     draw: (top, u, cx, width) => {
       // One size for every line: the largest the longest fits.
+      const room = width - pad.x * 2 * u;
       let size = (lineH - 10) * u;
-      while (size > 22 * u && lines.some((line) => textWidth(ctx, line, 500, size, size * 0.02) > width)) size -= 2;
+      while (size > 22 * u && lines.some((line) => textWidth(ctx, line, 500, size, size * 0.02) > room)) size -= 2;
+      if (memento) {
+        const widest = Math.min(Math.max(...lines.map((line) => textWidth(ctx, line, 500, size, size * 0.02))), room);
+        drawMessagePanel(ctx, cx, top + 16 * u, widest + pad.x * 2 * u, (lines.length * lineH + pad.y * 2) * u, u, m);
+      }
       lines.forEach((line, i) =>
-        words(ctx, line, cx, top + (16 + lineH * (i + 0.5)) * u, width, {
+        words(ctx, line, cx, top + (16 + pad.y + lineH * (i + 0.5)) * u, room, {
           weight: 500,
           max: size,
           min: size,
           spacing: 0.02,
-          fill: "rgba(255, 255, 255, 0.88)",
+          fill: memento ? "rgba(255, 255, 255, 0.92)" : "rgba(255, 255, 255, 0.88)",
         }),
       );
     },
@@ -726,11 +763,12 @@ function drawLabel(ctx: Ctx, label: TrophyLabel, { logo, picture, withPicture, b
       }
     },
   };
-  // A memento's logo, glowing, where the wreath would be.
-  const logoCentre = (top: number, u: number) => top + (MEMENTO_LOGO_R * 1.07 + 16) * u;
+  // A memento's logo, glowing, where the wreath would be: in the middle of
+  // its room.
+  const logoCentre = (top: number, u: number) => top + (MEMENTO_LOGO_ROOM * 1.07 + 16) * u;
   const mementoLogo: Part = {
-    h: MEMENTO_LOGO_R * 2.14 + 32,
-    w: MEMENTO_LOGO_R * 2.14 + 40,
+    h: MEMENTO_LOGO_ROOM * 2.14 + 32,
+    w: MEMENTO_LOGO_ROOM_W * 2.14 + 40,
     draw: (top, u, cx) => {
       const cy = logoCentre(top, u);
       const r = MEMENTO_LOGO_R * u;
@@ -778,7 +816,11 @@ function drawLabel(ctx: Ctx, label: TrophyLabel, { logo, picture, withPicture, b
 
   const at = placed.find((p) => p.part === hero)!;
   const [heroY, heroR] = memento ? [logoCentre(at.top, at.u), MEMENTO_LOGO_R] : [crestCentre(at.top, at.u), WREATH_R];
-  drawBackdrop(ctx, outline, at.cx, heroY, heroR * at.u, m, `${label.award}|${label.tournament}`);
+  // No sparkles on a memento's message panel.
+  const clear = placed
+    .filter((p) => memento && p.part === message)
+    .map((p): Clear => [p.cx - p.width / 2, p.top, p.cx + p.width / 2, p.top + p.part.h * p.u]);
+  drawBackdrop(ctx, outline, at.cx, heroY, heroR * at.u, m, `${label.award}|${label.tournament}`, clear);
   for (const p of placed) p.part.draw(p.top, p.u, p.cx, p.width);
 }
 
