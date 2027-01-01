@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useCricketMatches } from "../../../api/hooks/cricket/useCricketMatches";
 import { useCricketMe } from "../../../api/hooks/cricket/useCricketPlayers";
@@ -15,7 +15,7 @@ import { BottomSheet } from "../BottomSheet";
 import { MvpCompare, MvpSources } from "../matches/MvpBreakdown";
 import { MvpPointsHelp } from "../matches/MvpPointsGuide";
 import { NrrGuide } from "./NrrGuide";
-import { usePageTabsHeight } from "../usePageTabsHeight";
+import { usePageTabsHeight, usePinned } from "../usePageTabsHeight";
 import { BALL_TYPES, MATCH_TYPES } from "../cricketOptions";
 import {
   battingAverage,
@@ -349,22 +349,7 @@ function StatsBoards({ rows, matches }: { rows: PlayerStats[]; matches: CricketM
   // Pinned, the chips' background runs to the screen's edges (see
   // .is-tabs-stuck in cricket.css), so the rows don't show beside them.
   const statsRef = useRef<HTMLElement>(null);
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    const bar = statsRef.current?.querySelector<HTMLElement>(".cricket-stats-tabs");
-    if (!bar) return;
-    const check = () => {
-      const pinAt = parseFloat(getComputedStyle(bar).top) || 0;
-      setStuck(bar.getBoundingClientRect().top <= pinAt + 1 && statsRef.current!.getBoundingClientRect().top < pinAt);
-    };
-    check();
-    document.addEventListener("scroll", check, { capture: true, passive: true });
-    window.addEventListener("resize", check);
-    return () => {
-      document.removeEventListener("scroll", check, { capture: true });
-      window.removeEventListener("resize", check);
-    };
-  }, []);
+  const stuck = usePinned(statsRef, ".cricket-stats-tabs");
   return (
     <section
       ref={statsRef}

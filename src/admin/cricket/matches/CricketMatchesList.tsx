@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { tournamentLine } from "../tournaments/TournamentCard";
 import { useCricketMatches } from "../../../api/hooks/cricket/useCricketMatches";
 import { useCricketTournaments } from "../../../api/hooks/cricket/useCricketTournaments";
@@ -16,6 +16,7 @@ import "../cricket.css";
 import { Loader } from "../../components/Loader";
 import { useSwipeTabs } from "../../useSwipeTabs";
 import { useFirstScreenful } from "../../useFirstScreenful";
+import { usePageTabsHeight, usePinned } from "../usePageTabsHeight";
 import { SwipePanels } from "../../SwipePanels";
 import { EmptyAction, EmptyState, type EmptyTone } from "../../components/EmptyState";
 
@@ -63,6 +64,12 @@ export function MatchesBoard({
   const [filter, setFilter] = useState<Filter>("all");
   const swipeRef = useSwipeTabs(FILTERS.map((f) => f.value), filter, setFilter);
   const drawn = useFirstScreenful();
+  // On a page with a tab bar (a tournament's, team's or player's Matches),
+  // the status chips pin under it like the leaderboard's categories, and
+  // run to the screen's edges once pinned (.is-under-tabs in cricket.css).
+  const pageTabsH = usePageTabsHeight();
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const pinned = usePinned(toolbarRef);
   // Order in 'all': Live first, then upcoming (ascending), then completed (descending).
   const statusRank = (m: CricketMatch) => (m.status === "live" ? 0 : m.status === "scheduled" ? 1 : 2);
   const sortMatches = (filter: Filter) => (a: CricketMatch, b: CricketMatch) => {
@@ -135,7 +142,10 @@ export function MatchesBoard({
   };
   return (
     <>
-      <div className="cricket-squad-toolbar">
+      <div
+        ref={toolbarRef}
+        className={`cricket-squad-toolbar${pageTabsH > 0 ? " is-under-tabs" : ""}${pinned ? " is-pinned" : ""}`}
+        style={pageTabsH > 0 ? ({ "--cv-page-tabs-h": `${pageTabsH}px` } as CSSProperties) : undefined}>
         <div ref={swipeRef} className="cricket-status-chips" role="tablist" aria-label="Match status">
           {FILTERS.map((f) => (
             <button

@@ -4361,8 +4361,11 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
 /* ===== Stats: category tabs + board dropdown ===== */
 /* Pinned under the header and the page's tab bar (its height measured in
    StatsBoards), on the card's colour so the boards scroll under it. Tucked
-   1px under the tab bar (which sits above it) so no seam shows between them. */
-.admin-segmented.cricket-stats-tabs {
+   1px under the tab bar (which sits above it) so no seam shows between them.
+   Scoped under .cricket-stats so it outranks cricket-matches.css's
+   transparent, unpadded .admin-segmented.cricket-tabs (the same weight
+   otherwise), whichever of the two stylesheets loads last. */
+.cricket-stats .admin-segmented.cricket-stats-tabs {
   position: sticky;
   top: calc(var(--cv-header-h) + env(safe-area-inset-top) + var(--cv-page-tabs-h, 0px) - 2px);
   z-index: 20;
@@ -4380,6 +4383,29 @@ span.has-team-logo:not(.cricket-match-card-badge):not(.cricket-faceoff-badge):no
     0 0 0 100vmax var(--bs-card-bg, var(--bs-body-bg)),
     0 1px 0 100vmax var(--border-color);
   clip-path: inset(0 -100vmax -1px);
+}
+/* A match list's status chips on a page with a tab bar (a tournament's, a
+   team's or a player's Matches), pinned under the bar the same way: on the
+   card's colour, or the page's for a list straight on the page, and once
+   pinned run to the screen's edges with a hairline under them. */
+.cricket-squad-toolbar.is-under-tabs {
+  position: sticky;
+  top: calc(var(--cv-header-h) + env(safe-area-inset-top) + var(--cv-page-tabs-h, 0px) - 2px);
+  z-index: 20;
+  margin-block: -8px 4px;
+  padding-block: 8px;
+  background: var(--bs-card-bg, var(--adm-bg));
+}
+.cricket-squad-toolbar.is-under-tabs.is-pinned {
+  box-shadow:
+    0 0 0 100vmax var(--bs-card-bg, var(--adm-bg)),
+    0 1px 0 100vmax var(--border-color);
+  clip-path: inset(0 -100vmax -1px);
+}
+@media (max-width: 560px) {
+  .cricket-squad-toolbar.is-under-tabs {
+    margin-bottom: 0;
+  }
 }
 /* The leaderboard's rows and the Stats tab's tiles are boxed on their own, so
    on phones the card around them keeps only a thin edge, not its full padding. */
