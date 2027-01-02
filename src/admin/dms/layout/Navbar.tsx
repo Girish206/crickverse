@@ -41,19 +41,23 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isSidebarOpen, isDark, t
 
     useScrollLock(menuOpen, menuRef);
 
-    // Close the account menu on an outside click or Escape.
+    // Close the account menu as soon as a finger or the mouse goes down
+    // anywhere outside it (a tap, or the start of a scroll: a phone sends no
+    // mousedown for that), on a scroll wheel outside it, or on Escape.
     useEffect(() => {
         if (!menuOpen) return;
-        const handleClick = (e: MouseEvent) => {
+        const outside = (e: Event) => {
             if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
         };
         const handleKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") setMenuOpen(false);
         };
-        document.addEventListener("mousedown", handleClick);
+        document.addEventListener("pointerdown", outside, true);
+        document.addEventListener("wheel", outside, { capture: true, passive: true });
         document.addEventListener("keydown", handleKey);
         return () => {
-            document.removeEventListener("mousedown", handleClick);
+            document.removeEventListener("pointerdown", outside, true);
+            document.removeEventListener("wheel", outside, true);
             document.removeEventListener("keydown", handleKey);
         };
     }, [menuOpen]);
@@ -145,6 +149,15 @@ const Navbar: React.FC<NavbarProps> = ({ toggleSidebar, isSidebarOpen, isDark, t
                                         {admin?.name && admin?.email && <small>{admin.email}</small>}
                                         <small>{admin?.isSuperAdmin ? "Organiser" : "Player"}</small>
                                     </div>
+                                    <button
+                                        type="button"
+                                        className="navbar-user-dropdown-close"
+                                        onClick={() => setMenuOpen(false)}
+                                        aria-label="Close"
+                                        title="Close"
+                                    >
+                                        <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    </button>
                                 </div>
                                 <Link to="/profile" className="navbar-user-dropdown-item" role="menuitem" onClick={() => setMenuOpen(false)}>
                                     <span className="navbar-user-dropdown-icon">

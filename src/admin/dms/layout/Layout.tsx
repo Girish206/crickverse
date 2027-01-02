@@ -1,5 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Sidebar from "./Sidebar";
+import { useDrawerDrag } from "./useDrawerDrag";
 import Navbar from "./Navbar";
 import BottomNav from "./BottomNav";
 import { PullToRefresh } from "./PullToRefresh";
@@ -84,6 +86,21 @@ const Layout = ({
         }
     };
 
+    // Phones: the drawer follows a finger, out to the left to close, or in
+    // from the screen's left edge to open.
+    const drawerRootRef = useRef<HTMLDivElement>(null);
+    const drawerRef = useRef<HTMLDivElement>(null);
+    const drawerOverlayRef = useRef<HTMLDivElement>(null);
+    useDrawerDrag({
+        enabled: isMainScreen,
+        open: isSidebarOpen && !closing,
+        root: drawerRootRef,
+        drawer: drawerRef,
+        overlay: drawerOverlayRef,
+        onOpen: () => flushSync(() => setSidebarOpen(true)),
+        onClose: () => setSidebarOpen(false),
+    });
+
     // While the phone drawer is open the page behind it stays put; only the
     // drawer's own menu scrolls. Same breakpoint as the drawer's CSS.
     const drawerOpen = isMainScreen && isSidebarOpen;
@@ -125,18 +142,23 @@ const Layout = ({
                 />
             )}
 
+            {/* Phones: the menu drawer over the dimmed page. The two are
+                side by side, not one inside the other, so the drawer never
+                fades along with the dimming (which flickered). */}
             {isMainScreen && isSidebarOpen && (
-                <div
-                    className={`sidebar-mobile-overlay ${
-                        closing ? "fade-out" : "fade-in"
-                    }`}
-                    onClick={toggleSidebar}
-                >
+                <div className="sidebar-mobile-root" ref={drawerRootRef}>
                     <div
+                        ref={drawerOverlayRef}
+                        className={`sidebar-mobile-overlay ${
+                            closing ? "fade-out" : "fade-in"
+                        }`}
+                        onClick={toggleSidebar}
+                    ></div>
+                    <div
+                        ref={drawerRef}
                         className={`sidebar-mobile ${
                             closing ? "slide-out-left" : "slide-in-left"
                         }`}
-                        onClick={(e) => e.stopPropagation()}
                     >
                         <Sidebar
                             activeItem={activeItem}

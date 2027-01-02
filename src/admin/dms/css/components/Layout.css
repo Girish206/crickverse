@@ -78,6 +78,7 @@
 }
 
 /* Mobile sidebar hidden by default */
+.sidebar-mobile-root,
 .sidebar-mobile-overlay {
    display: none;
 }
@@ -105,41 +106,67 @@
       display: none !important;
    }
 
-   /* Mobile overlay */
-   .sidebar-mobile-overlay {
-      display: flex;
-      justify-content: flex-start;
+   /* The drawer and the dimmed page beside it, over everything. Sideways
+      moves are left to the drawer's drag (useDrawerDrag); up and down
+      scrolls its menu. */
+   .sidebar-mobile-root {
+      display: block;
       position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      background: rgba(0, 0, 0, 0.4);
-      /* The page behind the open drawer, blurred (it fades with the overlay). */
-      -webkit-backdrop-filter: blur(4px);
-      backdrop-filter: blur(4px);
-      z-index: 9999 !important;
-      /* Scrolling the drawer's menu never carries through to the page. */
+      inset: 0;
+      z-index: 9999;
       overscroll-behavior: contain;
       touch-action: pan-y;
+   }
+
+   /* The page behind, dimmed. Not blurred: a blur redrawn under a fade (or
+      a drag) every frame flickered on phones. */
+   .sidebar-mobile-overlay {
+      display: block;
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      will-change: opacity;
    }
 
    .sidebar-mobile .scrollable-content {
       overscroll-behavior: contain;
    }
 
-   /* Mobile sidebar container - Wrapper should be transparent */
+   /* The drawer: as wide as the menu in it, so it's all the way off screen
+      before it opens and once it has closed (a narrower one left a strip
+      showing). Its own layer throughout, so nothing is redrawn as it moves. */
    .sidebar-mobile {
       display: flex;
       flex-direction: column;
-      width: 240px;
-      /* Match sidebar width */
-      height: 100%;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 280px;
+      max-width: 85vw;
       background: transparent !important;
       box-shadow: none !important;
       border: none !important;
+      will-change: transform;
+   }
+
+   /* The menu fills the drawer, which does the moving: no fixed position of
+      its own, and none of the desktop sidebar's width and colour easing. */
+   .sidebar-mobile .sidebar {
       position: absolute !important;
-      left: 0;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      transition: none !important;
+   }
+
+   /* Pulled out by a swipe: its rows are there at once, not drifting in. */
+   .sidebar-mobile[data-dragged] .sidebar-profile,
+   .sidebar-mobile[data-dragged] .menu-group > *,
+   .sidebar-mobile[data-dragged] .sidebar-footer,
+   .sidebar-mobile[data-dragged] .sidebar-close-x,
+   .sidebar-mobile[data-dragged] .sidebar-close-x > span {
+      animation: none;
    }
 
    /* ===========================
