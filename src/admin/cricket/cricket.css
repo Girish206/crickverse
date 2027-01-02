@@ -2104,11 +2104,13 @@
   border-radius: 2px;
   background: var(--border-color);
 }
+/* Its line runs edge to edge, like the lists under it. */
 .cricket-sheet-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-bottom: 8px;
+  margin: 0 -12px;
+  padding: 0 12px 8px;
   border-bottom: 1px solid var(--border-color);
 }
 .cricket-sheet-head h2 {
@@ -2177,11 +2179,12 @@
   overflow-y: auto;
   /* At either end, the page behind doesn't scroll on. */
   overscroll-behavior: contain;
-  /* Scrolling clips the sides too, so the body reaches 6px into the sheet's
-     padding: selection rings, focus outlines and shadows at the edges show
-     in full, and the content keeps its width. */
-  margin: 0 -6px;
-  padding: 8px 6px 4px;
+  /* Scrolling clips the sides too, so the body reaches out to the sheet's
+     edges and pads its content back in: the content keeps its place, rings
+     and shadows at the edges show in full, and a list can run edge to edge
+     (see .cricket-picker-list below). */
+  margin: 0 -12px;
+  padding: 8px 12px 4px;
 }
 /* Scroll areas: a thin scrollbar that only shows while hovering the list
    (touch screens use their own overlay bar). */
@@ -2429,6 +2432,16 @@
 .cricket-picker-item:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+/* In a sheet, a list runs the sheet's full width: a picked or hovered row's
+   tint and the lines between rows reach both edges. */
+.cricket-sheet-body .cricket-picker-list {
+  margin-left: -12px;
+  margin-right: -12px;
+}
+.cricket-sheet .cricket-sheet-body .cricket-picker-item {
+  padding-left: 16px;
+  padding-right: 16px;
 }
 .cricket-picker-avatar {
   flex-shrink: 0;

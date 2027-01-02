@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { useAddCricketFixtures } from "../../../api/hooks/cricket/useCricketTournaments";
+import { useAddCricketFixtures, useSetCricketFormat } from "../../../api/hooks/cricket/useCricketTournaments";
+import { confirmAction } from "../../components/confirmDelete";
 import type { CricketBracketSlot, CricketFormat, CricketMatch, CricketPhase, CricketTournament } from "../../../api/types";
 import { BottomSheet } from "../BottomSheet";
 import { PointsTable, StandingsTable } from "../leaderboard/CricketLeaderboard";
@@ -53,14 +54,33 @@ const KIND_ICON: Record<CricketPhase["kind"], string> = {
 };
 
 // Under a group's table: how far through its matches it is, and how many
-// go through.
-function GroupProgress({ played, total, qualify, carryPoints }: { played: number; total: number; qualify: number; carryPoints: boolean }) {
-  const percent = total > 0 ? Math.min(100, Math.round((played / total) * 100)) : 0;
+// go through. With no set number of matches (total null), just how many
+// are played.
+function GroupProgress({
+  played,
+  total,
+  qualify,
+  carryPoints,
+}: {
+  played: number;
+  total: number | null;
+  qualify: number;
+  carryPoints: boolean;
+}) {
+  const percent = total ? Math.min(100, Math.round((played / total) * 100)) : 0;
   return (
     <div className="cricket-group-progress">
       <div className="cricket-group-progress-row">
         <span>
-          <strong>{played}</strong> of {total} matches played
+          {total === null ? (
+            <>
+              <strong>{played}</strong> match{played === 1 ? "" : "es"} played
+            </>
+          ) : (
+            <>
+              <strong>{played}</strong> of {total} matches played
+            </>
+          )}
         </span>
         {qualify > 0 && (
           <span className="cricket-group-chip">
@@ -68,16 +88,18 @@ function GroupProgress({ played, total, qualify, carryPoints }: { played: number
           </span>
         )}
       </div>
-      <div
-        className="cricket-group-progress-bar"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={played}
-        aria-label="Matches played"
-      >
-        <span style={{ width: `${percent}%` }} />
-      </div>
+      {total !== null && (
+        <div
+          className="cricket-group-progress-bar"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={played}
+          aria-label="Matches played"
+        >
+          <span style={{ width: `${percent}%` }} />
+        </div>
+      )}
       {carryPoints && <small>Includes results against each other from the earlier round.</small>}
     </div>
   );
@@ -108,7 +130,7 @@ export function FormatView({
             <i className="fa-solid fa-sitemap" aria-hidden="true"></i>
             <div>
               <strong>Set up the tournament format</strong>
-              <span>League + IPL playoffs, groups and a super league, knockouts, a series — with the fixtures made for you.</span>
+              <span>League + IPL playoffs, groups and a super league, knockouts, a series — fixtures made for you, or added yourself.</span>
             </div>
             <Link to={`/tournaments/${tournament.id}/format`} className="btn btn-primary">
               Set up
@@ -122,7 +144,7 @@ export function FormatView({
 
   const resolve = makeResolver(tournament, format, matches);
   const teamName = (index: number) => tournament.teams[index]?.name ?? "Removed team";
-  const states = format.phases.map((phase) => phaseState(phase, matches, resolve));
+  const states = format.phases.map((phase) => phaseState(format, phase, matches, resolve));
   const champion = championOf(format, matches, resolve);
 
   return (
@@ -180,7 +202,19 @@ export function FormatView({
           ) : (
             <GroupTables format={format} tournament={tournament} phase={phase} matches={matches} resolve={resolve} teamName={teamName} />
           )}
-          {canManage && phase.kind !== "knockout" && states[index] === "ready" && (
+          {canManage && format.manualMatches && index === 0 && states[index] === "ready" && (
+            <p className="admin-hint mt-3 mb-0">
+              {phase.kind === "knockout"
+                ? "Add its matches yourself, or schedule each one from the bracket."
+                : phase.flexible
+                  ? "Flexible fixtures: add its matches yourself, as many as you like, and each one counts here. End it when it's done."
+                  : "Add its matches yourself, and each one counts here. Or schedule them all at once."}
+            </p>
+          )}
+          {canManage && phase.flexible && (
+            <EndRound tournament={tournament} format={format} phase={phase} matches={matches} />
+          )}
+          {canManage && phase.kind !== "knockout" && !phase.flexible && states[index] === "ready" && (
             <button type="button" className="btn btn-primary mt-3" onClick={() => setStarting(phase)}>
               <i className="fa-solid fa-calendar-plus" aria-hidden="true"></i> Schedule {phase.name}
             </button>
@@ -224,6 +258,78 @@ export function FormatView({
         />
       )}
     </div>
+  );
+}
+
+// A league / groups with no set number of matches is over when the
+// organiser ends it (once every match it has is played): its table is then
+// final and the next round takes its top teams. It can be reopened until
+// that round starts.
+function EndRound({
+  tournament,
+  format,
+  phase,
+  matches,
+}: {
+  tournament: CricketTournament;
+  format: CricketFormat;
+  phase: CricketPhase;
+  matches: CricketMatch[];
+}) {
+  const setFormat = useSetCricketFormat();
+  const own = matches.filter((match) => match.phaseId === phase.id);
+  const unfinished = own.filter((match) => match.status === "scheduled" || match.status === "live").length;
+  const after = format.phases[format.phases.indexOf(phase) + 1];
+  const afterStarted = Boolean(after) && matches.some((match) => match.phaseId === after.id);
+  if (own.length === 0 || (phase.closed && afterStarted)) return null;
+
+  async function setClosed(closed: boolean) {
+    const ok = closed
+      ? await confirmAction(
+          `End the ${phase.name}?`,
+          `Its table is final${after ? `: the top ${phase.qualify}${phase.groups.length > 1 ? " of each group" : ""} go through to the ${after.name}` : ""}. No more ${phase.name} matches can be added, but you can reopen it${after ? ` until the ${after.name} starts` : ""}.`,
+          "End it",
+        )
+      : await confirmAction(`Reopen the ${phase.name}?`, `You can add more ${phase.name} matches, and its table isn't final until you end it again.`, "Reopen");
+    if (!ok) return;
+    try {
+      await setFormat.mutateAsync({
+        id: tournament.id,
+        format: {
+          ...format,
+          phases: format.phases.map((p) => {
+            if (p.id !== phase.id) return p;
+            const { closed: _closed, ...rest } = p;
+            return closed ? { ...rest, closed: true } : rest;
+          }),
+        },
+        fixtures: [],
+      });
+    } catch {
+      return; // Shown as a toast.
+    }
+    toast.success(closed ? `${phase.name} ended${after ? ` — the ${after.name} is next` : ""}` : `${phase.name} reopened`);
+  }
+
+  if (phase.closed) {
+    return (
+      <button type="button" className="btn btn-outline-secondary mt-3" disabled={setFormat.isPending} onClick={() => setClosed(false)}>
+        <i className="fa-solid fa-rotate-left" aria-hidden="true"></i> Reopen {phase.name}
+      </button>
+    );
+  }
+  if (unfinished > 0) {
+    return (
+      <p className="admin-hint mt-3 mb-0">
+        {unfinished} {phase.name} match{unfinished === 1 ? " is" : "es are"} still to be played. Once they&apos;re played (or
+        deleted), you can end the {phase.name}.
+      </p>
+    );
+  }
+  return (
+    <button type="button" className="btn btn-primary mt-3" disabled={setFormat.isPending} onClick={() => setClosed(true)}>
+      <i className="fa-solid fa-flag-checkered" aria-hidden="true"></i> End {phase.name}
+    </button>
   );
 }
 
@@ -347,13 +453,13 @@ function GroupTables({
               rows={groupTable(tournament, format, phase, group, matches)}
               teams={tournament.teams}
               qualify={phase.qualify}
-              settled={isGroupDone(phase, group, matches)}
+              settled={isGroupDone(format, phase, group, matches)}
               matches={groupTableMatches(format, phase, group, matches)}
               nrrHelp={false}
               note={
                 <GroupProgress
                   played={played}
-                  total={expectedMatches(phase, group)}
+                  total={phase.flexible ? null : expectedMatches(phase, group)}
                   qualify={phase.qualify}
                   carryPoints={Boolean(phase.carryPoints)}
                 />

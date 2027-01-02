@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   useCreateCricketMatch,
+  useCricketMatches,
   useCricketPlaces,
   useDeleteCricketMatch,
   useTeamLastLeaders,
@@ -45,7 +46,9 @@ import { QrScannerSheet, type ScanReply } from "../qr/QrScannerSheet";
 import type { QrTarget } from "../qr/qrLinks";
 import { TeamMark } from "../teams/TeamMark";
 import { SlotTeamsPicker } from "../format/SlotTeamsPicker";
-import { useSwipeTabs } from "../../useSwipeTabs";
+import { allMatchups, formatPlaces, placeKey, type FormatPlace, type Matchup } from "../format/formatEngine";
+import { SearchField } from "../SearchField";
+import { useSwipeTabs } from "../../useSwipeTabs";
 import { EmptyState } from "../../components/EmptyState";
 
 // <input type="datetime-local"> wants local "YYYY-MM-DDTHH:mm".
@@ -202,6 +205,13 @@ export function CricketMatchForm({
   // Set after a submit without match / ball type, to flag those fields.
   const [missingType, setMissingType] = useState(false);
   const [choosingStage, setChoosingStage] = useState(false);
+  // A new match's place in its tournament's format, picked here (its key,
+  // or null = outside the format); undefined = suggested from its teams.
+  const [pickedPlace, setPickedPlace] = useState<string | null | undefined>(undefined);
+  const [choosingPlace, setChoosingPlace] = useState(false);
+  // The sheet of every matchup in the tournament, and its search.
+  const [choosingMatchup, setChoosingMatchup] = useState(false);
+  const [matchupSearch, setMatchupSearch] = useState("");
   // The side whose team sheet is open, and a new name typed into it.
   const [choosingTeam, setChoosingTeam] = useState<0 | 1 | null>(null);
   const [newTeam, setNewTeam] = useState("");
@@ -278,6 +288,30 @@ export function CricketMatchForm({
     existing?.status === "scheduled" &&
     Boolean(existing.slot) &&
     tournament?.format?.phases.find((phase) => phase.id === existing.phaseId)?.kind === "knockout";
+  // A new match in a tournament with a format takes a place in it: the one
+  // waiting for its two teams (their group, their series, their bracket
+  // match), unless the organiser picks another or leaves it out.
+  const format = existing ? null : (tournament?.format ?? null);
+  const { data: tournamentMatches } = useCricketMatches(tournamentId ?? undefined, {
+    enabled: !existing && tournamentId !== null,
+  });
+  // Every match the tournament can have, to pick one from.
+  const matchups = !existing && tournament && tournamentMatches ? allMatchups(tournament, format, tournamentMatches) : [];
+  // Those still to add (in the format), or without one every pairing.
+  const matchupsToAdd = matchups
+    .flatMap((section) => section.matchups)
+    .filter((m) => m.open && m.teams && (m.place || !format)).length;
+  const formatSpots =
+    format && tournament && tournamentMatches && teamA !== null && teamB !== null
+      ? formatPlaces(tournament, format, tournamentMatches, teamA, teamB)
+      : [];
+  const suggestedPlace = formatSpots.find((p) => p.fits) ?? null;
+  const place: FormatPlace | null =
+    pickedPlace === undefined
+      ? suggestedPlace
+      : pickedPlace === null
+        ? null
+        : (formatSpots.find((p) => placeKey(p) === pickedPlace) ?? suggestedPlace);
 
   // A new match takes the tournament's details (overs, ground, city, match /
   // ball / pitch type); they can still be changed for this one match.
@@ -410,7 +444,13 @@ export function CricketMatchForm({
       setTeamKeys((current) => (slot === 0 ? [key, current[1]] : [current[0], key]));
       setCaptains((current) => (slot === 0 ? [captainId, current[1]] : [current[0], captainId]));
       setNewSides((current) => (slot === 0 ? [captainId !== null, current[1]] : [current[0], captainId !== null]));
-    } else (slot === 0 ? setTeamA : setTeamB)(index);
+    } else {
+      (slot === 0 ? setTeamA : setTeamB)(index);
+      // Other teams, another place in the format — but a bracket match
+      // picked first keeps its place: any two teams can play it.
+      const picked = formatSpots.find((p) => placeKey(p) === pickedPlace);
+      if (!sameTeam && !(picked && picked.group === null)) setPickedPlace(undefined);
+    }
     setNewTeam("");
     setCaptainMobile("");
     setCaptainName("");
@@ -419,6 +459,24 @@ export function CricketMatchForm({
     setError(null);
     // A new team's captain was only just entered, so it isn't asked for again.
     setSquadSheet({ slot, startAt: "players", askCaptain: captainId === null });
+  }
+  // A matchup picked from the list: its two teams (each keeping a squad
+  // already picked for it) and its place in the format. A bracket match
+  // whose teams aren't known yet leaves them to be picked.
+  function pickMatchup(matchup: Matchup) {
+    if (matchup.teams) {
+      const [a, b] = matchup.teams;
+      const squadFor = (team: number) => (team === teamA ? squads[0] : team === teamB ? squads[1] : null);
+      setSquads([squadFor(a), squadFor(b)]);
+      setTeamA(a);
+      setTeamB(b);
+    } else {
+      toast.info(`Now pick the two teams for ${matchup.title.split(" · ")[0]}`);
+    }
+    setPickedPlace(matchup.place ? placeKey(matchup.place) : null);
+    setChoosingMatchup(false);
+    setMatchupSearch("");
+    setError(null);
   }
   async function onTeamScan(slot: 0 | 1, target: QrTarget): Promise<ScanReply> {
     if (target.kind !== "team") return;
@@ -478,7 +536,8 @@ export function CricketMatchForm({
       matchType: matchType!,
       ballType: ballType!,
       pitchType,
-      stage,
+      // A match in the format is its round's.
+      stage: place?.stage ?? stage,
       ballsPerOver,
       bowlerOverLimit: bowlerLimit.trim() ? Number(bowlerLimit) : null,
       lastManStands,
@@ -506,6 +565,8 @@ export function CricketMatchForm({
       if (!tournament) return setError("Choose a tournament.");
       if (tournament.teams.length < 2) return setError("Add at least two teams on the tournament's Teams tab first.");
       if (teamA === null || teamB === null || teamA === teamB) return setError("Choose two different teams.");
+      // Its place in the format needs the tournament's matches.
+      if (format && !tournamentMatches) return setError("Still loading the tournament's matches — try again in a moment.");
     }
     // Starting now goes straight to the toss, so the squads are checked here.
     if (!existing && mode === "immediate") {
@@ -598,6 +659,7 @@ export function CricketMatchForm({
         tournamentId: tournament?.id ?? null,
         ...input,
         ...(standalone && { teamNames: names, teamKeys, captainIds }),
+        ...(place && { phaseId: place.phaseId, group: place.group, slot: place.slot }),
         squads,
       });
       createdId.current = created.id;
@@ -836,6 +898,29 @@ export function CricketMatchForm({
                 );
               })}
             </div>
+            {/* Or pick the match from every one the tournament can have. */}
+            {!standalone && tournament && tournament.teams.length >= 2 && (
+              <div className="cricket-app-group mt-3">
+                <button
+                  type="button"
+                  className="cricket-app-row"
+                  disabled={!tournamentMatches}
+                  onClick={() => setChoosingMatchup(true)}
+                >
+                  <span className="cricket-app-row-label">
+                    <i className="fa-solid fa-table-cells" aria-hidden="true"></i> All matchups
+                  </span>
+                  <span className="cricket-app-row-value">
+                    {!tournamentMatches
+                      ? "Loading..."
+                      : format
+                        ? `${matchupsToAdd} to add`
+                        : `${matchupsToAdd} pairing${matchupsToAdd === 1 ? "" : "s"}`}
+                  </span>
+                  <i className="fa-solid fa-chevron-right cricket-app-row-chevron" aria-hidden="true"></i>
+                </button>
+              </div>
+            )}
           </>
         )}
 
@@ -889,13 +974,27 @@ export function CricketMatchForm({
               </span>
             </div>
           )}
-          <button type="button" className="cricket-app-row" onClick={() => setChoosingStage(true)}>
-            <span className="cricket-app-row-label">
-              <i className="fa-solid fa-trophy" aria-hidden="true"></i> Stage
-            </span>
-            <span className="cricket-app-row-value">{stageLabel(stage)}</span>
-            <i className="fa-solid fa-chevron-right cricket-app-row-chevron" aria-hidden="true"></i>
-          </button>
+          {format && (
+            <button type="button" className="cricket-app-row" onClick={() => setChoosingPlace(true)}>
+              <span className="cricket-app-row-label">
+                <i className="fa-solid fa-sitemap" aria-hidden="true"></i> Round
+              </span>
+              <span className="cricket-app-row-value">
+                {tournamentMatches ? (place?.label ?? "Not in the format") : "Loading..."}
+              </span>
+              <i className="fa-solid fa-chevron-right cricket-app-row-chevron" aria-hidden="true"></i>
+            </button>
+          )}
+          {/* In the format, the round says the stage. */}
+          {!place && (
+            <button type="button" className="cricket-app-row" onClick={() => setChoosingStage(true)}>
+              <span className="cricket-app-row-label">
+                <i className="fa-solid fa-trophy" aria-hidden="true"></i> Stage
+              </span>
+              <span className="cricket-app-row-value">{stageLabel(stage)}</span>
+              <i className="fa-solid fa-chevron-right cricket-app-row-chevron" aria-hidden="true"></i>
+            </button>
+          )}
           <label className="cricket-app-row">
             <span className="cricket-app-row-label">
               <i className="fa-regular fa-calendar" aria-hidden="true"></i> Date & time
@@ -1151,6 +1250,114 @@ export function CricketMatchForm({
                   </button>
                 </li>
               ))}
+            </ul>
+          </BottomSheet>
+        )}
+        {choosingMatchup && (
+          <BottomSheet
+            title="All matchups"
+            icon="fa-solid fa-table-cells"
+            onClose={() => {
+              setChoosingMatchup(false);
+              setMatchupSearch("");
+            }}
+            fullScreen
+          >
+            <SearchField label="Search teams" value={matchupSearch} onChange={setMatchupSearch} />
+            {(() => {
+              const query = matchupSearch.trim().toLowerCase();
+              const currentKey = place ? placeKey(place) : null;
+              const shown = matchups
+                .map((section) => ({
+                  ...section,
+                  matchups: section.title.toLowerCase().includes(query)
+                    ? section.matchups
+                    : section.matchups.filter((m) => m.title.toLowerCase().includes(query)),
+                }))
+                .filter((section) => section.matchups.length > 0);
+              if (shown.length === 0) {
+                return <EmptyState icon="fa-magnifying-glass" title="No matchups found" compact />;
+              }
+              return shown.map((section) => {
+                const toAdd = section.matchups.filter((m) => m.open).length;
+                return (
+                  <section key={section.title} className="mt-3">
+                    <h3 className="cricket-app-group-title">
+                      {section.title}
+                      {format && section.matchups.length > 1 && (
+                        <small className="ms-2 fw-normal">
+                          {toAdd} of {section.matchups.length} to add
+                        </small>
+                      )}
+                    </h3>
+                    <ul className="cricket-picker-list">
+                      {section.matchups.map((m) => {
+                        const sameTeams =
+                          m.teams !== null &&
+                          ((m.teams[0] === teamA && m.teams[1] === teamB) || (m.teams[0] === teamB && m.teams[1] === teamA));
+                        const selected = sameTeams && (m.place ? placeKey(m.place) : null) === currentKey;
+                        return (
+                          <li key={m.key}>
+                            <button
+                              type="button"
+                              className={`cricket-picker-item ${selected ? "is-selected" : ""}`}
+                              disabled={!m.open}
+                              onClick={() => pickMatchup(m)}
+                            >
+                              <span className="cricket-picker-text">
+                                <strong>{m.title}</strong>
+                                <small>{m.status}</small>
+                              </span>
+                              {selected && <i className="fa-solid fa-circle-check cricket-picker-check" aria-hidden="true"></i>}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                );
+              });
+            })()}
+          </BottomSheet>
+        )}
+        {choosingPlace && (
+          <BottomSheet title="Round" icon="fa-solid fa-sitemap" onClose={() => setChoosingPlace(false)} fullScreen>
+            <p className="cricket-sheet-context">
+              Where {sideName(0) || "Team 1"} v {sideName(1) || "Team 2"} counts in the tournament&apos;s format.
+            </p>
+            <ul className="cricket-picker-list">
+              {[...formatSpots, null].map((option) => {
+                const key = option ? placeKey(option) : "none";
+                const selected = option ? place !== null && placeKey(place) === key : place === null;
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      className={`cricket-picker-item ${selected ? "is-selected" : ""}`}
+                      onClick={() => {
+                        setPickedPlace(option ? key : null);
+                        setChoosingPlace(false);
+                      }}
+                    >
+                      <span className="cricket-picker-avatar cricket-stage-icon">
+                        <i
+                          className={`fa-solid ${option ? (STAGES.find((s) => s.value === option.stage)?.icon ?? "fa-trophy") : "fa-handshake"}`}
+                          aria-hidden="true"
+                        ></i>
+                      </span>
+                      <span className="cricket-picker-text">
+                        <strong>{option ? option.label : "Not in the format"}</strong>
+                        <small>
+                          {option
+                            ? `${option.note}${option === suggestedPlace ? " · Suggested" : ""}`
+                            : "A friendly or extra match: it doesn't count in the format's tables"}
+                        </small>
+                      </span>
+                      {selected && <i className="fa-solid fa-circle-check cricket-picker-check" aria-hidden="true"></i>}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </BottomSheet>
         )}

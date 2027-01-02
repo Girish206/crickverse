@@ -328,6 +328,10 @@ export interface CricketPhase {
   qualify: number;
   // Super league: results between its teams in the earlier phase count.
   carryPoints: boolean;
+  // Round-robin with no set number of matches: teams play as many as the
+  // organiser adds, and it's over once the organiser ends it (closed).
+  flexible?: boolean;
+  closed?: boolean;
   slots: CricketBracketSlot[];
 }
 
@@ -337,6 +341,10 @@ export interface CricketFormat {
   phases: CricketPhase[];
   // How its matches are scheduled, so later rounds follow suit.
   schedule?: CricketSchedulePrefs;
+  // The organiser adds its matches by hand (each one placed in a group or
+  // the bracket): none are made with it, none are deleted when it changes,
+  // and a group is only done once it has played them all.
+  manualMatches?: boolean;
 }
 
 export interface CricketSchedulePrefs {

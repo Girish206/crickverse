@@ -53,6 +53,10 @@ export interface CricketMatchInput {
   isPublic?: boolean | null;
   // A live chase's revised target (rain); null clears it.
   revisedTarget?: number | null;
+  // A new tournament match's place in its format; left out, it's outside it.
+  phaseId?: string | null;
+  group?: string | null;
+  slot?: string | null;
 }
 
 export type CricketBallInput = Omit<CricketBall, "batterId" | "nonStrikerId" | "bowlerId">;

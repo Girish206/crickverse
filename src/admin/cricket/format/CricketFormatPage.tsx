@@ -28,13 +28,19 @@ import {
 } from "./formatEngine";
 import {
   buildFormat,
+  finishOf,
+  finishProblem,
+  FINISHES,
   GROUP_NAMES,
   knockoutDraw,
+  OPENINGS,
+  openingOf,
   optionsOf,
-  PRESETS,
-  presetOf,
+  parsePreset,
   snakeGroups,
-  type PresetId,
+  throughPerGroup,
+  type FinishId,
+  type OpeningId,
   type PresetOptions,
 } from "./formatPresets";
 import { defaultSchedule, prefsOf, ScheduleFields } from "./ScheduleFields";
@@ -45,6 +51,13 @@ import "../cricket.css";
 
 // Most times teams can play each other (the API allows up to 7).
 const MAX_LEGS = 7;
+
+// "Single round robin", "Double round robin"... for how many times teams
+// play each other.
+const ROUND_ROBIN_NAMES = ["Single", "Double", "Triple", "Quadruple"];
+function roundRobinName(legs: number): string {
+  return `${ROUND_ROBIN_NAMES[legs - 1] ?? `${legs}×`} round robin`;
+}
 
 // Opening fixtures listed before "Show all".
 const FIXTURES_SHOWN = 5;
@@ -63,10 +76,22 @@ function shuffled<T>(items: T[]) {
   return copy;
 }
 
-// The first phase's line-up for a preset: one league, groups split in snake
-// order, or the knockout draw in team order.
-function lineUpFor(id: PresetId, options: PresetOptions, teamIndexes: number[]) {
-  return presetOf(id)?.usesGroups ? snakeGroups(teamIndexes, options.groupCount) : [teamIndexes];
+// The first phase's line-up for a first round: one league, groups split in
+// snake order, or the knockout draw in team order.
+function lineUpFor(id: OpeningId, options: PresetOptions, teamIndexes: number[]) {
+  return openingOf(id)?.usesGroups ? snakeGroups(teamIndexes, options.groupCount) : [teamIndexes];
+}
+
+// Knockouts tried, in turn, when the chosen ones no longer have their teams.
+const FINISH_ORDER: FinishId[] = ["semis", "quarters", "ipl", "final", "eliminator", "r16", "none"];
+
+// The options with knockouts that fit the line-up: the chosen ones if they
+// do, else the first of FINISH_ORDER that does.
+function fitFinish(id: OpeningId, options: PresetOptions, lineUp: number[][]): PresetOptions {
+  if (!openingOf(id)?.hasFinish) return options;
+  const sizes = lineUp.map((group) => group.length);
+  if (!finishProblem(id, options.finish, options, sizes)) return options;
+  return { ...options, finish: FINISH_ORDER.find((finish) => !finishProblem(id, finish, options, sizes)) ?? "none" };
 }
 
 // One setting as a row: its name on the left, the choice on the right and
@@ -137,9 +162,11 @@ function PickerRow<T extends string | number | boolean>({
   );
 }
 
-// Picks how the tournament is played — a preset (league + IPL playoffs,
-// groups + super league, knockout, series...), its options, the groups or
-// the draw — and when the opening matches are, then makes them. Opened from
+// Picks how the tournament is played — a first round (league, groups,
+// groups + super league, knockout, series...) and the knockouts after it
+// (none, a final, IPL playoffs, semis, quarters...), in any combination that
+// fits, their options, the groups or the draw — and when the opening
+// matches are, then makes them (or leaves them to be added by hand). Opened from
 // the Points Table tab. Once its matches have begun, only what's still to
 // come can change (see lockedChange), so only those choices are offered.
 export function CricketFormatPage() {
@@ -187,20 +214,17 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
   const teamName = (index: number) => tournament.teams[index]?.name ?? "Removed team";
 
   const current = tournament.format;
+  const saved = current ? parsePreset(current.preset) : null;
   // Format matches played: the opening phase (at least) is fixed, so only
   // the rounds still to come can change.
-  const locked = Boolean(current && presetOf(current.preset)) && matches.some((match) => match.phaseId && match.status !== "scheduled");
+  const locked = Boolean(saved) && matches.some((match) => match.phaseId && match.status !== "scheduled");
   const firstFit = locked
-    ? presetOf(current!.preset)!
-    : (PRESETS.find((p) => p.id === current?.preset && !p.unfit(teamCount)) ?? PRESETS.find((p) => !p.unfit(teamCount)))!;
-  const [presetId, setPresetId] = useState<PresetId>(firstFit.id);
-  // Reopened, it starts from the options it was saved with.
-  const [options, setOptions] = useState<PresetOptions>(() =>
-    current?.preset === firstFit.id ? optionsOf(current, teamCount) : firstFit.defaults(teamCount),
-  );
+    ? openingOf(saved!.opening)!
+    : (OPENINGS.find((o) => o.id === saved?.opening && !o.unfit(teamCount)) ?? OPENINGS.find((o) => !o.unfit(teamCount)))!;
+  const [openingId, setOpeningId] = useState<OpeningId>(firstFit.id);
   // An existing format's first phase keeps its line-up when it's reopened.
   const [lineUp, setLineUp] = useState<number[][]>(() => {
-    const existing = current?.preset === firstFit.id ? current.phases[0] : null;
+    const existing = saved?.opening === firstFit.id ? current!.phases[0] : null;
     if (locked && existing) {
       // As it's being played, whatever the teams are now.
       return existing.kind === "knockout" ? [knockoutDraw(existing)] : existing.groups.map((g) => g.teamIndexes);
@@ -214,44 +238,61 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
     if (existing && existing.groups.every((g) => g.teamIndexes.length > 0)) return existing.groups.map((g) => g.teamIndexes);
     return lineUpFor(firstFit.id, firstFit.defaults(teamCount), teamIndexes);
   });
+  // Reopened, it starts from the options it was saved with.
+  const [options, setOptions] = useState<PresetOptions>(() =>
+    saved?.opening === firstFit.id ? optionsOf(current!, teamCount) : fitFinish(firstFit.id, firstFit.defaults(teamCount), lineUp),
+  );
   const [when, setWhen] = useState<ScheduleOptions>(() => defaultSchedule(tournament));
+  // The organiser adds the matches: the format is saved without any. A new
+  // format starts that way; a saved one keeps its choice.
+  const [byHand, setByHand] = useState(current ? Boolean(current.manualMatches) : true);
   const [reserveEdited, setReserveEdited] = useState(false);
   const [allFixtures, setAllFixtures] = useState(false);
-  const preset = presetOf(presetId)!;
+  const opening = openingOf(openingId)!;
 
-  // Under way, another preset keeps the opening phase as it's being played:
-  // the same line-up and how it's played; the rest follows the preset.
-  function lockedOptions(id: PresetId): PresetOptions {
-    const defaults = presetOf(id)!.defaults(teamCount);
-    return {
-      ...defaults,
-      legs: options.legs,
-      matchesPerTeam: options.matchesPerTeam,
-      groupCount: options.groupCount,
-      seriesLength: options.seriesLength,
-      thirdPlace: options.thirdPlace,
-      qualify: id === presetId ? options.qualify : defaults.qualify,
-    };
+  // Under way, another first round keeps the opening phase as it's being
+  // played: the same line-up and how it's played; the rest follows it.
+  function lockedOptions(id: OpeningId): PresetOptions {
+    const defaults = openingOf(id)!.defaults(teamCount);
+    return fitFinish(
+      id,
+      {
+        ...defaults,
+        legs: options.legs,
+        matchesPerTeam: options.matchesPerTeam,
+        groupCount: options.groupCount,
+        seriesLength: options.seriesLength,
+        thirdPlace: options.thirdPlace,
+        qualify: id === openingId ? options.qualify : defaults.qualify,
+        finish: id === openingId ? options.finish : defaults.finish,
+      },
+      lineUp,
+    );
   }
   // Whether these choices are still possible (always, before any match).
-  const allows = (id: PresetId, next: PresetOptions) => !locked || lockedChange(current!, buildFormat(id, next, lineUp), matches) === null;
+  const allows = (id: OpeningId, next: PresetOptions) =>
+    !locked || lockedChange(current!, buildFormat(id, next, lineUp), matches) === null;
 
-  function pickPreset(next: PresetId) {
+  function pickOpening(next: OpeningId) {
     if (locked) {
-      setPresetId(next);
+      setOpeningId(next);
       setOptions(lockedOptions(next));
       return;
     }
-    const nextOptions = presetOf(next)!.defaults(teamCount);
-    setPresetId(next);
-    setOptions(nextOptions);
-    setLineUp(lineUpFor(next, nextOptions, teamIndexes));
+    const defaults = openingOf(next)!.defaults(teamCount);
+    const nextLineUp = lineUpFor(next, defaults, teamIndexes);
+    setOpeningId(next);
+    setOptions(fitFinish(next, defaults, nextLineUp));
+    setLineUp(nextLineUp);
   }
 
   function setOption<K extends keyof PresetOptions>(key: K, value: PresetOptions[K]) {
     const next = { ...options, [key]: value };
-    setOptions(next);
-    if (key === "groupCount") setLineUp(lineUpFor(presetId, next, teamIndexes));
+    // New groups (or fewer going through) can leave the knockouts without
+    // their teams: they move to ones that fit.
+    const nextLineUp = key === "groupCount" ? lineUpFor(openingId, next, teamIndexes) : lineUp;
+    setOptions(key === "finish" ? next : fitFinish(openingId, next, nextLineUp));
+    if (key === "groupCount") setLineUp(nextLineUp);
   }
 
   // New fixtures from the same settings: who plays whom (and when) follows
@@ -266,19 +307,21 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
     );
   }
 
-  // What's wrong with the line-up, if anything.
+  // What's wrong with the line-up or the knockouts, if anything.
   const smallest = Math.min(...lineUp.map((group) => group.length));
-  const lineUpError = preset.usesGroups
+  const lineUpError = opening.usesGroups
     ? smallest < 2
       ? "Every group needs at least 2 teams."
-      : smallest <= options.qualify
+      : openingId === "groups-super" && smallest <= options.qualify
         ? `Every group needs more than ${options.qualify} teams, as ${options.qualify} go through.`
         : null
     : null;
+  const groupSizes = lineUp.map((group) => group.length);
+  const finishError = opening.hasFinish && !lineUpError ? finishProblem(openingId, options.finish, options, groupSizes) : null;
 
   // How the league / groups are played: everyone once or twice, or each team
   // a set number of matches (the counts this line-up allows).
-  const roundRobinFirst = presetId !== "series" && presetId !== "knockout";
+  const roundRobinFirst = openingId !== "series" && openingId !== "knockout";
   const perTeamChoices = roundRobinFirst ? matchesPerTeamChoices(lineUp) : [];
   const oddGroup = lineUp.some((group) => group.length % 2 === 1);
   // Everyone meets everyone `legs` times (up to MAX_LEGS), or each team a
@@ -291,19 +334,25 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
         matchesPerTeam:
           options.matchesPerTeam === null ? null : ([...perTeamChoices].reverse().find((count) => count <= options.matchesPerTeam!) ?? null),
       };
-  const format = buildFormat(presetId, { ...options, ...play }, lineUp);
+  const format = buildFormat(openingId, { ...options, ...play }, lineUp);
   const totalMatches = formatMatchCount(format);
 
   function choosePlay(next: Pick<PresetOptions, "legs" | "matchesPerTeam">) {
-    setOptions({ ...options, ...next });
+    setOptions({ ...options, ...next, flexible: false });
   }
+  // No set number of matches: only added by hand.
+  function chooseFlexible() {
+    setOptions({ ...options, legs: 1, matchesPerTeam: null, flexible: true });
+    setByHand(true);
+  }
+  const flexible = roundRobinFirst && options.flexible;
 
   // Days kept free for the later rounds follow the format until the
   // organiser sets them.
   const laterDays = laterRoundDays(format, 0);
   const schedule = reserveEdited ? when : { ...when, reserveDays: laterDays };
-  // Under way, its opening matches are already made.
-  const plan = planSchedule(lineUpError || locked ? [] : openingFixtures(format, tournament), schedule);
+  // Under way, its opening matches are already made; added by hand, none are.
+  const plan = planSchedule(lineUpError || finishError || locked || byHand ? [] : openingFixtures(format, tournament), schedule);
   const fixtures = plan.fixtures;
   const previewMatches = locked ? matches : [];
   const resolve = makeResolver(tournament, format, previewMatches);
@@ -314,20 +363,41 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
     setWhen(next);
   }
 
-  // Which options this preset takes.
+  // Which options this first round takes.
   const perGroup = Math.floor(teamCount / options.groupCount);
-  const groupCounts = [2, 3, 4].filter((g) => teamCount / g >= (presetId === "groups-super" ? 3 : 2) && (presetId !== "groups-knockout" || g !== 3));
+  const groupCounts = [2, 3, 4].filter((g) => teamCount / g >= (openingId === "groups-super" ? 3 : 2));
   const hasSemis = format.phases.some((phase) => phase.slots.some((slot) => slot.stage === "semi-final"));
-  // Under way: only the presets, cut lines and 3rd-place choices still possible.
-  const presetChoices = PRESETS.filter(
-    (p) => !locked || p.id === presetId || (!p.unfit(teamCount) && p.usesGroups === firstFit.usesGroups && allows(p.id, lockedOptions(p.id))),
+  // Who the knockouts take, under their name: "Top 2 of each group".
+  const seeds = finishOf(options.finish)?.seeds ?? 0;
+  const throughNote =
+    seeds === 0 || finishError
+      ? undefined
+      : openingId === "groups"
+        ? `Top ${throughPerGroup(openingId, options)} of each group`
+        : openingId === "groups-super"
+          ? `Top ${seeds} of the super league`
+          : `Top ${seeds}`;
+  // Under way: only the first rounds, knockouts, cut lines and 3rd-place
+  // choices still possible.
+  const openingChoices = OPENINGS.filter(
+    (o) => !locked || o.id === openingId || (!o.unfit(teamCount) && o.usesGroups === firstFit.usesGroups && allows(o.id, lockedOptions(o.id))),
   );
-  const qualifyChoices = (presetId === "groups-knockout" ? [1, 2] : [2, 3])
-    .filter((q) => q < perGroup)
-    .filter((q) => q === options.qualify || allows(presetId, { ...options, qualify: q }));
-  const thirdPlaceChoices = [false, true].filter((v) => v === options.thirdPlace || allows(presetId, { ...options, thirdPlace: v }));
+  const finishChoices = opening.hasFinish
+    ? FINISHES.map((finish) => ({ finish, problem: finishProblem(openingId, finish.id, options, groupSizes) })).filter(
+        ({ finish, problem }) => !locked || finish.id === options.finish || (!problem && allows(openingId, { ...options, finish: finish.id })),
+      )
+    : [];
+  const qualifyChoices =
+    openingId === "groups-super"
+      ? [2, 3].filter((q) => q < perGroup).filter((q) => q === options.qualify || allows(openingId, { ...options, qualify: q }))
+      : [];
+  const thirdPlaceChoices = [false, true].filter((v) => v === options.thirdPlace || allows(openingId, { ...options, thirdPlace: v }));
   const nothingToChange =
-    locked && presetChoices.length <= 1 && (!preset.usesGroups || qualifyChoices.length <= 1) && (!hasSemis || thirdPlaceChoices.length <= 1);
+    locked &&
+    openingChoices.length <= 1 &&
+    finishChoices.length <= 1 &&
+    qualifyChoices.length <= 1 &&
+    (!hasSemis || thirdPlaceChoices.length <= 1);
 
   async function save() {
     if (locked) {
@@ -340,7 +410,15 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
       try {
         await setFormat.mutateAsync({
           id: tournament.id,
-          format: { ...format, schedule: current!.schedule },
+          format: {
+            ...format,
+            // An ended league stays ended (it's reopened from the Points Table).
+            phases: format.phases.map((phase) =>
+              current!.phases.find((p) => p.id === phase.id)?.closed ? { ...phase, closed: true } : phase,
+            ),
+            schedule: current!.schedule,
+            ...(current!.manualMatches && { manualMatches: true }),
+          },
           fixtures: [],
         });
       } catch {
@@ -351,9 +429,16 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
       return;
     }
     if (tournament.format) {
+      // Added by hand, nothing is deleted; otherwise the new fixtures
+      // replace the unplayed ones.
+      const unplayed = matches.filter((match) => match.phaseId && match.status === "scheduled").length;
       const ok = await confirmAction(
         "Replace the format?",
-        "The current format's unplayed fixtures will be deleted and the new ones created.",
+        byHand
+          ? "Matches already added keep their place where their teams still fit; the rest stay as ordinary matches."
+          : unplayed
+            ? `The ${unplayed} format match${unplayed === 1 ? "" : "es"} not yet played will be deleted and the new fixtures made.`
+            : "The new fixtures will be made.",
         "Replace",
       );
       if (!ok) return;
@@ -361,18 +446,32 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
     try {
       await setFormat.mutateAsync({
         id: tournament.id,
-        format: { ...format, schedule: prefsOf(schedule) },
+        format: byHand
+          ? { ...format, schedule: current?.schedule, manualMatches: true }
+          : { ...format, schedule: prefsOf(schedule) },
         fixtures,
       });
     } catch {
       return; // Shown as a toast.
     }
-    toast.success(fixtures.length ? `Format saved — ${fixtures.length} matches scheduled` : "Format saved");
+    toast.success(
+      byHand
+        ? "Format saved — add its matches from the Matches tab"
+        : fixtures.length
+          ? `Format saved — ${fixtures.length} matches scheduled`
+          : "Format saved",
+    );
     navigate(backTo, { replace: true });
   }
 
   async function remove() {
-    const ok = await confirmAction("Remove the format?", "Its unplayed fixtures are deleted. Matches you scheduled by hand stay.", "Remove");
+    const ok = await confirmAction(
+      "Remove the format?",
+      current?.manualMatches
+        ? "Its matches stay, as ordinary matches."
+        : "Its matches not yet played are deleted. Played ones, and any outside the format, stay.",
+      "Remove",
+    );
     if (!ok) return;
     try {
       await clearFormat.mutateAsync(tournament.id);
@@ -408,26 +507,33 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
         </div>
       )}
 
-      <ListCard>
+      {/* Plain: the settings list is a card of its own, so no card around it. */}
+      <ListCard plain>
         {/* One list of settings: what each is on the left, the choice on the
             right; a tap opens its choices. */}
         {/* The total, and how it adds up stage by stage. */}
-        <div className={`cricket-app-group ${locked ? "" : "is-joined"}`.trim()}>
+        <div className={`cricket-app-group ${locked || byHand ? "" : "is-joined"}`.trim()}>
           <PickerRow
-            label="Format"
-            icon={preset.icon}
-            valueNote={`${totalMatches} match${totalMatches === 1 ? "" : "es"} in all`}
-            value={presetId}
-            options={presetChoices.map((p) => ({
-              value: p.id,
-              label: p.name,
-              note: p.unfit(teamCount) ?? p.note,
-              icon: p.icon,
-              disabled: p.unfit(teamCount) !== null,
+            label="First round"
+            icon={opening.icon}
+            valueNote={
+              flexible
+                ? totalMatches
+                  ? `${totalMatches} knockout match${totalMatches === 1 ? "" : "es"} + the ones you add`
+                  : "As many matches as you add"
+                : `${totalMatches} match${totalMatches === 1 ? "" : "es"} in all`
+            }
+            value={openingId}
+            options={openingChoices.map((o) => ({
+              value: o.id,
+              label: o.name,
+              note: o.unfit(teamCount) ?? o.note,
+              icon: o.icon,
+              disabled: o.unfit(teamCount) !== null,
             }))}
-            onChange={pickPreset}
+            onChange={pickOpening}
           />
-          {!locked && presetId === "series" && (
+          {!locked && openingId === "series" && (
             <PickerRow
               label="Matches in the series"
               icon="fa-hashtag"
@@ -436,38 +542,49 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
               onChange={(n) => setOption("seriesLength", n)}
             />
           )}
-          {!locked && roundRobinFirst && perTeamChoices.length > 0 && (
+          {!locked && roundRobinFirst && (
             <PickerRow
-              label={preset.usesGroups ? "In the groups" : "In the league"}
+              label={opening.usesGroups ? "Group fixtures" : "League fixtures"}
               icon="fa-repeat"
-              value={play.matchesPerTeam ? 0 : 1}
+              value={flexible ? 2 : play.matchesPerTeam ? 0 : 1}
               options={[
-                { value: 1, label: "Play everyone", note: "Every team plays every other team, as many times as you choose" },
-                { value: 0, label: "Set number of matches", note: "Each team plays a fixed number of matches, never the same opponent twice" },
+                { value: 1, label: "Round robin", note: "Every team plays every other team, once or more" },
+                ...(perTeamChoices.length > 0
+                  ? [{ value: 0, label: "Fixed matches per team", note: "Each team plays the same number of matches, never the same opponent twice" }]
+                  : []),
+                {
+                  value: 2,
+                  label: "Flexible fixtures",
+                  note: "Teams play as many matches as you add: one may play two, another one. You end it when it's done",
+                },
               ]}
               onChange={(n) =>
-                choosePlay(n ? { legs: options.legs, matchesPerTeam: null } : { legs: 1, matchesPerTeam: perTeamChoices[perTeamChoices.length - 1] })
+                n === 2
+                  ? chooseFlexible()
+                  : choosePlay(
+                      n ? { legs: options.legs, matchesPerTeam: null } : { legs: 1, matchesPerTeam: perTeamChoices[perTeamChoices.length - 1] },
+                    )
               }
             />
           )}
-          {!locked && roundRobinFirst && !play.matchesPerTeam && (
+          {!locked && roundRobinFirst && !flexible && !play.matchesPerTeam && (
             <div className="cricket-app-row">
               <span className="cricket-app-row-label">
-                <i className="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Times teams play each other
+                <i className="fa-solid fa-arrows-rotate" aria-hidden="true"></i> {roundRobinName(play.legs)}
               </span>
               <span className="cricket-app-stepper">
                 <button
                   type="button"
-                  aria-label="Fewer times"
+                  aria-label="Fewer round robins"
                   disabled={play.legs <= 1}
                   onClick={() => choosePlay({ legs: play.legs - 1, matchesPerTeam: null })}
                 >
                   <i className="fa-solid fa-minus" aria-hidden="true"></i>
                 </button>
-                <input type="number" aria-label="Times teams play each other" value={play.legs} readOnly />
+                <input type="number" aria-label="Round robins" value={play.legs} readOnly />
                 <button
                   type="button"
-                  aria-label="More times"
+                  aria-label="More round robins"
                   disabled={play.legs >= MAX_LEGS}
                   onClick={() => choosePlay({ legs: play.legs + 1, matchesPerTeam: null })}
                 >
@@ -476,7 +593,7 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
               </span>
             </div>
           )}
-          {!locked && roundRobinFirst && play.matchesPerTeam && (
+          {!locked && roundRobinFirst && !flexible && play.matchesPerTeam && (
             <PickerRow
               label="Matches per team"
               icon="fa-list-ol"
@@ -485,7 +602,7 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
               onChange={(count) => choosePlay({ legs: 1, matchesPerTeam: count })}
             />
           )}
-          {preset.usesGroups && !locked && (
+          {opening.usesGroups && !locked && (
             <PickerRow
               label="Groups"
               icon="fa-layer-group"
@@ -494,13 +611,32 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
               onChange={(g) => setOption("groupCount", g)}
             />
           )}
-          {preset.usesGroups && (!locked || qualifyChoices.length > 1) && (
+          {openingId === "groups-super" && (!locked || qualifyChoices.length > 1) && (
             <PickerRow
-              label="Go through from each group"
+              label="Into the super league"
               icon="fa-arrow-right-to-bracket"
+              valueNote="From each group"
               value={options.qualify}
               options={qualifyChoices.map((q) => ({ value: q, label: `Top ${q}` }))}
               onChange={(q) => setOption("qualify", q)}
+            />
+          )}
+          {/* Any knockouts the first round's teams fit; with groups, the
+              same number go through from each. */}
+          {opening.hasFinish && (!locked || finishChoices.length > 1) && (
+            <PickerRow
+              label="Knockouts"
+              icon={finishOf(options.finish)?.icon ?? "fa-trophy"}
+              valueNote={throughNote}
+              value={options.finish}
+              options={finishChoices.map(({ finish, problem }) => ({
+                value: finish.id,
+                label: finish.name,
+                note: problem ?? finish.note,
+                icon: finish.icon,
+                disabled: problem !== null,
+              }))}
+              onChange={(finish) => setOption("finish", finish)}
             />
           )}
           {hasSemis && (!locked || thirdPlaceChoices.length > 1) && (
@@ -512,22 +648,54 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
               onChange={(v) => setOption("thirdPlace", v)}
             />
           )}
+          {!locked && (
+            <PickerRow
+              label="Matches"
+              icon="fa-calendar-plus"
+              value={byHand}
+              options={[
+                {
+                  value: true,
+                  label: "I'll add them myself",
+                  note: "Save just the format. Each match you add goes into its group or the bracket and counts in the tables",
+                  icon: "fa-hand-pointer",
+                },
+                {
+                  value: false,
+                  label: "Make them for me",
+                  note: flexible
+                    ? "Not with flexible fixtures: there's no fixture list to make"
+                    : "The opening fixtures are made now, with their dates and times",
+                  icon: "fa-wand-magic-sparkles",
+                  disabled: flexible,
+                },
+              ]}
+              onChange={setByHand}
+            />
+          )}
         </div>
-        {!locked && (
+        {!locked && !byHand && (
           <div className="cricket-format-schedule">
             <ScheduleFields value={schedule} onChange={changeSchedule} plan={plan} laterRounds={format.phases.length > 1} />
           </div>
         )}
-        {play.matchesPerTeam && (
+        {flexible && (
+          <p className="admin-hint mt-2 mb-0 mx-1">
+            With flexible fixtures, teams can play different numbers of matches, so the table goes by points, then net run rate. When it&apos;s
+            done, end it from the Points Table{format.phases.length > 1 ? " and the knockouts take the top teams" : ""}.
+          </p>
+        )}
+        {!flexible && play.matchesPerTeam && (
           <p className="admin-hint mt-2 mb-0 mx-1">
             No team meets the same opponent twice.
             {oddGroup && " With an odd number of teams, only even numbers let every team play the same."}
           </p>
         )}
+        {finishError && <div className="admin-banner admin-banner-error mt-2">{finishError}</div>}
         {lockError && <div className="admin-banner admin-banner-error mt-2">{lockError}</div>}
       </ListCard>
 
-      {preset.usesGroups && !locked && (
+      {opening.usesGroups && !locked && (
         <ListCard
           title="Groups"
           action={
@@ -564,7 +732,7 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
         </ListCard>
       )}
 
-      {presetId === "knockout" && !locked && (
+      {openingId === "knockout" && !locked && (
         <ListCard
           title="Draw"
           subtitle={
@@ -626,7 +794,13 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
               <BracketChart format={format} phase={phase} matches={previewMatches} resolve={resolve} teamName={teamName} />
             </section>
           ))}
-        {!locked && (
+        {!locked && byHand && (
+          <p className="admin-hint mt-3 mb-0">
+            No matches are made now. Add them from the Matches tab: each one goes into its group or the bracket, and the
+            tables and the next rounds follow its result.
+          </p>
+        )}
+        {!locked && !byHand && (
           <section className="cricket-format-phase">
             <header className="cricket-format-phase-head">
               <h3>Opening fixtures</h3>
@@ -681,14 +855,16 @@ function FormatBuilder({ tournament, matches, backTo }: { tournament: CricketTou
             <strong>{totalMatches}</strong> match{totalMatches === 1 ? "" : "es"}
           </span>
           <small>
-            {!locked && fixtures.length && fixtures.length < totalMatches
-              ? `${fixtures.length} now · ${totalMatches - fixtures.length} later`
-              : "in all"}
+            {flexible
+              ? "+ the ones you add"
+              : !locked && fixtures.length && fixtures.length < totalMatches
+                ? `${fixtures.length} now · ${totalMatches - fixtures.length} later`
+                : "in all"}
           </small>
         </span>
         <Button
           variant="primary"
-          disabled={Boolean(lineUpError || lockError || (!locked && plan.problem)) || setFormat.isPending}
+          disabled={Boolean(lineUpError || finishError || lockError || (!locked && !byHand && plan.problem)) || setFormat.isPending}
           onClick={save}
         >
           <i className="fa-solid fa-check" aria-hidden="true"></i>{" "}

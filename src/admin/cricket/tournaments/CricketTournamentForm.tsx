@@ -39,7 +39,7 @@ import {
   TOURNAMENT_LOGO,
   type CompressOptions,
 } from "../../../utils/compressImage";
-import { SearchField } from "../SearchField";
+import { SearchField } from "../SearchField";
 import { EmptyState } from "../../components/EmptyState";
 
 // Stored dates are UTC midnight; <input type="date"> wants "YYYY-MM-DD".
@@ -248,8 +248,14 @@ export function CricketTournamentForm({ existing, seasonOf, onSaved }: CricketTo
   const organiserIds = coOrganisers.map((p) => p.id);
   const [editingCoOrganisers, setEditingCoOrganisers] = useState(false);
 
-  // A new tournament starts from the organiser's last one (newest first).
-  const previous = existing ? undefined : tournaments?.[0];
+  // A new tournament starts with the venue and rules of the viewer's own
+  // last one (created or co-organised, newest first). Not the list's first:
+  // that's anyone's newest tournament. Its organiser is the viewer, not
+  // the last one's: a mobile on the form that isn't theirs makes that
+  // person a co-organiser.
+  const { data: me } = useCricketMe();
+  const myTournaments = me?.createdTournaments;
+  const previous = existing ? undefined : myTournaments?.[0];
   const start = existing ?? previous;
 
   const [name, setName] = useState(existing?.name ?? "");
@@ -259,9 +265,14 @@ export function CricketTournamentForm({ existing, seasonOf, onSaved }: CricketTo
   const [season, setSeason] = useState(existing?.season ?? "");
   const [city, setCity] = useState(start?.city ?? "");
   const [ground, setGround] = useState(start?.ground ?? "");
-  const [organiserName, setOrganiserName] = useState(start?.organiserName ?? admin?.name ?? "");
-  const [organiserMobile, setOrganiserMobile] = useState(start?.organiserMobile ?? "");
-  const [organiserEmail, setOrganiserEmail] = useState(start?.organiserEmail ?? admin?.email ?? "");
+  const mine = {
+    name: admin?.name ?? me?.player?.name ?? "",
+    mobile: me?.accountMobile ?? "",
+    email: admin?.email ?? "",
+  };
+  const [organiserName, setOrganiserName] = useState(existing ? (existing.organiserName ?? "") : mine.name);
+  const [organiserMobile, setOrganiserMobile] = useState(existing ? (existing.organiserMobile ?? "") : mine.mobile);
+  const [organiserEmail, setOrganiserEmail] = useState(existing ? (existing.organiserEmail ?? "") : mine.email);
   const [startDate, setStartDate] = useState(existing ? toDateInput(existing.startDate) : today());
   const [endDate, setEndDate] = useState(toDateInput(existing?.endDate));
   const [category, setCategory] = useState<CricketCategory | null>(start?.category ?? null);
@@ -286,11 +297,9 @@ export function CricketTournamentForm({ existing, seasonOf, onSaved }: CricketTo
   // Season 1), or the next season of one already run. A season is stored
   // as "APL Season 2" with APL as its series; inside APL it shows as just
   // "Season 2". Picking a tournament copies its last season's details.
-  const { data: me } = useCricketMe();
   const myPlayerId = me?.player?.id;
   // Mine = the ones I created or co-organise: the server's own list (/me),
   // plus a check by id while it loads.
-  const myTournaments = me?.createdTournaments;
   const series = useMemo(() => {
     const mineIds = new Set((myTournaments ?? []).map((t) => t.id));
     const all = [...new Map([...(tournaments ?? []), ...(myTournaments ?? [])].map((t) => [t.id, t])).values()];
@@ -363,20 +372,27 @@ export function CricketTournamentForm({ existing, seasonOf, onSaved }: CricketTo
     } else {
       setSeriesName("");
       setName("");
+      // Back to a new tournament of its own after picking a season: organised
+      // by the viewer again, not by the organiser copied from that season.
+      if (picked) {
+        setOrganiserName(mine.name);
+        setOrganiserMobile(mine.mobile);
+        setOrganiserEmail(mine.email);
+      }
     }
   }
 
-  // The list loads after the form opens: fill the blanks from the last
-  // tournament once it arrives, without touching anything already typed.
+  // The viewer's details and tournaments load after the form opens: fill
+  // the blanks once they arrive, without touching anything already typed.
   const [prefilled, setPrefilled] = useState(Boolean(existing));
-  if (!prefilled && tournaments) {
+  if (!prefilled && me) {
     setPrefilled(true);
+    if (!organiserName) setOrganiserName(mine.name);
+    if (!organiserMobile) setOrganiserMobile(mine.mobile);
+    if (!organiserEmail) setOrganiserEmail(mine.email);
     if (previous) {
       if (!city) setCity(previous.city ?? "");
       if (!ground) setGround(previous.ground ?? "");
-      if (!organiserMobile) setOrganiserMobile(previous.organiserMobile ?? "");
-      if (previous.organiserName && organiserName === (admin?.name ?? "")) setOrganiserName(previous.organiserName);
-      if (previous.organiserEmail && organiserEmail === (admin?.email ?? "")) setOrganiserEmail(previous.organiserEmail);
       if (!category) setCategory(previous.category);
       if (!ballType) setBallType(previous.ballType);
       if (!pitchType) setPitchType(previous.pitchType);

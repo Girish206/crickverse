@@ -28,9 +28,10 @@ export const groupMatches = (phase: CricketPhase, group: CricketPhaseGroup, matc
 
 // Matches a group plays in full: every pair `legs` times, or each team its
 // set number (a series: its length). A group still waiting on its teams
-// counts the places it will fill.
+// counts the places it will fill. One with no set number has none planned.
 export function expectedMatches(phase: CricketPhase, group: CricketPhaseGroup) {
   const n = Math.max(group.teamIndexes.length, group.seeds.length);
+  if (phase.flexible) return 0;
   if (phase.kind === "series") return phase.legs;
   if (phase.matchesPerTeam) return (n * phase.matchesPerTeam) / 2;
   return ((n * (n - 1)) / 2) * phase.legs;
@@ -75,7 +76,7 @@ const groupKey = (group: CricketPhaseGroup) => `${group.name}|${group.teamIndexe
 export function lockedChange(
   current: CricketFormat,
   next: CricketFormat,
-  matches: Pick<CricketMatch, "phaseId" | "slot">[],
+  matches: Pick<CricketMatch, "phaseId" | "slot" | "status">[],
 ): string | null {
   const started = new Set(matches.flatMap((match) => (match.phaseId ? [match.phaseId] : [])));
   for (const [i, phase] of current.phases.entries()) {
@@ -96,6 +97,7 @@ export function lockedChange(
     if (
       other.legs !== phase.legs ||
       (other.matchesPerTeam ?? null) !== (phase.matchesPerTeam ?? null) ||
+      Boolean(other.flexible) !== Boolean(phase.flexible) ||
       Boolean(other.carryPoints) !== Boolean(phase.carryPoints) ||
       other.groups.map(groupKey).join(";") !== phase.groups.map(groupKey).join(";")
     ) {
@@ -104,6 +106,15 @@ export function lockedChange(
     const after = current.phases[i + 1];
     if (other.qualify !== phase.qualify && after && started.has(after.id)) {
       return `${after.name} has started, so who goes through from ${phase.name} can't change.`;
+    }
+    // Ended once its matches are all played; reopened only until the next
+    // round starts.
+    if (Boolean(other.closed) !== Boolean(phase.closed)) {
+      if (after && started.has(after.id)) return `${after.name} has started, so ${phase.name} stays ended.`;
+      const unfinished = matches.some(
+        (match) => match.phaseId === phase.id && (match.status === "scheduled" || match.status === "live"),
+      );
+      if (other.closed && unfinished) return `Finish or delete ${phase.name}'s remaining matches first.`;
     }
   }
   return null;
@@ -164,10 +175,13 @@ export function shareableStandings(tournament: CricketTournament, matches: Crick
         title: `Group ${group.name}`,
         rows: groupTable(tournament, format, phase, group, matches),
         qualify: phase.qualify,
-        settled: isGroupDone(phase, group, matches),
+        settled: isGroupDone(format, phase, group, matches),
       })),
       played: own.filter(isFinished).length,
-      total: own.length,
+      // Added by hand, the matches still to be added count too.
+      total: format.manualMatches
+        ? Math.max(own.length, phase.groups.reduce((sum, group) => sum + expectedMatches(phase, group), 0))
+        : own.length,
     };
   }
   const league = matches.filter(countsForTable);
@@ -182,12 +196,16 @@ export function shareableStandings(tournament: CricketTournament, matches: Crick
 // A group's fixtures are all made at once (with the format, or when its
 // phase starts), so it's done once every match it still has is finished —
 // counting what's there rather than what was planned, so a group whose
-// organiser deleted a match can still finish and the playoffs start.
-export function isGroupDone(phase: CricketPhase, group: CricketPhaseGroup, matches: CricketMatch[]) {
+// organiser deleted a match can still finish and the playoffs start. When
+// the organiser adds the matches by hand, it also needs all of them.
+export function isGroupDone(format: CricketFormat, phase: CricketPhase, group: CricketPhaseGroup, matches: CricketMatch[]) {
   if (group.teamIndexes.length < 2) return false;
   const own = groupMatches(phase, group, matches);
   if (phase.kind === "series") return seriesScore(phase, group, matches).decided;
-  return own.length > 0 && own.every(isFinished);
+  if (own.length === 0 || !own.every(isFinished)) return false;
+  // No set number of matches: over when the organiser ends it.
+  if (phase.flexible) return Boolean(phase.closed);
+  return !format.manualMatches || own.length >= expectedMatches(phase, group);
 }
 
 export interface SeriesScore {
@@ -241,7 +259,7 @@ export function makeResolver(tournament: CricketTournament, format: CricketForma
       if (!tables.has(key)) {
         tables.set(
           key,
-          isGroupDone(found.phase, found.group, matches)
+          isGroupDone(format, found.phase, found.group, matches)
             ? groupTable(tournament, format, found.phase, found.group, matches)
             : null,
         );
@@ -273,7 +291,7 @@ export type PhaseState = "waiting" | "ready" | "playing" | "done";
 
 // waiting: its teams aren't known yet; ready: they are, nothing scheduled;
 // playing: under way; done: every match has a result.
-export function phaseState(phase: CricketPhase, matches: CricketMatch[], resolve: Resolver): PhaseState {
+export function phaseState(format: CricketFormat, phase: CricketPhase, matches: CricketMatch[], resolve: Resolver): PhaseState {
   const own = matches.filter((match) => match.phaseId === phase.id);
   if (phase.kind === "knockout") {
     if (phase.slots.every((slot) => slotMatch(slot.code, own) && isFinished(slotMatch(slot.code, own)!))) return "done";
@@ -285,7 +303,7 @@ export function phaseState(phase: CricketPhase, matches: CricketMatch[], resolve
     return phase.groups.every((group) => group.seeds.every((seed) => resolve(seed) !== null)) ? "ready" : "waiting";
   }
   if (own.length === 0) return "ready";
-  return phase.groups.every((group) => isGroupDone(phase, group, matches)) ? "done" : "playing";
+  return phase.groups.every((group) => isGroupDone(format, phase, group, matches)) ? "done" : "playing";
 }
 
 // The champion: the last phase's final (or the series' winner) once played.
@@ -299,7 +317,9 @@ export function championOf(format: CricketFormat, matches: CricketMatch[], resol
     const score = seriesScore(last, last.groups[0], matches);
     return score.decided ? score.leader : null;
   }
-  return isGroupDone(last, last.groups[0], matches) ? resolve({ from: "rank", phaseId: last.id, group: null, rank: 1 }) : null;
+  // Groups with no knockouts after them: a winner per group, no champion.
+  if (last.groups.length > 1) return null;
+  return isGroupDone(format, last, last.groups[0], matches) ? resolve({ from: "rank", phaseId: last.id, group: null, rank: 1 }) : null;
 }
 
 // ===== Fixtures =====
@@ -557,10 +577,12 @@ export interface NextRound {
 // What can be scheduled now the results are in and isn't yet: each bracket
 // match whose two teams are known, and a later league / group phase (a
 // super league) once all its qualifiers are. The opening phase's league or
-// groups come with the format, so they're never here.
+// groups come with the format, so they're never here — nor is an opening
+// knockout whose matches the organiser adds by hand.
 export function nextRounds(format: CricketFormat, matches: CricketMatch[], resolve: Resolver): NextRound[] {
   const rounds: NextRound[] = [];
   format.phases.forEach((phase, index) => {
+    if (index === 0 && format.manualMatches) return;
     if (phase.kind === "knockout") {
       const fixtures = phase.slots.flatMap((slot) => (slotMatch(slot.code, matches) ? [] : (slotFixture(phase, slot, resolve) ?? [])));
       if (fixtures.length > 0) rounds.push({ phase, fixtures });
@@ -574,6 +596,338 @@ export function nextRounds(format: CricketFormat, matches: CricketMatch[], resol
     rounds.push({ phase, groups, fixtures: groupFixtures(format, phase, groups) });
   });
   return rounds;
+}
+
+// ===== Matches added by hand =====
+
+// Where a match between two of the tournament's teams can go in the format.
+export interface FormatPlace {
+  phaseId: string;
+  group: string | null;
+  slot: string | null;
+  stage: CricketMatchStage;
+  // "League", "Groups · Group A", "Qualifier 1", "Series · Match 2".
+  label: string;
+  // It's waiting for these two: a pairing their group still has to play,
+  // their series' next match, or a bracket match now known to be theirs.
+  fits: boolean;
+  // A line on why it fits or not.
+  note: string;
+}
+
+export const placeKey = (place: Pick<FormatPlace, "phaseId" | "group" | "slot">) =>
+  `${place.phaseId}|${place.group ?? ""}|${place.slot ?? ""}`;
+
+// A new match's possible places: a group (or the league) both teams are in,
+// the next match of their series, or any bracket match not yet scheduled (a
+// knockout can take other teams than the bracket says, as on the Points
+// Table). In format order, so the first that fits is the one to suggest.
+export function formatPlaces(
+  tournament: CricketTournament,
+  format: CricketFormat,
+  matches: CricketMatch[],
+  teamA: number,
+  teamB: number,
+): FormatPlace[] {
+  if (teamA === teamB) return [];
+  const resolve = makeResolver(tournament, format, matches);
+  const teamName = (index: number) => tournament.teams[index]?.name ?? "Removed team";
+  const plays = (match: CricketMatch, team: number) => match.teams.some((side) => side.teamIndex === team);
+  const places: FormatPlace[] = [];
+  for (const phase of format.phases) {
+    if (phase.kind === "knockout") {
+      for (const slot of phase.slots) {
+        if (slotMatch(slot.code, matches)) continue;
+        const home = resolve(slot.home);
+        const away = resolve(slot.away);
+        const fits = (home === teamA && away === teamB) || (home === teamB && away === teamA);
+        const note = fits
+          ? "The bracket has these two here"
+          : home !== null && away !== null
+            ? `The bracket has ${teamName(home)} v ${teamName(away)} here`
+            : `${sourceLabel(format, slot.home, teamName)} v ${sourceLabel(format, slot.away, teamName)}, not known yet`;
+        places.push({ phaseId: phase.id, group: null, slot: slot.code, stage: slot.stage, label: slot.label, fits, note });
+      }
+      continue;
+    }
+    // Ended, it takes no more matches.
+    if (phase.closed) continue;
+    for (const group of phase.groups) {
+      if (!group.teamIndexes.includes(teamA) || !group.teamIndexes.includes(teamB)) continue;
+      const own = groupMatches(phase, group, matches);
+      const label = phase.groups.length > 1 ? `${phase.name} · Group ${group.name}` : phase.name;
+      // No set number of matches: any pairing, as often as they like.
+      if (phase.flexible) {
+        const met = own.filter((match) => plays(match, teamA) && plays(match, teamB)).length;
+        places.push({
+          phaseId: phase.id,
+          group: group.name,
+          slot: null,
+          stage: roundRobinStage(format, phase),
+          label,
+          fits: true,
+          note: met === 0 ? "Counts in the table" : `Counts in the table · they've met ${met === 1 ? "once" : `${met} times`}`,
+        });
+        continue;
+      }
+      if (phase.kind === "series") {
+        // Each match not yet added; the first is the next one.
+        const used = new Set(own.map((match) => match.slot));
+        const open = Array.from({ length: phase.legs }, (_, i) => `M${i + 1}`).filter((code) => !used.has(code));
+        const decided = seriesScore(phase, group, matches).decided;
+        open.forEach((code, i) =>
+          places.push({
+            phaseId: phase.id,
+            group: group.name,
+            slot: code,
+            stage: "league",
+            label: `${label} · Match ${code.slice(1)}`,
+            fits: !decided && i === 0,
+            note: decided ? "The series is already decided" : i === 0 ? "The series' next match" : "A later match of the series",
+          }),
+        );
+        continue;
+      }
+      // Each pair meets `legs` times, or (a set number each) once, as long
+      // as neither team has played its number.
+      const met = own.filter((match) => plays(match, teamA) && plays(match, teamB)).length;
+      const meetings = phase.matchesPerTeam ? 1 : phase.legs;
+      const full = [teamA, teamB].find(
+        (team) => phase.matchesPerTeam && own.filter((match) => plays(match, team)).length >= phase.matchesPerTeam,
+      );
+      places.push({
+        phaseId: phase.id,
+        group: group.name,
+        slot: null,
+        stage: roundRobinStage(format, phase),
+        label,
+        fits: met < meetings && full === undefined,
+        note:
+          met >= meetings
+            ? `They already have ${met === 1 ? "their match" : `${met} matches`} here`
+            : full !== undefined
+              ? `${teamName(full)} already has all ${phase.matchesPerTeam} of its matches here`
+              : "Counts in the table",
+      });
+    }
+  }
+  return places;
+}
+
+// One possible match when picking from every matchup: two teams (null for
+// a bracket match whose teams aren't known yet) and where it counts.
+export interface Matchup {
+  key: string;
+  teams: [number, number] | null;
+  // Its place in the format; null = outside it.
+  place: Pick<FormatPlace, "phaseId" | "group" | "slot"> | null;
+  // "Team 1 v Team 2", "Final · Team 1 v Team 3".
+  title: string;
+  // "To play", "1 of 2 added", "Added · Sat 4 Jan", "Played".
+  status: string;
+  // Can still be added.
+  open: boolean;
+}
+
+export interface MatchupSection {
+  title: string;
+  matchups: Matchup[];
+}
+
+const shortDay = (value: string | null) =>
+  value ? new Date(value).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : null;
+
+// How far a pairing has got: nothing yet, some of its meetings added, one
+// on now, all added (and when the next is), or all played.
+function pairStatus(own: CricketMatch[], meetings: number) {
+  if (own.length === 0) return "To play";
+  if (own.some((match) => match.status === "live")) return "Live now";
+  if (own.length < meetings) return `${own.length} of ${meetings} added`;
+  const next = own
+    .filter((match) => match.status === "scheduled")
+    .map((match) => match.scheduledAt)
+    .sort()[0];
+  if (next !== undefined) return `Added${shortDay(next) ? ` · ${shortDay(next)}` : ""}`;
+  return own.length > 1 ? `All ${own.length} played` : "Played";
+}
+
+// Every match a tournament can have, to pick one from: each group's (or
+// the league's) pairings, the series' matches and the bracket's, then the
+// pairings the format doesn't have (teams of different groups), which go
+// outside it. Without a format, every pairing of its teams.
+export function allMatchups(tournament: CricketTournament, format: CricketFormat | null, matches: CricketMatch[]): MatchupSection[] {
+  const teamName = (index: number) => tournament.teams[index]?.name ?? "Removed team";
+  const plays = (match: CricketMatch, team: number) => match.teams.some((side) => side.teamIndex === team);
+  const between = (list: CricketMatch[], a: number, b: number) => list.filter((match) => plays(match, a) && plays(match, b));
+  const pairsOf = (teams: number[]) => teams.flatMap((a, i) => teams.slice(i + 1).map((b) => [a, b] as [number, number]));
+  const vs = ([a, b]: [number, number]) => `${teamName(a)} v ${teamName(b)}`;
+  const allTeams = tournament.teams.map((_, index) => index);
+  const sections: MatchupSection[] = [];
+
+  if (!format) {
+    sections.push({
+      title: "All matchups",
+      matchups: pairsOf(allTeams).map((pair) => {
+        const own = between(matches, ...pair);
+        return {
+          key: `any|${pair.join("-")}`,
+          teams: pair,
+          place: null,
+          title: vs(pair),
+          status: own.length === 0 ? "Not met yet" : own.length === 1 ? "Met once" : `Met ${own.length} times`,
+          open: true,
+        };
+      }),
+    });
+    return sections;
+  }
+
+  const resolve = makeResolver(tournament, format, matches);
+  // Pairings somewhere in the format, so the rest go outside it.
+  const inFormat = new Set<string>();
+  for (const phase of format.phases) {
+    if (phase.kind === "knockout") {
+      sections.push({
+        title: phase.name,
+        matchups: phase.slots.map((slot) => {
+          const place = { phaseId: phase.id, group: null, slot: slot.code };
+          const made = slotMatch(slot.code, matches);
+          if (made) {
+            const pair: [number, number] = [made.teams[0].teamIndex ?? 0, made.teams[1].teamIndex ?? 1];
+            return { key: placeKey(place), teams: pair, place, title: `${slot.label} · ${vs(pair)}`, status: pairStatus([made], 1), open: false };
+          }
+          const home = resolve(slot.home);
+          const away = resolve(slot.away);
+          if (home !== null && away !== null && home !== away) {
+            const pair: [number, number] = [home, away];
+            return { key: placeKey(place), teams: pair, place, title: `${slot.label} · ${vs(pair)}`, status: "To play", open: true };
+          }
+          return {
+            key: placeKey(place),
+            teams: null,
+            place,
+            title: `${slot.label} · ${sourceLabel(format, slot.home, teamName)} v ${sourceLabel(format, slot.away, teamName)}`,
+            status: "Teams not known yet: pick them yourself",
+            open: true,
+          };
+        }),
+      });
+      continue;
+    }
+    for (const group of phase.groups) {
+      const title = phase.groups.length > 1 ? `${phase.name} · Group ${group.name}` : phase.name;
+      // A later round before its teams are known: where they'll come from.
+      if (group.teamIndexes.length === 0) {
+        sections.push({
+          title,
+          matchups: [
+            {
+              key: `${phase.id}|${group.name}|seeds`,
+              teams: null,
+              place: null,
+              title: group.seeds.map((seed) => sourceLabel(format, seed, teamName)).join(", "),
+              status: "Its teams aren't known yet: schedule it from the Points Table once they are",
+              open: false,
+            },
+          ],
+        });
+        continue;
+      }
+      const own = groupMatches(phase, group, matches);
+      pairsOf(group.teamIndexes).forEach(([a, b]) => inFormat.add(`${Math.min(a, b)}-${Math.max(a, b)}`));
+      if (phase.kind === "series") {
+        const [a, b] = group.teamIndexes;
+        sections.push({
+          title,
+          matchups: Array.from({ length: phase.legs }, (_, i) => {
+            const slot = `M${i + 1}`;
+            const place = { phaseId: phase.id, group: group.name, slot };
+            const made = own.find((match) => match.slot === slot);
+            return {
+              key: placeKey(place),
+              teams: [a, b] as [number, number],
+              place,
+              title: `Match ${i + 1} · ${vs([a, b])}`,
+              status: made ? pairStatus([made], 1) : "To play",
+              open: !made,
+            };
+          }),
+        });
+        continue;
+      }
+      // No set number of matches: any pairing, as often as they like, until
+      // the organiser ends it.
+      if (phase.flexible) {
+        sections.push({
+          title,
+          matchups: pairsOf(group.teamIndexes).map((pair) => {
+            const met = between(own, ...pair);
+            const live = met.some((match) => match.status === "live");
+            return {
+              key: `${phase.id}|${group.name}||${pair.join("-")}`,
+              teams: pair,
+              place: { phaseId: phase.id, group: group.name, slot: null },
+              title: vs(pair),
+              status: phase.closed
+                ? `${phase.name} is over`
+                : live
+                  ? "Live now"
+                  : met.length === 0
+                    ? "Not met yet"
+                    : `Met ${met.length === 1 ? "once" : `${met.length} times`} · can meet again`,
+              open: !phase.closed,
+            };
+          }),
+        });
+        continue;
+      }
+      // Each pair meets `legs` times, or (a set number each) once, as long
+      // as neither team has played its number.
+      const meetings = phase.matchesPerTeam ? 1 : phase.legs;
+      const full = (team: number) =>
+        Boolean(phase.matchesPerTeam) && own.filter((match) => plays(match, team)).length >= phase.matchesPerTeam!;
+      const place = { phaseId: phase.id, group: group.name, slot: null };
+      sections.push({
+        title,
+        matchups: pairsOf(group.teamIndexes).map((pair) => {
+          const met = between(own, ...pair);
+          const done = pair.find(full);
+          const status =
+            met.length === 0 && done !== undefined
+              ? `${teamName(done)} has all ${phase.matchesPerTeam} of its matches`
+              : pairStatus(met, meetings);
+          return {
+            key: `${placeKey(place)}|${pair.join("-")}`,
+            teams: pair,
+            place,
+            title: vs(pair),
+            status,
+            open: met.length < meetings && done === undefined,
+          };
+        }),
+      });
+    }
+  }
+
+  // Teams of different groups: a match between them is outside the format.
+  const others = pairsOf(allTeams).filter(([a, b]) => !inFormat.has(`${a}-${b}`));
+  if (others.length > 0) {
+    sections.push({
+      title: "Other matchups · outside the format",
+      matchups: others.map((pair) => {
+        const own = between(matches, ...pair);
+        return {
+          key: `any|${pair.join("-")}`,
+          teams: pair,
+          place: null,
+          title: vs(pair),
+          status: own.length === 0 ? "Doesn't count in the tables" : `Met ${own.length === 1 ? "once" : `${own.length} times`} · doesn't count`,
+          open: true,
+        };
+      }),
+    });
+  }
+  return sections;
 }
 
 export interface ScheduleOptions {
